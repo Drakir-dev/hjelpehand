@@ -20,55 +20,91 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 
 ## Faste rammer (endres bare hvis Rikard ber om det)
 - ENKELT OG RASKT: færrest mulig trykk, store knapper.
-- ALDRI pasientinformasjon. Hvert fritekstfelt viser «Ikke skriv pasientinformasjon».
+- ALDRI pasientinformasjon. Første versjon har ingen fritekstfelt utenom visningsnavn.
+  Legges fritekst til senere, skal feltet vise «Ikke skriv pasientinformasjon».
 - Gratis: Firebase Spark-plan. Ingen betalte tjenester. (Spark har ikke Cloud Functions
   eller planlagte jobber.)
-- Må virke i Expo Go (Android og iPhone) og på nett (react-native-web). Unngå native moduler
-  som krever egen bygg, til vi bestemmer oss for å lage egen Android-versjon (push).
+- Én Expo-kodebase, levert slik:
+  - **Teamet bruker nettversjonen** (Firebase Hosting) og legger den på hjemskjermen
+    («Legg til på Hjem-skjerm»). Den må virke godt som hjemskjerm-app (manifest, ikon, fullskjerm).
+  - **Expo Go er bare for Rikard under utvikling.** Siden 2026 kan Expo Go ikke åpne andres
+    prosjekter uten at de er med i samme Expo-organisasjon, så kollegaer bruker ikke Expo Go.
+  - **Android-APK** (EAS Build, gratis) kan komme senere hvis vi trenger ekte push på Android.
+  - Egen iPhone-app krever betalt Apple-konto og er utenfor planen.
+- Unngå native moduler som krever egen bygg, til vi bestemmer oss for APK.
 
 ## Teknologi (forslag)
 - Expo (nyeste SDK som Expo Go støtter), TypeScript, Expo Router.
 - Firebase JS SDK (modulær, `firebase`-pakken): Auth (anonym) + Firestore.
-- Innloggingen må huskes mellom økter (AsyncStorage på mobil). Sjekk gjeldende
-  Firebase- og Expo-dokumentasjon for riktig oppsett, ikke gjett.
+- Innloggingen må huskes mellom økter (AsyncStorage på mobil, nettleserlagring på nett). Sjekk
+  gjeldende Firebase- og Expo-dokumentasjon for riktig oppsett, ikke gjett.
 - Firebase-konfig i `.env` som `EXPO_PUBLIC_FIREBASE_*`. `.env` skal ikke i Git; lag `.env.example`.
 - Bruk Expo-tillegget og Firebase-tillegget (MCP) når du trenger dokumentasjon eller
   skal gjøre noe i Firebase-prosjektet.
 
 ## Datamodell (Firestore, startpunkt)
 - `teams/{teamCode}`: `{ name }`. Opprettes manuelt. Kan leses med get, aldri listes.
-- `teams/{teamCode}/members/{uid}`: `{ displayName, status, place, note, updatedAt, workDay }`
+  Teamkoden skal være lang og vanskelig å gjette (f.eks. tre ord + tall: `bla-elg-trapp-47`).
+- `teams/{teamCode}/members/{uid}`: `{ displayName, status, place, updatedAt, workDay, joinedAt }`
   - status: `ledig` | `opptatt` | `pause` | `ikke_pa_jobb`
-  - note maks 40 tegn, displayName maks 30 tegn
+  - displayName maks 30 tegn
+  - place: en verdi fra `src/config/places.ts`
 - `teams/{teamCode}/requests/{id}`:
-  `{ fromUid, fromName, place, note, createdAt, workDay, state, acceptedByUid, acceptedByName, acceptedAt }`
-  - state: `open` | `accepted` | `closed`; note maks 80 tegn
+  `{ fromUid, fromName, place, kind, createdAt, workDay, state, acceptedByUid, acceptedByName, acceptedAt }`
+  - kind (hurtigknapp i stedet for fritekst): `forflytning` | `to_personsloft` | `sporsmal` | `annet`
+  - state: `open` | `accepted` | `closed`
 
 ## Arbeidsdag og nattlig nullstilling
 - `workDay` = datoen (YYYY-MM-DD) i Europe/Oslo for tidspunktet nå minus 3 timer.
   Dagen skifter altså kl. 03.00 norsk tid.
 - Medlem med annen `workDay` enn dagens vises som Ikke på jobb.
 - Forespørsler med annen `workDay` enn dagens vises ikke.
-- Når appen starter og egen `workDay` er gammel: skriv status `ikke_pa_jobb` og ny `workDay`.
+- Når appen starter eller kommer tilbake i forgrunnen og egen `workDay` er gammel:
+  skriv status `ikke_pa_jobb` og ny `workDay`.
 - All logikk for arbeidsdag ligger i én fil (`src/lib/workDay.ts`) med enhetstester.
+  Den lages før hovedskjermen.
+
+## Glemt status
+- Er status Ledig, Opptatt eller Pause og `updatedAt` eldre enn 3 timer, vises personen som
+  «Usikker (sist oppdatert kl. HH:MM)» i grått, og regnes ikke som Ledig.
 
 ## Hjelpeforespørsler
-- Alle på jobb ser åpne forespørsler. Varsel (lyd + vibrasjon + banner) bare til dem med
-  status Ledig, og også når man bytter til Ledig mens en forespørsel er åpen.
+- «Be om hjelp» viser fire store hurtigknapper (Forflytning, To-personsløft, Spørsmål, Annet).
+  Ett trykk sender. Mitt sted følger med automatisk.
+- Alle på jobb ser åpne forespørsler. Varsel (lyd + vibrasjon der det støttes + banner) bare
+  til dem med status Ledig.
+- En knapp «Test varsel» lar hver person sjekke lyd og banner på sin egen telefon.
+  (iPhone-nettlesere kan ikke vibrere, og lyd virker først etter at man har trykket i appen.)
 - «Jeg kommer» kjøres som Firestore-transaksjon: bare fra `open` til `accepted`.
 - Den som spurte får banner + vibrasjon når noen svarer, og kan «Avslutte» (`closed`) når som helst.
 - Ingen automatisk lukking utover nattlig nullstilling.
 - Ikke varsle deg selv om egen forespørsel.
+- Ekte push på låst skjerm avgjøres etter minitesten (se plan.md, steg 10).
 
 ## Sikkerhetsregler (firestore.rules)
 - Alt krever innlogging (anonym).
 - `teams/{teamCode}`: kun `get`, ikke `list`, ingen skriving fra appen.
-- Medlem: kan opprette og endre bare sitt eget dokument (`uid == request.auth.uid`), og bare
-  hvis teamet finnes. Lesing av teamets data krever at eget medlemsdokument finnes.
-- Valider felt og lengder i reglene (status-verdier, maks tegn).
-- Forespørsel: opprettes av medlem med `fromUid == auth.uid`, state `open`. Andre kan bare
-  endre `open` -> `accepted` med eget uid. Avsender kan sette `closed`.
+- Medlem: kan opprette, endre og slette bare sitt eget dokument (`uid == request.auth.uid`),
+  og bare hvis teamet finnes. Lesing av teamets data krever at eget medlemsdokument finnes.
+- Valider felt og lengder i reglene: status-verdier, kind-verdier, maks tegn, ingen ukjente felt.
+- Tidsfelt (`updatedAt`, `createdAt`, `acceptedAt`, `joinedAt`) må være `request.time`.
+- Forespørsel: opprettes av medlem med `fromUid == auth.uid`, state `open`.
+  Andre kan bare endre `open` -> `accepted` med eget uid, og bare feltene `state`,
+  `acceptedByUid`, `acceptedByName`, `acceptedAt` (bruk `diff().affectedKeys()`).
+  Avsender kan sette `closed`, og bare endre `state`.
+- Reglene testes automatisk (emulator + `@firebase/rules-unit-testing`) fra første gang de skrives.
 - Reglene ligger i `firestore.rules` i repoet og deployes med Firebase-tillegget eller CLI.
+
+## Gratisgrenser
+- Spark kan aldri gi regning, men går kvoten tom stopper appen til kvoten nullstilles
+  (rundt midnatt Stillehavstid, ca. kl. 09 norsk tid).
+- Skriv aldri til Firestore i en løkke eller for hvert tastetrykk. Lytt bare på det som vises.
+
+## Personvern
+- Bruk er frivillig, og kallenavn er greit.
+- Lagre så lite som mulig. Alle data slettes etter testen.
+- Velkommen-skjermen sier: ikke bruk privat nettlesing (da blir du en ny bruker hver gang).
+- Nye medlemmer merkes «Ny i dag» i kollegalisten, så falske medlemmer blir lagt merke til.
 
 ## Steder
 - Liste i `src/config/places.ts`, enkel å redigere (Rikard legger til og fjerner selv):
