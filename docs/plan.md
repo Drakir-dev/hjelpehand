@@ -1,7 +1,7 @@
 # Hjelpe(h)ånd – plan og byggeprompter
 
-Kopi av plandokumentet fra 7. desember 2026. Planen er et utgangspunkt, ikke låst:
-endre den når dere lærer noe nytt, og hold `CLAUDE.md` i takt.
+Plandokument fra 7. desember 2026, oppdatert samme kveld etter en kritisk gjennomgang.
+Planen er et utgangspunkt, ikke låst: endre den når dere lærer noe nytt, og hold `CLAUDE.md` i takt.
 
 ## Kort om appen
 
@@ -12,21 +12,23 @@ med ett helt team (5 til 15 personer), og målet er å finne ut om teamet faktis
 | Tema | Valg |
 |---|---|
 | Plattform | Expo (React Native). Én kodebase for Android, iPhone og nett. |
-| Telefoner | Private telefoner med Expo Go. Nettversjonen (lenke) for dem som ikke vil installere noe. |
+| Slik får teamet appen | **Nettlenke** som legges på hjemskjermen («Legg til på Hjem-skjerm»). Ser ut og åpnes som en app. Android-APK kan komme senere. |
+| Expo Go | Bare for Rikard mens appen bygges. Kollegaer kan ikke åpne den i Expo Go (Expo endret reglene i 2026). |
+| iPhone-app | Egen iPhone-app krever betalt Apple-konto (ca. 1100 kr/år), så iPhone-brukerne bruker nettlenken. |
 | Database | Firebase gratisplan (Spark). Ingen betaling, ingen Cloud Functions. |
-| Innlogging | Felles teamkode + fritt valgt visningsnavn. Ingen passord eller e-post. |
-| Statuser | Ledig, Opptatt, Pause, Ikke på jobb |
-| Hva man gjør | Status + sted fra liste + kort fritekst. Ingen egne aktivitetsvalg. |
+| Innlogging | Felles, lang teamkode + fritt valgt visningsnavn. Ingen passord eller e-post. |
+| Statuser | Ledig, Opptatt, Pause, Ikke på jobb. Ikke oppdatert på 3 timer vises som «Usikker». |
+| Hva man gjør | Status + sted fra liste. Ingen fritekst i første test. |
 | Steder | Treningssal, Sengepost, Intensiv, Poliklinikk, Kontor, Møterom, Lunsj, Annet. Ligger i én fil som er lett å endre. |
-| Be om hjelp | Ett trykk + valgfri kort tekst. |
-| Hvem ser forespørselen | Alle som er på jobb ser den i listen. Varsel går til dem som er Ledig, og til den som blir Ledig mens forespørselen står åpen. |
+| Be om hjelp | Ett trykk på en hurtigknapp: Forflytning, To-personsløft, Spørsmål eller Annet. |
+| Hvem ser forespørselen | Alle som er på jobb ser den i listen. Varsel går til dem som er Ledig. |
 | Svar | Første «Jeg kommer» lukker forespørselen, og den som spurte får beskjed. |
 | Ubesvart forespørsel | Står til den som spurte avslutter den. Ryddes uansett ved nattlig nullstilling. |
-| Varsler i første test | Lyd, vibrasjon og banner når appen er åpen. Ekte push på Android kommer som eget steg senere. |
+| Varsler i første test | Lyd og banner når appen er åpen (vibrasjon på Android). «Test varsel»-knapp. Ekte push avgjøres etter minitesten. |
 | Nullstilling | Alle settes til Ikke på jobb kl. 03.00 hver natt. |
-| Pasientinfo | Aldri. Appen sier det tydelig ved hvert tekstfelt. |
+| Pasientinfo | Aldri. Ingen fritekstfelt der det kan skrives. |
 | Kode | Privat repo på GitHub (dette repoet). |
-| Personvern | Ikke avklart med leder eller IKT (Rikards valg). Appen lagrer så lite som mulig, se Sikkerhet og personvern. |
+| Personvern | Frivillig bruk, kallenavn er greit, minst mulig data, alt slettes etter testen. Ikke formelt avklart med leder eller IKT (Rikards valg); en kort e-post til leder anbefales. |
 
 ## Dette gjør du selv før du starter
 
@@ -37,9 +39,9 @@ Alt her er gratis og tar rundt én time.
 - [ ] Lag et Firebase-prosjekt på [console.firebase.google.com](https://console.firebase.google.com) med navnet `hjelpehand`. Velg nei til Google Analytics.
 - [ ] I Firebase: åpne Firestore Database, trykk Opprett, velg plassering i Europa (`eur3` eller `europe-west1`) og start i produksjonsmodus. Plasseringen kan ikke endres senere.
 - [ ] I Firebase: åpne Authentication, trykk Kom i gang, og slå på «Anonym» innlogging.
-- [ ] Installer Expo Go fra App Store eller Google Play på din egen telefon.
-- [ ] Lag en gratis konto på [expo.dev](https://expo.dev). Den trengs først i push-steget, men det er greit å ha.
-- [ ] Bestem teamkoden. Bruk noe som er vanskelig å gjette. Den deles bare muntlig eller på oppslag internt, og skal ikke inn i repoet.
+- [ ] Installer Expo Go fra App Store eller Google Play på **din egen** telefon, og logg inn i Expo Go med samme Expo-konto som du bruker på maskinen.
+- [ ] Lag en gratis konto på [expo.dev](https://expo.dev). Den trengs for Expo Go og senere for en eventuell Android-APK.
+- [ ] Bestem teamkoden. Den skal være lang og vanskelig å gjette, for eksempel tre ord og et tall: `bla-elg-trapp-47` (bruk bare a–z, tall og bindestrek). Del den muntlig eller på et internt oppslag der pasienter ikke ser den. Den skal ikke inn i repoet.
 
 ### Tillegg i Claude Code
 
@@ -69,25 +71,24 @@ Appen har bare tre skjermer, og det meste skjer på hovedskjermen med ett trykk.
 
 ### Skjermer
 
-1. **Velkommen** (bare første gang): skriv teamkode og visningsnavn, trykk «Bli med». Teksten «Skriv aldri pasientinformasjon i appen» står tydelig her.
+1. **Velkommen** (bare første gang): skriv teamkode og visningsnavn, trykk «Bli med». Teksten «Skriv aldri pasientinformasjon i appen» står tydelig her, sammen med «Ikke bruk privat nettlesing» og en kort forklaring på hvordan man legger appen på hjemskjermen.
 2. **Hovedskjerm**, ovenfra og ned:
    - Din status som fire store fargede knapper: Ledig (grønn), Opptatt (rød), Pause (gul), Ikke på jobb (grå).
-   - Sted som rad med knapper, og et kort fritekstfelt (maks 40 tegn) med påminnelse om ingen pasientinfo.
+   - Sted som rad med knapper.
    - Stor knapp «Be om hjelp».
-   - «Trenger hjelp nå»: åpne forespørsler med navn, sted, tekst, hvor lenge siden, og knappen «Jeg kommer».
-   - Kollegaer: alle på jobb, sortert Ledig først, med fargeprikk, sted, fritekst og «oppdatert for 5 min siden».
-3. **Be om hjelp** (lite vindu): valgfri kort tekst (maks 80 tegn) og «Send». Etterpå ser du din egen forespørsel øverst med knappen «Avslutt».
+   - «Trenger hjelp nå»: åpne forespørsler med navn, sted, type hjelp, hvor lenge siden, og knappen «Jeg kommer».
+   - Kollegaer: alle på jobb, sortert Ledig først, med fargeprikk, status i tekst, sted og «oppdatert for 5 min siden». Ikke oppdatert på 3 timer: grå «Usikker». Nye i teamet merkes «Ny i dag».
+3. **Be om hjelp** (lite vindu): fire store hurtigknapper (Forflytning, To-personsløft, Spørsmål, Annet). Ett trykk sender. Etterpå ser du din egen forespørsel øverst med knappen «Avslutt».
 
-En liten innstillingsknapp lar deg endre navn eller forlate teamet.
+En liten innstillingsknapp lar deg endre navn, teste varsel eller forlate teamet (sletter dine data).
 
 ### Hjelpeforespørsel fra start til slutt
 
-1. Kari trykker «Be om hjelp» og skriver «trenger en til forflytning».
-2. Alle på jobb ser forespørselen i listen. De som er Ledig får i tillegg lyd, vibrasjon og banner hvis appen er åpen.
-3. Hvis Ola setter seg til Ledig mens forespørselen står åpen, får han varselet da.
-4. Ola trykker «Jeg kommer». Forespørselen lukkes for alle, og Kari får banner og vibrasjon: «Ola kommer».
-5. Svarer ingen, står den til Kari trykker «Avslutt», eller til nullstillingen kl. 03.00.
-6. Trykker to personer samtidig, vinner den første. Den andre får beskjed om at noen allerede kommer.
+1. Kari trykker «Be om hjelp» og så «Forflytning».
+2. Alle på jobb ser forespørselen i listen. De som er Ledig får i tillegg lyd og banner (og vibrasjon på Android) hvis appen er åpen.
+3. Ola trykker «Jeg kommer». Forespørselen lukkes for alle, og Kari får banner og lyd: «Ola kommer».
+4. Svarer ingen, står den til Kari trykker «Avslutt», eller til nullstillingen kl. 03.00.
+5. Trykker to personer samtidig, vinner den første. Den andre får beskjed om at noen allerede kommer.
 
 ### Nattlig nullstilling uten server
 
@@ -97,14 +98,28 @@ alle med gammel arbeidsdag som Ikke på jobb, og skjuler forespørsler fra en ti
 Når du åpner appen neste morgen, settes din egen status også til Ikke på jobb i databasen.
 Resultatet blir det samme som en nullstilling kl. 03.00, uten at noe må kjøre om natten.
 
-### Varsler
+Glemmer noen å sette seg til Ikke på jobb når de går hjem, vises de som «Usikker» etter
+3 timer uten oppdatering, og regnes ikke som Ledig.
 
-I første test lytter appen live på databasen mens den er åpen. Kommer en ny forespørsel og du er
-Ledig, spiller appen en lyd, vibrerer og viser et banner. Det virker i Expo Go og i nettleseren,
-men ikke når telefonen er låst eller appen er lukket. Be teamet ha appen åpen i testperioden.
+### Varsler: det viktigste usikre punktet
 
-Ekte push på låst skjerm er et eget steg senere (steg 9). Det krever en egen Android-testversjon
-bygget med EAS (gratis). På iPhone krever det betalt Apple-utviklerkonto, så der blir det som før.
+I første versjon lytter appen live på databasen mens den er åpen. Kommer en ny forespørsel og du
+er Ledig, spiller appen en lyd og viser et banner (og vibrerer på Android).
+
+Begrensninger du må kjenne til:
+- Ingenting skjer når skjermen er av eller appen er lukket. En telefon i lomma får altså ikke varsel.
+- iPhone kan ikke vibrere fra en nettside.
+- Lyd virker først etter at man har trykket et sted i appen etter at den ble åpnet.
+
+Derfor kjører vi en **minitest** med 2–3 kollegaer i 2–3 dager (steg 8) før hele teamet starter.
+Spørsmålet er: fikk du med deg forespørslene? Er svaret nei, legger vi til ekte varsler på låst
+skjerm (steg 10) før hele teamet tar appen i bruk. Gratis alternativer:
+
+| Alternativ | Fordel | Ulempe |
+|---|---|---|
+| Web push til hjemskjerm-appen | Virker på både iPhone (iOS 16.4 og nyere) og Android, samme app for alle. | Krever en liten gratis tjeneste som sender varslene (f.eks. Cloudflare Workers), fordi Firebase Spark ikke kan. |
+| Android-APK med Expo push | Ekte Android-app, ingen ekstra tjeneste. | Hjelper ikke iPhone. |
+| ntfy-appen | Enklest, virker på låst skjerm på begge, ingen server. | Meldingen går via en tredjepart (ntfy.sh), så den kan bare si «Noen trenger hjelp», uten navn. Alle må installere en ekstra app. |
 
 ### Data som lagres
 
@@ -113,30 +128,38 @@ Firebase lagrer bare dette, alt under teamkoden:
 | Hva | Innhold |
 |---|---|
 | Team | Navn på teamet |
-| Medlem | Visningsnavn, status, sted, fritekst, tidspunkt, arbeidsdag |
-| Forespørsel | Hvem som spurte, sted, tekst, tidspunkt, om noen kommer og hvem |
+| Medlem | Visningsnavn, status, sted, tidspunkt, arbeidsdag, når du ble med |
+| Forespørsel | Hvem som spurte, sted, type hjelp (fra fast liste), tidspunkt, om noen kommer og hvem |
 
-Ingen e-post, telefonnummer eller posisjon fra GPS. Innloggingen er anonym: Firebase gir hver
-telefon en tilfeldig ID.
+Ingen fritekst, e-post, telefonnummer eller posisjon fra GPS. Innloggingen er anonym: Firebase
+gir hver telefon eller nettleser en tilfeldig ID. Alle data slettes når testen er ferdig.
 
 ### Sikkerhet og personvern
 
 - Sikkerhetsreglene i Firebase gjør at bare de som har skrevet riktig teamkode kan lese teamets data.
-- Hver person kan bare endre sin egen status. «Jeg kommer» kan bare settes på en åpen forespørsel, og bare én gang.
-- Fritekst er kort (40 og 80 tegn), og hvert tekstfelt minner om at pasientinformasjon ikke skal skrives.
-- Data ligger i Europa. Gamle forespørsler kan slettes etter testen.
-- Teamkoden er det eneste «passordet». Lekker den, bytter du den i Firebase og gir teamet en ny.
+- Nettlenken er åpen for alle, så teamkoden er den eneste låsen. Derfor må den være lang. Lekker den, lager du et nytt team-dokument med ny kode og gir teamet den.
+- Hver person kan bare endre sitt eget medlemsdokument. «Jeg kommer» kan bare settes på en åpen forespørsel, bare én gang, og kan ikke endre noe annet i forespørselen.
+- Reglene testes automatisk hver gang de endres.
+- Ingen fritekst betyr at pasientinformasjon nesten ikke kan havne i appen ved et uhell.
+- Data ligger i Europa.
+- Bruk er frivillig. Rikard har valgt å ikke avklare formelt med leder eller IKT. Anbefaling: send en kort, uformell e-post til leder om at teamet tester et frivillig hjelpemiddel uten pasientinformasjon. Claude kan skrive utkastet.
 
 ### Gratisgrenser
 
-Gratisplanen tillater 50 000 lesinger og 20 000 skrivinger per dag. Et team på 15 bruker typisk
-noen tusen lesinger per dag, så det er god margin. Hosting av nettversjonen er også gratis.
+Gratisplanen tillater 50 000 lesinger og 20 000 skrivinger per dag. Hver statusendring leses av
+alle som har appen åpen, så et team på 15 bruker realistisk 10 000 til 25 000 lesinger per dag.
+Det er innenfor, men ikke med stor margin.
+
+Spark kan aldri sende regning. Går kvoten tom, stopper appen til kvoten nullstilles rundt
+midnatt amerikansk vestkysttid, altså ca. kl. 09 norsk tid. Den største faren er en feil i koden
+som skriver i en løkke. Se på forbruket i Firebase-konsollen (Firestore, Bruk) de første dagene.
+Hosting av nettversjonen er også gratis.
 
 ## Byggeprompter
 
-Ni steg, der steg 1 til 8 gir en ferdig testversjon og steg 9 er push senere. Lim inn én prompt
-om gangen i Claude Code, og test før du går videre. Start gjerne en ny økt per steg (`/clear`),
-siden CLAUDE.md gir Claude konteksten.
+Ti steg. Steg 1 til 9 gir en ferdig testversjon, og steg 10 (ekte varsler) gjøres bare hvis
+minitesten viser at det trengs. Lim inn én prompt om gangen i Claude Code, og test før du går
+videre. Start gjerne en ny økt per steg (`/clear`), siden CLAUDE.md gir Claude konteksten.
 
 ### Steg 1: Opprett prosjektet
 
@@ -150,7 +173,8 @@ Vi skal bygge appen Hjelpe(h)ånd. Les CLAUDE.md og docs/plan.md først.
    .gitignore og docs/ som de er. Fjern eksempelinnholdet fra malen.
 2. Lag mappene src/lib og src/config, og src/config/places.ts med stedslisten.
 3. Commit og push til GitHub.
-4. Start appen og forklar meg hvordan jeg åpner den i Expo Go på telefonen og i nettleseren.
+4. Start appen og forklar meg hvordan jeg åpner den i Expo Go på telefonen (jeg er logget
+   inn med samme Expo-konto) og i nettleseren.
 
 Ikke bygg noen funksjoner ennå. Bare en startside med teksten «Hjelpe(h)ånd».
 ```
@@ -174,7 +198,7 @@ registrere en web-app i prosjektet og hente konfigurasjonen.
 
 **Test:** Startsiden viser «Innlogget: ja». Lukk og åpne appen: ID-en skal være den samme.
 
-### Steg 3: Velkommen-skjerm, team og sikkerhetsregler
+### Steg 3: Velkommen-skjerm, team og sikkerhetsregler med tester
 
 ```text
 Lag Velkommen-skjermen og teamoppsettet slik CLAUDE.md beskriver.
@@ -182,17 +206,35 @@ Lag Velkommen-skjermen og teamoppsettet slik CLAUDE.md beskriver.
 1. Opprett team-dokumentet teams/[MIN TEAMKODE] med name «Fysio Ahus» ved hjelp av
    Firebase-tillegget (eller forklar meg hvordan jeg gjør det i Firebase-konsollen).
 2. Velkommen-skjerm: felt for teamkode og visningsnavn (maks 30 tegn), knapp «Bli med»,
-   og tydelig tekst: «Skriv aldri pasientinformasjon i appen.»
+   og tydelig tekst: «Skriv aldri pasientinformasjon i appen.» og «Ikke bruk privat nettlesing.»
 3. Feil teamkode gir en vennlig feilmelding. Riktig kode oppretter medlemsdokumentet
-   (status ikke_pa_jobb) og husker teamkoden lokalt, så skjermen ikke vises igjen.
-4. Skriv firestore.rules slik CLAUDE.md beskriver, og deploy dem. Forklar kort med
-   enkle ord hva reglene stopper.
-5. Kjør typesjekk, forklar hvordan jeg tester, commit og push.
+   (status ikke_pa_jobb, joinedAt) og husker teamkoden lokalt, så skjermen ikke vises igjen.
+4. Skriv firestore.rules for team og medlemmer slik CLAUDE.md beskriver (inkludert servertid,
+   ingen ukjente felt og at man kan slette sitt eget dokument).
+5. Lag automatiske tester av reglene med Firebase-emulatoren og @firebase/rules-unit-testing:
+   kan ikke liste team, kan ikke lese uten medlemskap, kan ikke endre andres dokument,
+   kan ikke lagre ugyldig status eller for langt navn. Kjør testene, og deploy reglene når de er grønne.
+6. Forklar kort med enkle ord hva reglene stopper.
+7. Kjør typesjekk og tester, forklar hvordan jeg tester, commit og push.
 ```
 
 **Test:** Feil kode gir feilmelding. Riktig kode tar deg videre. Lukk og åpne appen: du kommer rett inn.
 
-### Steg 4: Hovedskjerm med status og kollegaer
+### Steg 4: Arbeidsdag
+
+```text
+Lag arbeidsdag-logikken slik CLAUDE.md beskriver, før vi bygger hovedskjermen.
+
+1. src/lib/workDay.ts med en funksjon som gir arbeidsdag (YYYY-MM-DD) for et tidspunkt,
+   der dagen skifter kl. 03.00 Europe/Oslo. Husk sommertid og vintertid.
+2. En funksjon som sier om en status er «usikker» (ikke oppdatert på 3 timer).
+3. Enhetstester for: 02.59 og 03.00, midnatt, overgang til og fra sommertid, og usikker-grensen.
+4. Kjør tester og typesjekk, forklar kort hva testene sjekker, commit og push.
+```
+
+**Test:** Claude viser at testene er grønne. Det er ingenting nytt å se i appen ennå.
+
+### Steg 5: Hovedskjerm med status og kollegaer
 
 ```text
 Lag hovedskjermen slik docs/plan.md og CLAUDE.md beskriver, men uten hjelpeforespørsler ennå.
@@ -200,104 +242,106 @@ Lag hovedskjermen slik docs/plan.md og CLAUDE.md beskriver, men uten hjelpefores
 1. Min status: fire store knapper (Ledig grønn, Opptatt rød, Pause gul, Ikke på jobb grå).
    Ett trykk lagrer.
 2. Sted: rad med knapper fra src/config/places.ts, ett trykk lagrer.
-3. Fritekst (maks 40 tegn) med hjelpeteksten «Ikke skriv pasientinformasjon». Lagres når
-   jeg er ferdig med å skrive, ikke for hvert tegn.
-4. Kollegaliste som oppdateres live: alle som ikke er Ikke på jobb, sortert Ledig, Pause,
-   Opptatt. Vis farge, status i tekst, navn, sted, fritekst og «for X min siden».
-5. Liten innstillingsknapp: endre navn, eller forlat teamet (sletter mitt medlemsdokument).
-6. Lagre workDay på hver endring (se CLAUDE.md), men selve nullstillingen kommer i neste steg.
-7. Kjør typesjekk, forklar hvordan jeg tester med to enheter, commit og push.
-```
-
-**Test:** Åpne appen på telefonen og i et inkognitovindu i nettleseren (to ulike brukere). Endre status på den ene og se at den andre oppdateres i løpet av et sekund.
-
-### Steg 5: Nattlig nullstilling
-
-```text
-Lag arbeidsdag-logikken og den nattlige nullstillingen slik CLAUDE.md beskriver.
-
-1. src/lib/workDay.ts med en funksjon som gir arbeidsdag (YYYY-MM-DD) for et tidspunkt,
-   der dagen skifter kl. 03.00 Europe/Oslo. Husk sommertid og vintertid.
-2. Enhetstester for: 02.59 og 03.00, midnatt, og overgang til og fra sommertid.
-3. Kollegaer med gammel workDay vises ikke i listen (de er Ikke på jobb).
+3. Kollegaliste som oppdateres live: alle som er på jobb i dag (bruk workDay.ts), sortert
+   Ledig, Pause, Opptatt. Vis farge, status i tekst, navn, sted og «for X min siden».
+   Usikker status vises grå med «sist oppdatert kl. HH:MM». Nye i dag merkes «Ny i dag».
 4. Når appen starter eller kommer tilbake i forgrunnen og min workDay er gammel: sett min
    status til ikke_pa_jobb og oppdater workDay.
-5. Kjør tester og typesjekk, forklar enkelt hvordan jeg kan teste dette uten å vente til
-   natten, commit og push.
+5. Liten innstillingsknapp: endre navn, eller forlat teamet (sletter mitt medlemsdokument).
+6. Sjekk at ingenting skrives til Firestore i en løkke, og at vi bare lytter på det som vises.
+7. Kjør typesjekk og tester, forklar hvordan jeg tester med to enheter, commit og push.
 ```
 
-**Test:** Følg Claudes forklaring. Testene skal være grønne.
+**Test:** Åpne appen på telefonen og i et vanlig nettleservindu på maskinen (to ulike brukere). Endre status på den ene og se at den andre oppdateres i løpet av et sekund.
 
-### Steg 6: Be om hjelp og «Jeg kommer»
+### Steg 6: Nettlenke som hjemskjerm-app
 
 ```text
-Lag hjelpeforespørsler slik docs/plan.md og CLAUDE.md beskriver.
+Publiser nettversjonen på Firebase Hosting (gratis) så teamet kan bruke en vanlig lenke
+og legge den på hjemskjermen.
 
-1. Stor knapp «Be om hjelp» åpner et lite vindu med valgfri tekst (maks 80 tegn,
-   hjelpetekst om pasientinfo) og «Send». Mitt sted følger med automatisk.
+1. Sett opp appen som hjemskjerm-app: navn «Hjelpe(h)ånd», ikon, fullskjerm og riktig farge,
+   på både iPhone (Safari) og Android (Chrome). Sjekk gjeldende Expo-dokumentasjon.
+2. Bygg nettversjonen med Expo (web-eksport) og sett opp Firebase Hosting i prosjektet.
+   Siden skal ikke vises i søkemotorer.
+3. Deploy med Firebase-tillegget eller CLI, og gi meg lenken.
+4. Lag en kort fil OPPDATERING.md med stegene jeg følger for å publisere på nytt.
+5. Lag en kort veiledning til teamet (iPhone og Android) for å legge appen på hjemskjermen.
+6. Commit og push.
+```
+
+**Test:** Åpne lenken på telefonen, legg den på hjemskjermen, åpne den derfra og bli med i teamet.
+
+### Steg 7: Be om hjelp og «Jeg kommer»
+
+```text
+Lag hjelpeforespørsler slik docs/plan.md og CLAUDE.md beskriver, men uten lyd og varsler ennå.
+
+1. Stor knapp «Be om hjelp» åpner et lite vindu med fire store hurtigknapper
+   (Forflytning, To-personsløft, Spørsmål, Annet). Ett trykk sender. Mitt sted følger med.
 2. Seksjonen «Trenger hjelp nå» øverst på hovedskjermen: åpne forespørsler fra dagens
-   arbeidsdag, med navn, sted, tekst, tid siden, og knappen «Jeg kommer».
+   arbeidsdag, med navn, sted, type hjelp, tid siden, og knappen «Jeg kommer».
 3. «Jeg kommer» som Firestore-transaksjon. Kom noen først, vis «Noen kommer allerede».
-4. Min egen forespørsel vises øverst med knappen «Avslutt». Når noen svarer, får jeg
-   banner, lyd og vibrasjon: «[Navn] kommer».
-5. Varsel i åpen app: er jeg Ledig og en ny forespørsel kommer, spill lyd, vibrer og vis
-   banner. Bytter jeg til Ledig mens det finnes åpne forespørsler, får jeg varsel da.
-   Ikke varsle om min egen. Bruk bare pakker som virker i Expo Go og på nett.
-6. Hvis ingen er Ledig når jeg sender: vis «Ingen er ledig akkurat nå, men alle på jobb
+4. Min egen forespørsel vises øverst med knappen «Avslutt», og jeg ser når noen kommer.
+5. Hvis ingen er Ledig når jeg sender: vis «Ingen er ledig akkurat nå, men alle på jobb
    ser forespørselen».
-7. Oppdater firestore.rules for forespørsler og deploy dem.
-8. Kjør typesjekk og tester, forklar hvordan jeg tester med to enheter, commit og push.
+6. Utvid firestore.rules og regeltestene for forespørsler (bare svarfeltene kan endres av
+   andre, bare open -> accepted, avsender kan lukke). Deploy når testene er grønne.
+7. Kjør typesjekk og tester, forklar hvordan jeg tester med to enheter, publiser nettversjonen
+   på nytt, commit og push.
 ```
 
-**Test:** Med to enheter: send forespørsel fra den ene, se varsel på den andre (som er Ledig), trykk «Jeg kommer», og se beskjeden på den første.
+**Test:** Med to enheter: send forespørsel fra den ene, se den på den andre, trykk «Jeg kommer», og se at den første får beskjed.
 
-### Steg 7: Pynt og sikkerhetssjekk
+### Steg 8: Varsler i åpen app og minitest
 
 ```text
-Gå gjennom hele appen før teamet skal teste.
+Legg til varsler mens appen er åpen, slik CLAUDE.md beskriver.
+
+1. Er jeg Ledig og en ny forespørsel kommer: spill lyd, vis tydelig banner, og vibrer der
+   det støttes. Ikke varsle om min egen.
+2. Når noen svarer på min forespørsel: banner, lyd og vibrasjon: «[Navn] kommer».
+3. Knappen «Test varsel» i innstillinger, så hver person kan sjekke lyd og banner.
+4. Bruk bare pakker som virker i Expo Go og på nett. Forklar meg ærlig hva som virker og
+   ikke virker på iPhone-nettleser, Android-nettleser og Expo Go.
+5. Kjør typesjekk og tester, publiser nettversjonen på nytt, commit og push.
+```
+
+**Test:** Med to enheter, der den ene er Ledig: send forespørsel og hør lyden på den andre.
+
+**Minitest:** Gi lenken og teamkoden til 2–3 kollegaer i 2–3 dager. Spør etterpå: Fikk du med deg
+forespørslene? Var appen åpen? Er svaret stort sett nei, gjør steg 10 før steg 9.
+
+### Steg 9: Pynt og sikkerhetssjekk
+
+```text
+Gå gjennom hele appen før hele teamet skal teste.
 
 1. Gjør den rask og enkel: kan noe gjøres med færre trykk? Er knappene store nok?
 2. Tomme tilstander: «Ingen kollegaer på jobb ennå», «Ingen trenger hjelp nå».
 3. Hva skjer uten nett? Vis en tydelig melding og prøv igjen automatisk.
 4. Sjekk at fargene har tekst i tillegg, og at alt virker i smalt nettleservindu.
-5. Gå gjennom firestore.rules: kan noen lese uten teamkode, endre andres status, eller
-   «ta over» en forespørsel som allerede er besvart? Test reglene og rett hullene.
-6. Sjekk at det ikke finnes hemmeligheter i repoet.
+5. Gå gjennom firestore.rules og regeltestene: kan noen lese uten teamkode, endre andres status,
+   «ta over» en forespørsel som allerede er besvart, eller lagre ukjente felt? Rett hullene.
+6. Sjekk at det ikke finnes hemmeligheter i repoet, og at ingenting skrives i løkke.
 7. Foreslå gjerne forbedringer eller nye funksjoner du mener teamet vil ha nytte av.
-8. Gi meg en kort liste over hva du endret, commit og push.
+8. Gi meg en kort liste over hva du endret, publiser nettversjonen på nytt, commit og push.
 ```
 
-### Steg 8: Nettversjon med lenke
+### Steg 10 (ved behov): Ekte varsler på låst skjerm
+
+Gjør dette bare hvis minitesten viser at varsel i åpen app ikke holder.
 
 ```text
-Publiser nettversjonen på Firebase Hosting (gratis) så teamet kan bruke en vanlig lenke.
+Minitesten viste at teamet går glipp av forespørsler fordi telefonen er låst. Vi trenger ekte
+varsler på låst skjerm, uten betalte tjenester og uten Cloud Functions.
 
-1. Bygg nettversjonen med Expo (web-eksport) og sett opp Firebase Hosting i prosjektet.
-2. Deploy med Firebase-tillegget eller CLI, og gi meg lenken.
-3. Lag en kort fil OPPDATERING.md med stegene jeg følger for å publisere på nytt.
-4. Commit og push.
-```
-
-**Test:** Åpne lenken på en annen telefon og bli med i teamet.
-
-For Expo Go-brukerne: Expo Go åpner appen fra din maskin så lenge `npx expo start` kjører. For at
-teamet skal kunne åpne den hele dagen uten din maskin, be Claude publisere med EAS Update til
-Expo-kontoen din, eller la teamet bruke nettlenken. Nettlenken er enklest for testen.
-
-### Steg 9 (senere): Ekte push på Android
-
-Gjør dette bare hvis teamet savner varsel på låst skjerm etter testen.
-
-```text
-Legg til ekte push-varsler på Android, uten betalte tjenester og uten Cloud Functions.
-
-1. Bruk expo-notifications og lag en Android-testversjon (APK) med EAS Build gratisplan.
-2. Lagre hver persons Expo push-token i medlemsdokumentet.
-3. Når jeg sender en hjelpeforespørsel, sender appen min push via Expo sin push-tjeneste
-   til alle som er Ledig. Når noen svarer «Jeg kommer», får jeg push.
-4. iPhone og nett beholder varsel i åpen app.
-5. Forklar sikkerhetsrisikoen ved å sende push fra appen, og hvordan vi begrenser den.
-6. Gi meg lenken til APK-en og en enkel installasjonsveiledning til teamet. Commit og push.
+1. Les alternativene i docs/plan.md under «Varsler». Sjekk gjeldende dokumentasjon,
+   og anbefal ett alternativ for et team med både iPhone og Android, med fordeler og ulemper.
+   Vent på mitt valg før du bygger.
+2. Når jeg har valgt: bygg det, forklar sikkerhetsrisikoen og hvordan vi begrenser den,
+   og lag en enkel veiledning til teamet.
+3. Kjør typesjekk og tester, publiser på nytt, commit og push.
 ```
 
 ## Testperioden og åpne spørsmål
@@ -308,22 +352,30 @@ appen i uke to.
 ### Før testen
 
 1. Test selv med to enheter i minst én arbeidsdag.
-2. Gi teamet teamkoden og nettlenken, og vis Expo Go til dem som vil bruke det.
-3. Si tydelig: aldri pasientinformasjon, og ha appen åpen når du vil kunne få varsel.
+2. Kjør minitesten med 2–3 kollegaer (steg 8).
+3. Gi teamet teamkoden, nettlenken og veiledningen for hjemskjermen.
+4. Si tydelig: bruk er frivillig, aldri pasientinformasjon, og ha appen åpen når du vil kunne få varsel (hvis steg 10 ikke er gjort).
 
 ### Slik måler dere om det virker
 
 - Antall hjelpeforespørsler og hvor mange som fikk «Jeg kommer». Be Claude lage en enkel telling fra databasen etter testen.
 - Tre spørsmål til teamet etter to uker: Brukte du appen? Fikk du hjelp raskere? Hva savnet du?
 
+### Etter testen
+
+- Slett alle data i Firestore (be Claude om hjelp), med mindre teamet vil fortsette.
+
 ### Åpne spørsmål
 
 - [ ] Hvilket team starter, og når?
 - [ ] Er stedslisten riktig for teamet? Endres i `src/config/places.ts`.
+- [ ] Er hurtigknappene for hjelp riktige (Forflytning, To-personsløft, Spørsmål, Annet)?
 - [ ] Hvem passer på teamkoden, og hvordan deles den?
-- [ ] Trenger dere ekte push på låst skjerm (steg 9), eller holder varsel i åpen app?
-- [ ] Skal leder eller personvernombud informeres hvis testen blir permanent?
+- [ ] Holder varsel i åpen app, eller trengs steg 10? Avgjøres etter minitesten.
+- [ ] Sende en kort e-post til leder før testen? (Anbefalt, Rikards valg.)
+- [ ] Skal leder eller personvernombud involveres hvis testen blir permanent?
 
 ### Idéliste (fyll på fritt)
 
-- 
+- Kort fritekst på status eller forespørsel, hvis teamet savner det (med «Ikke skriv pasientinformasjon»).
+- Android-APK som ekte app, hvis noen foretrekker det fremfor hjemskjerm-lenken.

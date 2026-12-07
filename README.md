@@ -9,8 +9,9 @@ Første versjon er en test med ett team i cirka to uker.
 
 ## Kort om oppsettet
 - Expo (React Native) med TypeScript: én kodebase for Android, iPhone og nett.
+- Teamet bruker nettlenken som app på hjemskjermen. Expo Go brukes bare under utvikling.
 - Firebase gratisplan (Spark): anonym innlogging og Firestore.
-- Innlogging med felles teamkode og fritt valgt visningsnavn.
+- Innlogging med felles, lang teamkode og fritt valgt visningsnavn.
 - Statuser: Ledig, Opptatt, Pause, Ikke på jobb. Alle settes til Ikke på jobb kl. 03.00.
 
 ## Dokumenter
