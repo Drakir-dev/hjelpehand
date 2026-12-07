@@ -161,7 +161,7 @@ Ti steg. Steg 1 til 9 gir en ferdig testversjon, og steg 10 (ekte varsler) gjør
 minitesten viser at det trengs. Lim inn én prompt om gangen i Claude Code, og test før du går
 videre. Start gjerne en ny økt per steg (`/clear`), siden CLAUDE.md gir Claude konteksten.
 
-### Steg 1: Opprett prosjektet
+### Steg 1: Opprett prosjektet (ferdig)
 
 Klon repoet, åpne Claude Code i mappen og lim inn:
 
