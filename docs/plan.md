@@ -181,7 +181,7 @@ Ikke bygg noen funksjoner ennå. Bare en startside med teksten «Hjelpe(h)ånd»
 
 **Test:** Du ser «Hjelpe(h)ånd» på telefonen i Expo Go og i nettleseren.
 
-### Steg 2: Koble til Firebase
+### Steg 2: Koble til Firebase (ferdig)
 
 ```text
 Koble appen til Firebase-prosjektet mitt «hjelpehand». Bruk Firebase-tillegget til å

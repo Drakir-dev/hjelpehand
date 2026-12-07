@@ -27,6 +27,8 @@ Første gang (på din maskin, i mappen til repoet):
 npm install
 ```
 
+Lag filen `.env` med Firebase-verdiene (mal: `.env.example`). Den lastes aldri opp til GitHub.
+
 Start appen:
 
 ```bash
@@ -36,4 +38,4 @@ npx expo start
 - **Telefon (Expo Go):** skann QR-koden med kameraet (iPhone) eller i Expo Go (Android).
 - **Nettleser:** trykk `w` i terminalen, eller åpne http://localhost:8081.
 
-Byggestegene står i [`docs/plan.md`](docs/plan.md). Steg 1 (tomt prosjekt) er ferdig.
+Byggestegene står i [`docs/plan.md`](docs/plan.md). Steg 1 (tomt prosjekt) og steg 2 (Firebase) er ferdige.
