@@ -21,5 +21,19 @@ Første versjon er en test med ett team i cirka to uker.
 Planen er et utgangspunkt, ikke låst. Forbedringer og nye ideer er velkomne.
 
 ## Kom i gang
-Appen er ikke bygget ennå. Følg «Dette gjør du selv før du starter» i
-[`docs/plan.md`](docs/plan.md), og start så med byggesteg 1 i Claude Code.
+Første gang (på din maskin, i mappen til repoet):
+
+```bash
+npm install
+```
+
+Start appen:
+
+```bash
+npx expo start
+```
+
+- **Telefon (Expo Go):** skann QR-koden med kameraet (iPhone) eller i Expo Go (Android).
+- **Nettleser:** trykk `w` i terminalen, eller åpne http://localhost:8081.
+
+Byggestegene står i [`docs/plan.md`](docs/plan.md). Steg 1 (tomt prosjekt) er ferdig.
