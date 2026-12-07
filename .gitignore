@@ -1,0 +1,49 @@
+# Avhengigheter
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native (genereres av Expo ved behov)
+/ios
+/android
+
+# Metro
+.metro-health-check*
+
+# Feillogger
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+*.log
+
+# Mac og editor
+.DS_Store
+*.pem
+.vscode/
+.idea/
+
+# Hemmeligheter og lokale innstillinger
+.env
+.env*.local
+!.env.example
+
+# Nøkler og sertifikater
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+
+# TypeScript
+*.tsbuildinfo
+
+# Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
