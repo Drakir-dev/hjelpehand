@@ -15,6 +15,34 @@ export type Clinic = {
 };
 
 export const CLINICS: Clinic[] = [
+  // Faste møter for hele teamet (Rikard, 8. des). Sted er gjettet: Møterom.
+  {
+    id: 'fagmote',
+    navn: 'Fagmøte',
+    type: 'mote',
+    start: '14:00',
+    end: '15:00',
+    days: [1],
+    place: 'moterom',
+  },
+  {
+    id: 'sektormote',
+    navn: 'Sektormøte',
+    type: 'mote',
+    start: '12:30',
+    end: '13:15',
+    days: [2],
+    place: 'moterom',
+  },
+  {
+    id: 'seksjonsmote',
+    navn: 'Seksjonsmøte',
+    type: 'mote',
+    start: '12:30',
+    end: '13:15',
+    days: [3],
+    place: 'moterom',
+  },
   {
     id: 'ortfys',
     navn: 'ORTFYS',
