@@ -27,6 +27,9 @@ type Props = {
   planOpen: boolean;
   /** Antall avtaler i dag (vises på 📅). */
   planCount: number;
+  /** Nye meldinger i teamchatten (vises på 💬). */
+  chatCount: number;
+  onChat: () => void;
   onPlace: () => void;
   onSettings: () => void;
   onPlan: () => void;
@@ -46,6 +49,8 @@ export function TopBar({
   settingsOpen,
   planOpen,
   planCount,
+  chatCount,
+  onChat,
   onPlace,
   onSettings,
   onPlan,
@@ -93,6 +98,18 @@ export function TopBar({
               ]}>
               <Text style={styles.planIcon}>📅</Text>
               {planCount > 0 && <Text style={styles.planCount}>{planCount}</Text>}
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Teamchat${chatCount ? `, ${chatCount} nye` : ''}`}
+              onPress={onChat}
+              style={({ pressed }) => [styles.gear, pressed && styles.pressed]}>
+              <Text style={styles.planIcon}>💬</Text>
+              {chatCount > 0 && (
+                <Text style={[styles.planCount, styles.chatCount]}>
+                  {chatCount > 9 ? '9+' : chatCount}
+                </Text>
+              )}
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -201,6 +218,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     overflow: 'hidden',
   },
+  chatCount: { backgroundColor: '#E11D48', color: '#FFFFFF' },
   free: {
     minWidth: 76,
     minHeight: 56,

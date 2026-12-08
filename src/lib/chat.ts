@@ -1,0 +1,207 @@
+// Teamchat (valgt 8. des): ren logikk uten Firebase, så den kan testes. Se CLAUDE.md («Teamchat»).
+//
+// - Meldinger ligger samlet per måned i `teams/{team}/chat/{YYYY-MM}` som en liste `msgs`.
+//   Da koster det én lesing å hente (eller søke i) en hel måned.
+// - Fravær og «Syk i dag» ligger i `teams/{team}/absences/{id}` (datakilde for teamkalenderen)
+//   og slettes når datoen er passert. De vises i chatten sammen med meldingene.
+import { weekdayOf } from './plan';
+
+export const MAX_TEXT = 200;
+export const MAX_PER_MONTH = 2000;
+
+export type ChatKind = 'bytte' | 'sent';
+export type ChatMsg = {
+  id: string;
+  uid: string;
+  name: string;
+  at: Date;
+  text?: string;
+  kind?: ChatKind;
+  /** Dagen det gjelder (bytte, kommer sent). */
+  day?: string;
+  /** «Kommer sent»: klokkeslett. */
+  sub?: string;
+  /** Måneden meldingen er lagret i (for sletting). */
+  month: string;
+  /** Det lagrede objektet, så sletting kan fjerne nøyaktig det. */
+  raw: Record<string, unknown>;
+};
+
+export type AbsenceKind = 'syk' | 'fravaer';
+export type Absence = {
+  id: string;
+  uid: string;
+  name: string;
+  kind: AbsenceKind;
+  sub?: string;
+  from: string;
+  to: string;
+  at: Date;
+};
+
+export const ABSENCE_TYPES = [
+  { id: 'ferie', navn: 'Ferie' },
+  { id: 'kurs', navn: 'Kurs' },
+  { id: 'avspasering', navn: 'Avspasering' },
+  { id: 'permisjon', navn: 'Permisjon' },
+  { id: 'annet', navn: 'Annet fravær' },
+] as const;
+
+export const LATE_TIMES = ['08:30', '09:00', '09:30', '10:00', '11:00', '12:00'];
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
+const DAYS = ['man', 'tir', 'ons', 'tor', 'fre', 'lør', 'søn'];
+
+/** Måneden for en arbeidsdag: '2026-12-08' → '2026-12'. */
+export const monthOf = (day: string) => day.slice(0, 7);
+
+/** Måneden før: '2026-01' → '2025-12'. */
+export function prevMonth(month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  return m === 1 ? `${y - 1}-12` : `${y}-${pad(m - 1)}`;
+}
+
+/** '2026-12-08' + 3 → '2026-12-11'. */
+export function addDays(day: string, n: number): string {
+  const [y, m, d] = day.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + n));
+  return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
+}
+
+/** «ons 9. des». Med `today`: «I dag» / «I morgen» / «I går». */
+export function dayLabel(day: string, today?: string): string {
+  if (today) {
+    if (day === today) return 'I dag';
+    if (day === addDays(today, 1)) return 'I morgen';
+    if (day === addDays(today, -1)) return 'I går';
+  }
+  const [, m, d] = day.split('-').map(Number);
+  return `${DAYS[weekdayOf(day) - 1]} ${d}. ${MONTHS[m - 1]}`;
+}
+
+/** Hverdagene (man–fre) i uka som vises: denne uka, eller neste i helgen. */
+export function weekDays(today: string): string[] {
+  const wd = weekdayOf(today);
+  const monday = wd >= 6 ? addDays(today, 8 - wd) : addDays(today, 1 - wd);
+  return [0, 1, 2, 3, 4].map((i) => addDays(monday, i));
+}
+
+/** Kommende dager å velge mellom (fra og med `start`). */
+export const nextDays = (start: string, count: number) =>
+  Array.from({ length: count }, (_, i) => addDays(start, i));
+
+export const absenceName = (a: Pick<Absence, 'kind' | 'sub'>) =>
+  a.kind === 'syk' ? 'Syk' : (ABSENCE_TYPES.find((t) => t.id === a.sub)?.navn ?? 'Fravær');
+
+export function absenceWhen(a: Pick<Absence, 'from' | 'to'>, today?: string): string {
+  return a.from === a.to
+    ? dayLabel(a.from, today)
+    : `${dayLabel(a.from, today)} – ${dayLabel(a.to, today)}`;
+}
+
+/** Fravær som gjelder en bestemt dag. */
+export const absentOn = (list: Absence[], day: string) =>
+  list.filter((a) => a.from <= day && day <= a.to);
+
+/** Fravær som er over (slettes av eieren eller admin). */
+export const expiredAbsences = (list: Absence[], today: string) => list.filter((a) => a.to < today);
+
+/** Gyldig tekst: 1–200 tegn, og ikke noe som ligner et fødselsnummer (11 siffer). */
+export function textProblem(text: string): string | null {
+  const t = text.trim();
+  if (!t) return 'Skriv en melding først.';
+  if (t.length > MAX_TEXT) return `Maks ${MAX_TEXT} tegn.`;
+  if (/\d{6}\s?\d{5}/.test(t))
+    return 'Dette ligner et fødselsnummer. Ikke skriv pasientinformasjon.';
+  return null;
+}
+
+/** Ett innslag i chatten: en melding eller et fravær, sortert på tid. */
+export type TimelineItem =
+  | { type: 'msg'; at: Date; msg: ChatMsg }
+  | { type: 'abs'; at: Date; abs: Absence };
+
+export function timeline(msgs: ChatMsg[], absences: Absence[]): TimelineItem[] {
+  const items: TimelineItem[] = [
+    ...msgs.map((msg) => ({ type: 'msg' as const, at: msg.at, msg })),
+    ...absences.map((abs) => ({ type: 'abs' as const, at: abs.at, abs })),
+  ];
+  return items.sort((a, b) => a.at.getTime() - b.at.getTime());
+}
+
+/** Teksten et innslag kan søkes på. */
+function searchText(i: TimelineItem): string {
+  if (i.type === 'abs') return `${i.abs.name} ${absenceName(i.abs)} ${dayLabel(i.abs.from)}`;
+  const m = i.msg;
+  const kind = m.kind === 'bytte' ? 'bytter vakt' : m.kind === 'sent' ? 'kommer sent' : '';
+  return `${m.name} ${m.text ?? ''} ${kind} ${m.day ? dayLabel(m.day) : ''}`;
+}
+
+/** Søk: alle ordene må finnes (store/små bokstaver likegyldig). Nyeste først. */
+export function search(items: TimelineItem[], query: string): TimelineItem[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  return items
+    .filter((i) => {
+      const t = searchText(i).toLowerCase();
+      return words.every((w) => t.includes(w));
+    })
+    .reverse();
+}
+
+/** Nye innslag fra andre siden sist jeg så chatten. */
+export function unreadCount(items: TimelineItem[], myUid: string, lastSeen: number): number {
+  return items.filter((i) => {
+    const uid = i.type === 'msg' ? i.msg.uid : i.abs.uid;
+    return uid !== myUid && i.at.getTime() > lastSeen;
+  }).length;
+}
+
+/** Kort, tilfeldig id for en melding i månedslisten. */
+export function newMsgId(): string {
+  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  let s = '';
+  for (let i = 0; i < 12; i++) s += chars[Math.floor(Math.random() * chars.length)];
+  return s;
+}
+
+/** Leser ett element fra `msgs`-listen. Ukjent form → null. */
+export function toChatMsg(month: string, raw: unknown): ChatMsg | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const at = r.at as { toDate?: () => Date } | undefined;
+  if (typeof r.id !== 'string' || typeof r.uid !== 'string' || typeof r.name !== 'string')
+    return null;
+  if (!at || typeof at.toDate !== 'function') return null;
+  return {
+    id: r.id,
+    uid: r.uid,
+    name: r.name,
+    at: at.toDate(),
+    text: typeof r.text === 'string' ? r.text : undefined,
+    kind: r.kind === 'bytte' || r.kind === 'sent' ? r.kind : undefined,
+    day: typeof r.day === 'string' ? r.day : undefined,
+    sub: typeof r.sub === 'string' ? r.sub : undefined,
+    month,
+    raw: r,
+  };
+}
+
+export function toAbsence(id: string, d: Record<string, unknown>): Absence | null {
+  const at = d.createdAt as { toDate?: () => Date } | null | undefined;
+  if (typeof d.uid !== 'string' || typeof d.name !== 'string') return null;
+  if (d.kind !== 'syk' && d.kind !== 'fravaer') return null;
+  if (typeof d.from !== 'string' || typeof d.to !== 'string') return null;
+  return {
+    id,
+    uid: d.uid,
+    name: d.name,
+    kind: d.kind,
+    sub: typeof d.sub === 'string' ? d.sub : undefined,
+    from: d.from,
+    to: d.to,
+    // createdAt er null rett etter sending (servertid kommer straks).
+    at: at && typeof at.toDate === 'function' ? at.toDate() : new Date(),
+  };
+}

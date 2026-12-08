@@ -155,6 +155,14 @@ midnatt amerikansk vestkysttid, altså ca. kl. 09 norsk tid. Den største faren 
 som skriver i en løkke. Se på forbruket i Firebase-konsollen (Firestore, Bruk) de første dagene.
 Hosting av nettversjonen er også gratis.
 
+### Teamchat (valgt 8. des)
+
+💬 i toppen åpner en felles chat for teamet, også utenom arbeidstid. Øverst står «Borte denne
+uka». Hurtigknapper for Syk i dag, Fravær, Bytter vakt og Kommer sent gjør det meste uten
+skriving. Meldinger blir liggende og kan søkes opp; fravær slettes når datoen er passert og er
+tenkt som grunnlag for teamkalenderen. Detaljer i CLAUDE.md («Teamchat»). Neste steg: varsel om
+nye meldinger.
+
 ## Byggeprompter
 
 Ti steg. Steg 1 til 9 gir en ferdig testversjon, og steg 10 (ekte varsler) gjøres bare hvis

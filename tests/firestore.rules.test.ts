@@ -19,6 +19,9 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  Timestamp,
+  arrayRemove,
+  arrayUnion,
 } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 
@@ -763,5 +766,172 @@ describe('admin rydder bort kolleger', () => {
   it('ingen kan gjøre seg selv til admin', async () => {
     await join('kari');
     await assertFails(updateDoc(doc(db('kari'), 'teams', TEAM), { admins: ['kari'] }));
+  });
+});
+
+describe('teamchat', () => {
+  const MONTH = '2026-12';
+  const chatRef = (uid: string, month = MONTH) => doc(db(uid), 'teams', TEAM, 'chat', month);
+  const msg = (uid: string, name: string, extra: Record<string, unknown> = {}) => ({
+    id: 'abc12345' + uid,
+    uid,
+    name,
+    at: Timestamp.now(),
+    text: 'Hei alle',
+    ...extra,
+  });
+  const send = (uid: string, m: Record<string, unknown>) =>
+    setDoc(chatRef(uid), { msgs: arrayUnion(m) }, { merge: true });
+
+  it('medlem kan sende og lese meldinger', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    await assertSucceeds(send('kari', msg('kari', 'Kari')));
+    await assertSucceeds(send('ola', msg('ola', 'Ola')));
+    await assertSucceeds(getDoc(chatRef('ola')));
+  });
+
+  it('ikke-medlem kan ikke lese eller sende', async () => {
+    await join('kari');
+    await send('kari', msg('kari', 'Kari'));
+    await assertFails(getDoc(chatRef('fremmed')));
+    await assertFails(send('fremmed', msg('fremmed', 'X')));
+  });
+
+  it('kan ikke sende i en annens navn eller med feil navn', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    await assertFails(send('kari', msg('ola', 'Ola')));
+    await assertFails(send('kari', msg('kari', 'Sjefen')));
+  });
+
+  it('tekst maks 200 tegn, ingen ukjente felt, gyldig måned', async () => {
+    await join('kari');
+    await assertFails(send('kari', msg('kari', 'Kari', { text: 'x'.repeat(201) })));
+    await assertFails(send('kari', msg('kari', 'Kari', { text: '  ' })));
+    await assertFails(send('kari', msg('kari', 'Kari', { pasient: 'nei' })));
+    await assertFails(
+      setDoc(
+        chatRef('kari', 'desember'),
+        { msgs: arrayUnion(msg('kari', 'Kari')) },
+        { merge: true },
+      ),
+    );
+  });
+
+  it('tidspunkt må være nær servertiden', async () => {
+    await join('kari');
+    const old = Timestamp.fromMillis(Date.now() - 3 * 60 * 60 * 1000);
+    await assertFails(send('kari', msg('kari', 'Kari', { at: old })));
+  });
+
+  it('hurtigknapper: bytter vakt og kommer sent', async () => {
+    await join('kari');
+    const bytte = {
+      id: 'bytte0001',
+      uid: 'kari',
+      name: 'Kari',
+      at: Timestamp.now(),
+      kind: 'bytte',
+      day: '2026-12-12',
+    };
+    await assertSucceeds(send('kari', bytte));
+    const sent = {
+      id: 'sent00001',
+      uid: 'kari',
+      name: 'Kari',
+      at: Timestamp.now(),
+      kind: 'sent',
+      day: '2026-12-09',
+      sub: '09:00',
+    };
+    await assertSucceeds(send('kari', sent));
+    await assertFails(send('kari', { ...sent, id: 'sent00002', sub: 'snart' }));
+    await assertFails(send('kari', { ...sent, id: 'sent00003', text: 'pasient på 7' }));
+    await assertFails(
+      send('kari', {
+        id: 'x00000001',
+        uid: 'kari',
+        name: 'Kari',
+        at: Timestamp.now(),
+        kind: 'annet',
+        day: '2026-12-09',
+      }),
+    );
+  });
+
+  it('kan slette egen melding, ikke andres', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    const k = msg('kari', 'Kari');
+    const o = msg('ola', 'Ola');
+    await send('kari', k);
+    await send('ola', o);
+    const stored = (await getDoc(chatRef('kari'))).data()!.msgs as Record<string, unknown>[];
+    await assertFails(updateDoc(chatRef('kari'), { msgs: arrayRemove(stored[1]) }));
+    await assertSucceeds(updateDoc(chatRef('kari'), { msgs: arrayRemove(stored[0]) }));
+  });
+
+  it('kan ikke endre en melding eller tømme lista', async () => {
+    await join('kari');
+    await send('kari', msg('kari', 'Kari'));
+    const stored = (await getDoc(chatRef('kari'))).data()!.msgs as Record<string, unknown>[];
+    await assertFails(updateDoc(chatRef('kari'), { msgs: [{ ...stored[0], text: 'endret' }] }));
+    await assertFails(updateDoc(chatRef('kari'), { msgs: [], ekstra: 1 }));
+    await assertFails(deleteDoc(chatRef('kari')));
+  });
+
+  it('admin kan slette andres melding', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'teams', TEAM), { name: 'Fysio Ahus', admins: ['kari'] });
+    });
+    await send('ola', msg('ola', 'Ola'));
+    const stored = (await getDoc(chatRef('kari'))).data()!.msgs as Record<string, unknown>[];
+    await assertSucceeds(updateDoc(chatRef('kari'), { msgs: arrayRemove(stored[0]) }));
+  });
+});
+
+describe('fravær', () => {
+  const absRef = (uid: string, id = 'a1') => doc(db(uid), 'teams', TEAM, 'absences', id);
+  const abs = (uid: string, name: string, extra: Record<string, unknown> = {}) => ({
+    uid,
+    name,
+    kind: 'fravaer',
+    sub: 'kurs',
+    from: '2026-12-09',
+    to: '2026-12-10',
+    createdAt: serverTimestamp(),
+    ...extra,
+  });
+
+  it('medlem kan melde fravær og syk, og teamet kan lese', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    await assertSucceeds(setDoc(absRef('kari'), abs('kari', 'Kari')));
+    const syk = abs('ola', 'Ola', { kind: 'syk', from: '2026-12-08', to: '2026-12-08' });
+    delete (syk as Record<string, unknown>).sub;
+    await assertSucceeds(setDoc(absRef('ola', 'a2'), syk));
+    await assertSucceeds(getDocs(collection(db('ola'), 'teams', TEAM, 'absences')));
+  });
+
+  it('ikke for andre, ingen grunn-tekst, gyldige datoer', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    await assertFails(setDoc(absRef('kari'), abs('ola', 'Ola')));
+    await assertFails(setDoc(absRef('kari'), abs('kari', 'Kari', { sub: 'lungebetennelse' })));
+    await assertFails(setDoc(absRef('kari'), abs('kari', 'Kari', { kind: 'syk' })));
+    await assertFails(setDoc(absRef('kari'), abs('kari', 'Kari', { to: '2026-12-01' })));
+    await assertFails(setDoc(absRef('kari'), abs('kari', 'Kari', { note: 'x' })));
+  });
+
+  it('bare eier eller admin kan slette, ingen kan endre', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    await setDoc(absRef('kari'), abs('kari', 'Kari'));
+    await assertFails(updateDoc(absRef('kari'), { to: '2026-12-20' }));
+    await assertFails(deleteDoc(absRef('ola')));
+    await assertSucceeds(deleteDoc(absRef('kari')));
   });
 });
