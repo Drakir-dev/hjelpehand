@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BigButton, colors } from '@/components/ui';
-import { HELP_KINDS, helpKindName, type HelpKind } from '@/config/helpKinds';
+import { HELP_KINDS, PATIENT_COUNTS, helpKindName, type HelpKind } from '@/config/helpKinds';
 import type { Member } from '@/lib/members';
 import { placeNameFrom, type Place } from '@/lib/places';
 import {
@@ -31,6 +31,7 @@ type Props = {
 export function HelpSection({ team, uid, me, members, requests, places, now }: Props) {
   const { mine, open, helping } = splitRequests(requests, uid);
   const [choosing, setChoosing] = useState(false);
+  const [pickCount, setPickCount] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -49,11 +50,17 @@ export function HelpSection({ team, uid, me, members, requests, places, now }: P
     }
   }
 
-  function send(kind: HelpKind) {
+  function send(kind: HelpKind, count?: number) {
     run('send', async () => {
-      await sendRequest(team, uid, me.displayName, me.place, kind);
+      await sendRequest(team, uid, me.displayName, me.place, kind, count);
       setChoosing(false);
+      setPickCount(false);
     });
+  }
+
+  function cancelChoosing() {
+    setChoosing(false);
+    setPickCount(false);
   }
 
   function accept(r: HelpRequest) {
@@ -75,7 +82,7 @@ export function HelpSection({ team, uid, me, members, requests, places, now }: P
             <Text style={styles.bigLine}>Du ber om hjelp</Text>
           )}
           <Text style={styles.detail}>
-            {helpKindName(mine.kind)} · {placeName(mine.place)} · {ago(mine.createdAt, now)}
+            {helpKindName(mine.kind, mine.count)} · {placeName(mine.place)} · {ago(mine.createdAt, now)}
           </Text>
           {mine.state === 'open' && (
             <Text style={styles.detail}>
@@ -91,6 +98,26 @@ export function HelpSection({ team, uid, me, members, requests, places, now }: P
             onPress={() => run('close', () => closeRequest(team, mine.id))}
           />
         </View>
+      ) : choosing && pickCount ? (
+        <View style={[styles.card, styles.cardChoose]}>
+          <Text style={styles.bigLine}>Hvor mange pasienter?</Text>
+          <Text style={styles.detail}>Bare antall. Ikke skriv hvem det gjelder.</Text>
+          <Text style={styles.detail}>Stedet ditt følger med: {placeName(me.place)}</Text>
+          <View style={styles.grid}>
+            {PATIENT_COUNTS.map((n) => (
+              <Pressable
+                key={n}
+                accessibilityRole="button"
+                accessibilityLabel={`${n} pasienter`}
+                disabled={busy === 'send'}
+                onPress={() => send('pasienter', n)}
+                style={({ pressed }) => [styles.kind, styles.count, pressed && { opacity: 0.7 }]}>
+                <Text style={styles.kindText}>{n}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <BigButton title="Tilbake" variant="secondary" onPress={() => setPickCount(false)} />
+        </View>
       ) : choosing ? (
         <View style={[styles.card, styles.cardChoose]}>
           <Text style={styles.bigLine}>Hva trenger du hjelp til?</Text>
@@ -101,13 +128,13 @@ export function HelpSection({ team, uid, me, members, requests, places, now }: P
                 key={k.id}
                 accessibilityRole="button"
                 disabled={busy === 'send'}
-                onPress={() => send(k.id)}
+                onPress={() => (k.id === 'pasienter' ? setPickCount(true) : send(k.id))}
                 style={({ pressed }) => [styles.kind, pressed && { opacity: 0.7 }]}>
                 <Text style={styles.kindText}>{k.navn}</Text>
               </Pressable>
             ))}
           </View>
-          <BigButton title="Avbryt" variant="secondary" onPress={() => setChoosing(false)} />
+          <BigButton title="Avbryt" variant="secondary" onPress={cancelChoosing} />
         </View>
       ) : (
         <Pressable
@@ -125,7 +152,7 @@ export function HelpSection({ team, uid, me, members, requests, places, now }: P
         <View key={r.id} style={[styles.card, styles.cardDone]}>
           <Text style={styles.bigLine}>Du skal hjelpe {r.fromName}</Text>
           <Text style={styles.detail}>
-            {helpKindName(r.kind)} · {placeName(r.place)}
+            {helpKindName(r.kind, r.count)} · {placeName(r.place)}
           </Text>
         </View>
       ))}
@@ -135,7 +162,7 @@ export function HelpSection({ team, uid, me, members, requests, places, now }: P
         <View key={r.id} style={[styles.card, styles.cardWaiting]}>
           <Text style={styles.bigLine}>{r.fromName}</Text>
           <Text style={styles.detail}>
-            {helpKindName(r.kind)} · {placeName(r.place)} · {ago(r.createdAt, now)}
+            {helpKindName(r.kind, r.count)} · {placeName(r.place)} · {ago(r.createdAt, now)}
           </Text>
           <BigButton title="Jeg kommer" busy={busy === r.id} onPress={() => accept(r)} />
         </View>
@@ -173,5 +200,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 8,
   },
+  count: { flexBasis: '30%' },
   kindText: { color: '#FFFFFF', fontSize: 19, fontWeight: '700', textAlign: 'center' },
 });

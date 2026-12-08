@@ -285,6 +285,15 @@ describe('hjelpeforespørsler', () => {
     await assertFails(setDoc(reqRef('anna'), request('anna', { createdAt: new Date(0) })));
   });
 
+  it('«Ta pasienter» krever et antall fra 1 til 10, og bare den typen har antall', async () => {
+    await assertSucceeds(setDoc(reqRef('anna'), request('anna', { kind: 'pasienter', count: 3 })));
+    await assertFails(setDoc(reqRef('anna', 'r2'), request('anna', { kind: 'pasienter' })));
+    await assertFails(setDoc(reqRef('anna', 'r3'), request('anna', { kind: 'pasienter', count: 0 })));
+    await assertFails(setDoc(reqRef('anna', 'r4'), request('anna', { kind: 'pasienter', count: 11 })));
+    await assertFails(setDoc(reqRef('anna', 'r5'), request('anna', { kind: 'pasienter', count: '3' })));
+    await assertFails(setDoc(reqRef('anna', 'r6'), request('anna', { kind: 'forflytning', count: 2 })));
+  });
+
   it('«Jeg kommer»: en annen kan ta en åpen forespørsel', async () => {
     await setDoc(reqRef('anna'), request('anna'));
     await assertSucceeds(updateDoc(reqRef('kari'), accept()));

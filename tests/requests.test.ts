@@ -51,3 +51,12 @@ describe('splitRequests', () => {
     expect(splitRequests([r('x', 'meg', 1, { state: 'closed' })], 'meg').mine).toBeNull();
   });
 });
+
+describe('helpKindName', async () => {
+  const { helpKindName } = await import('../src/config/helpKinds');
+  it('viser antall pasienter', () => {
+    expect(helpKindName('pasienter', 1)).toBe('Ta 1 pasient');
+    expect(helpKindName('pasienter', 3)).toBe('Ta 3 pasienter');
+    expect(helpKindName('forflytning')).toBe('Forflytning');
+  });
+});

@@ -84,13 +84,19 @@ service cloud.firestore {
         allow read: if isMember(team);
 
         allow create: if isMember(team)
-          && request.resource.data.keys().hasOnly(['fromUid', 'fromName', 'place', 'kind', 'createdAt', 'workDay', 'state'])
+          && request.resource.data.keys().hasOnly(['fromUid', 'fromName', 'place', 'kind', 'count', 'createdAt', 'workDay', 'state'])
           && request.resource.data.keys().hasAll(['fromUid', 'fromName', 'place', 'kind', 'createdAt', 'workDay', 'state'])
           && request.resource.data.fromUid == request.auth.uid
           && validName(request.resource.data.fromName)
           && request.resource.data.place is string
           && request.resource.data.place.matches('^[a-z0-9_]{1,24}$')
-          && request.resource.data.kind in ['forflytning', 'to_personsloft', 'sporsmal', 'annet']
+          && request.resource.data.kind in ['forflytning', 'to_personsloft', 'pasienter', 'sporsmal', 'annet']
+          // «Ta pasienter» har bare et antall (1–10), aldri hvem. Andre typer har ikke antall.
+          && (request.resource.data.kind == 'pasienter'
+                ? (request.resource.data.count is int
+                   && request.resource.data.count >= 1
+                   && request.resource.data.count <= 10)
+                : !('count' in request.resource.data))
           && request.resource.data.workDay is string
           && request.resource.data.workDay.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
           && request.resource.data.createdAt == request.time

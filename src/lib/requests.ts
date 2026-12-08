@@ -27,6 +27,8 @@ export type HelpRequest = {
   fromName: string;
   place: string;
   kind: string;
+  /** Antall pasienter for «Ta pasienter». */
+  count?: number;
   createdAt: Date;
   workDay: string;
   state: RequestState;
@@ -50,6 +52,7 @@ function toRequest(snap: QueryDocumentSnapshot): HelpRequest {
     fromName: String(d.fromName ?? ''),
     place: String(d.place ?? 'annet'),
     kind: String(d.kind ?? 'annet'),
+    count: typeof d.count === 'number' ? d.count : undefined,
     createdAt: toDate(d.createdAt) ?? new Date(),
     workDay: String(d.workDay ?? ''),
     state: (d.state as RequestState) ?? 'closed',
@@ -94,12 +97,14 @@ export function sendRequest(
   fromName: string,
   place: string,
   kind: HelpKind,
+  count?: number,
 ) {
   return addDoc(requestsCol(team), {
     fromUid: uid,
     fromName,
     place,
     kind,
+    ...(kind === 'pasienter' && count ? { count } : {}),
     createdAt: serverTimestamp(),
     workDay: workDayFor(),
     state: 'open',
