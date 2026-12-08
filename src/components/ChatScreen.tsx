@@ -1,6 +1,7 @@
 // Teamchat (valgt 8. des, variant A): én felles tråd for teamet, også utenom arbeidstid.
 // Hurtigknapper for Syk (i dag/i morgen), Fravær, Bytter vakt og Kommer sent (få trykk, ingen skriving),
 // ukelinje «Borte denne uka» øverst, søk i gamle meldinger, og sletting (egen, eller alle for admin).
+// 📅 åpner teamkalenderen (TeamCalendar), og «📌 Arrangement» legger inn felles arrangementer.
 import { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -15,7 +16,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AddForm, TeamCalendar } from '@/components/TeamCalendar';
 import { Avatar, BigButton, Card, colors, radius, shadow } from '@/components/ui';
+import { eventTime } from '@/lib/calendar';
+import { addEventAndAnnounce, useTeamEvents } from '@/lib/calendarStore';
 import {
   ABSENCE_TYPES,
   LATE_TIMES,
@@ -61,13 +65,14 @@ type Props = {
   onClose: () => void;
 };
 
-type Mode = null | 'syk' | 'fravaer' | 'bytte' | 'sent';
+type Mode = null | 'syk' | 'fravaer' | 'bytte' | 'sent' | 'event';
 
 const QUICK: { mode: Exclude<Mode, null>; label: string; bg: string; fg: string }[] = [
   { mode: 'syk', label: '🤒 Syk', bg: '#FEE2E2', fg: '#991B1B' },
   { mode: 'fravaer', label: '🌴 Fravær', bg: '#EDE9FE', fg: '#5B21B6' },
   { mode: 'bytte', label: '🔁 Bytter vakt', bg: '#FEF3C7', fg: '#92400E' },
   { mode: 'sent', label: '⏰ Kommer sent', bg: colors.primarySoft, fg: colors.primaryDark },
+  { mode: 'event', label: '📌 Arrangement', bg: '#DCFCE7', fg: '#166534' },
 ];
 
 const PREF_TEXT: Record<ChatPref, { label: string; help: string }> = {
@@ -138,6 +143,8 @@ export function ChatScreen({
   const [selected, setSelected] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [searching, setSearching] = useState(false);
+  const [calOpen, setCalOpen] = useState(false);
+  const events = useTeamEvents(team);
   const [query, setQuery] = useState('');
   const [loadingOld, setLoadingOld] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
@@ -379,6 +386,9 @@ export function ChatScreen({
 
   const week = weekDays(today);
   const awayToday = absentOn(current, today);
+  const eventsToday = events
+    .filter((e) => e.day === today)
+    .sort((a, b) => (a.start ?? -1) - (b.start ?? -1));
 
   return (
     <KeyboardAvoidingView
@@ -395,14 +405,33 @@ export function ChatScreen({
           </Pressable>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.title} accessibilityRole="header">
-              Teamchat
+              {calOpen ? 'Kalender' : 'Teamchat'}
             </Text>
           </View>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel="Teamkalender"
+            aria-expanded={calOpen}
+            onPress={() => {
+              setSearching(false);
+              setMode(null);
+              setCalOpen((v) => !v);
+            }}
+            style={({ pressed }) => [
+              styles.headBtn,
+              calOpen && styles.headBtnOn,
+              pressed && styles.pressed,
+            ]}>
+            <Text style={styles.headBtnText}>📅</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
             accessibilityLabel="Søk i chatten"
             aria-expanded={searching}
-            onPress={() => setSearching((v) => !v)}
+            onPress={() => {
+              setCalOpen(false);
+              setSearching((v) => !v);
+            }}
             style={({ pressed }) => [
               styles.headBtn,
               searching && styles.headBtnOn,
@@ -461,7 +490,37 @@ export function ChatScreen({
         </Card>
       ) : null}
 
-      {searching ? (
+      {mode === 'event' ? (
+        <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+          <Card style={styles.form}>
+            <AddForm
+              day={today}
+              today={today}
+              mode="event"
+              chooseDay
+              onCancel={() => setMode(null)}
+              onEvent={async (title, day, start) => {
+                await addEventAndAnnounce(me, { title, day, start });
+                setMode(null);
+                setInfo('Lagt inn i kalenderen (📅 øverst).');
+              }}
+            />
+          </Card>
+        </ScrollView>
+      ) : calOpen ? (
+        <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+          <TeamCalendar
+            team={team}
+            uid={uid}
+            name={name}
+            isAdmin={isAdmin}
+            today={today}
+            events={events}
+            absences={current}
+            msgs={live}
+          />
+        </ScrollView>
+      ) : searching ? (
         <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
           <TextInput
             value={query}
@@ -535,6 +594,20 @@ export function ChatScreen({
                     ? `I dag: ${awayToday.map((a) => `${a.name} (${absenceName(a).toLowerCase()})`).join(', ')}`
                     : 'Ingen har meldt fravær i dag.'}
                 </Text>
+                {eventsToday.length > 0 && (
+                  <Text style={styles.weekToday2}>
+                    📌 I dag:{' '}
+                    {eventsToday
+                      .map((e) => `${e.title} (${eventTime(e).toLowerCase()})`)
+                      .join(', ')}
+                  </Text>
+                )}
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setCalOpen(true)}
+                  style={({ pressed }) => [styles.calLink, pressed && styles.pressed]}>
+                  <Text style={styles.calLinkText}>📅 Åpne kalenderen</Text>
+                </Pressable>
               </>
             )}
           </View>
@@ -641,7 +714,7 @@ function QuickForm({
   onBytte,
   onSent,
 }: {
-  mode: Exclude<Mode, null>;
+  mode: Exclude<Mode, null | 'event'>;
   today: string;
   busy: boolean;
   onCancel: () => void;
@@ -1001,5 +1074,7 @@ const styles = StyleSheet.create({
   boxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   boxTick: { color: '#FFFFFF', fontSize: 18, fontWeight: '800' },
   checkText: { fontSize: 17, fontWeight: '700', color: colors.text },
+  calLink: { alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center' },
+  calLinkText: { fontSize: 15, fontWeight: '800', color: colors.primary },
   pressed: { opacity: 0.8 },
 });

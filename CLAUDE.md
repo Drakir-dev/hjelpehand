@@ -22,7 +22,8 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - ENKELT OG RASKT: færrest mulig trykk, store knapper.
 - ALDRI pasientinformasjon. Eneste fritekstfelt er visningsnavn, navn på nytt sted,
   (frivillig) eget telefonnummer, (frivillig) kort tekst ved «Spørsmål»/«Annet», korte svar («💬 Svar») og
-  meldinger i teamchatten (maks 200 tegn, stopper noe som ligner fødselsnummer). «Noen må ta pasienter» har bare et antall, aldri hvem.
+  meldinger i teamchatten (maks 200 tegn, stopper noe som ligner fødselsnummer) og navn på
+  arrangement i teamkalenderen (maks 40 tegn). «Noen må ta pasienter» har bare et antall, aldri hvem.
   Legges fritekst til senere, skal feltet vise «Ikke skriv pasientinformasjon».
 - Gratis: Firebase Spark-plan. Ingen betalte tjenester. (Spark har ikke Cloud Functions
   eller planlagte jobber.) Varsler på låst skjerm sendes derfor av en liten gratis
@@ -154,6 +155,31 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   innen 3 min. Logikk i `push/src/chatPush.ts` (`planChatPush`, med tester), valgene i
   `src/lib/chatPref.ts`. «Jeg kan» på et vaktbytte er en vanlig melding (ikke «viktig»).
 - Leder er foreløpig ikke med, og én admin (Rikard) holder (Rikard 8. des).
+
+## Teamkalender (valgt 8. des)
+- Erstatter papirkalenderen. Ligger **inne i teamchatten** (Rikard 8. des: papirkalenderen har bare
+  slike beskjeder, og faste oppgaver ligger i «Min plan», som forblir personlig og urørt).
+- 📅 i chatten (eller «📅 Åpne kalenderen» under «Borte denne uka») viser én uke om gangen
+  (`TeamCalendar.tsx`), kan blas 52 uker frem. Per dag: arrangementer (hele dagen først, så
+  klokkeslett), hvem som er borte (`absences`), kommer sent og vil bytte vakt (fra chatten).
+  Fravær som dekker man–fre står én gang øverst som «Borte hele uka». Helg og passerte dager
+  vises bare når noe skjer. Trykk på en linje: hvem som la inn + Slett (eier eller admin).
+- «+ Legg til» på en dag: «📌 Arrangement» (hurtigvalg Julelunsj, Fagdag, Internundervisning,
+  Teammøte, Samarbeidsmøte, Sosialt, eller kort tekst; klokkeslett time + kvarter eller Hele dagen)
+  eller «🌴 Jeg er borte» (samme fravær som i chatten). Hurtigknappen «📌 Arrangement» i chatten
+  gjør det samme med dagvalg (60 dager frem).
+- Nytt arrangement sendes også som chatmelding «📌 Julelunsj · fre 11. des kl. 12:00»
+  (`addEventAndAnnounce`), så varsel følger chatvalget under 🔔 uten ny varsellogikk.
+- **Påminnelse 15 min før (Rikard 8. des):** varseltjenesten (samme 5-minutters cron og
+  lesekonto `plan-leser` som Min plan) spør per team etter arrangementer med `day` = i dag og
+  `start` = nå + 15, og sender «📌 Julelunsj om 15 min · Kl. 12:00» (tag `event-<id>`) til alle
+  på jobb i dag (ikke Borte) som har slått på varsler. «Hele dagen» gir ingen påminnelse. Logikk
+  i `push/src/eventReminders.ts` (med tester). Uten nøkkelen `FIRESTORE_LESER`: ingen påminnelse.
+- Data: `teams/{team}/events/{id}` = `{ uid, name, title, day, start?, createdAt }`. title 2–40 tegn
+  (fritekst med «Ikke skriv pasientinformasjon», stopper fødselsnummer), start = minutter etter
+  midnatt. Alle medlemmer lager; ingen endring; eier eller admin sletter. Passerte slettes når
+  kalenderen åpnes (av eier/admin). Logikk i `src/lib/calendar.ts` (med tester), Firestore i
+  `src/lib/calendarStore.ts`.
 
 ## Arbeidsdag og nattlig nullstilling
 - `workDay` = datoen (YYYY-MM-DD) i Europe/Oslo, der klokkeslett før 03.00 norsk tid hører
