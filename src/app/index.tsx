@@ -19,18 +19,20 @@ export default function StartScreen() {
   const router = useRouter();
   // Invitasjonslenke: .../?team=kode
   const params = useLocalSearchParams<{ team?: string }>();
+  const [phase, setPhase] = useState<Phase>({ kind: 'laster' });
   const [inviteCode] = useState(() => {
     if (typeof params.team === 'string' && params.team) {
       pendingInvite = normalizeTeamCode(params.team);
     }
     return pendingInvite;
   });
-  const [phase, setPhase] = useState<Phase>({ kind: 'laster' });
 
-  // Fjern koden fra adressefeltet, så den ikke blir liggende synlig.
+  // Fjern koden fra adressefeltet først når man er med i teamet. Før det må den bli stående,
+  // så «Legg til på Hjem-skjerm» på iPhone tar med koden til hjemskjerm-appen.
+  const joined = phase.kind === 'med';
   useEffect(() => {
-    if (params.team) router.replace('/');
-  }, [params.team, router]);
+    if (joined && params.team) router.replace('/');
+  }, [joined, params.team, router]);
 
   const uid = auth.status === 'innlogget' ? auth.user.uid : null;
 

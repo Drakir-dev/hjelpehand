@@ -21,7 +21,10 @@
     },
     "web": {
       "output": "single",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./public/icon-192.png",
+      "lang": "nb",
+      "themeColor": "#0B6E4F",
+      "description": "Se hvem som er ledig, og be om hjelp med ett trykk."
     },
     "plugins": [
       "expo-router",

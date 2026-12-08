@@ -40,7 +40,10 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --exclude tests/firestore.rules.test.ts",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-hjelpehand \"vitest run tests/firestore.rules.test.ts\""
+    "test:rules": "firebase emulators:exec --only firestore --project demo-hjelpehand \"vitest run tests/firestore.rules.test.ts\"",
+    "build:web": "expo export -p web",
+    "deploy": "npm run build:web && firebase deploy --only hosting --project hjelphand",
+    "deploy:rules": "firebase deploy --only firestore:rules --project hjelphand"
   },
   "private": true
 }

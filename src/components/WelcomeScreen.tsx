@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { BigButton, colors } from '@/components/ui';
+import { homeScreenHint } from '@/lib/homeScreen';
 import {
   MAX_NAME_LENGTH,
   fetchTeamName,
@@ -42,6 +43,7 @@ export function WelcomeScreen({ uid, inviteCode, onJoined }: Props) {
     };
   }, [inviteCode]);
 
+  const [hint] = useState(homeScreenHint);
   const fromInvite = inviteCode !== null && !inviteInvalid;
   const nameOk = name.trim().length > 0;
 
@@ -97,6 +99,29 @@ export function WelcomeScreen({ uid, inviteCode, onJoined }: Props) {
             Ikke bruk privat nettlesing. Da blir du en ny bruker hver gang.
           </Text>
         </View>
+
+        {hint === 'iphone' && (
+          <View style={styles.tip}>
+            <Text style={styles.tipTitle}>Først: legg appen på hjemskjermen</Text>
+            <Text style={styles.tipText}>
+              1. Trykk Del-knappen (firkant med pil opp) nederst i Safari.{'\n'}
+              2. Velg «Legg til på Hjem-skjerm» og trykk «Legg til».{'\n'}
+              3. Lukk Safari og åpne Hjelpe(h)ånd fra hjemskjermen. Skriv navnet ditt der.
+            </Text>
+            <Text style={styles.tipSmall}>
+              På iPhone husker hjemskjerm-appen deg ikke fra Safari, så bli med derfra.
+            </Text>
+          </View>
+        )}
+        {hint === 'android' && (
+          <View style={styles.tip}>
+            <Text style={styles.tipTitle}>Tips: legg appen på hjemskjermen</Text>
+            <Text style={styles.tipText}>
+              Trykk ⋮ øverst i Chrome og velg «Legg til på startskjermen» (eller «Installer app»).
+              Du kan gjøre det før eller etter at du har blitt med.
+            </Text>
+          </View>
+        )}
 
         {!fromInvite && !checkingInvite && (
           <View style={styles.field}>
@@ -174,6 +199,10 @@ const styles = StyleSheet.create({
     color: colors.text,
     backgroundColor: '#FFFFFF',
   },
+  tip: { backgroundColor: '#E6F2EE', borderRadius: 12, padding: 16, gap: 6 },
+  tipTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
+  tipText: { fontSize: 16, color: colors.text, lineHeight: 24 },
+  tipSmall: { fontSize: 14, color: colors.muted },
   counter: { fontSize: 14, color: colors.muted, alignSelf: 'flex-end' },
   error: { fontSize: 16, color: colors.danger, textAlign: 'center' },
 });

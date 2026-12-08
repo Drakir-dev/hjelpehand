@@ -256,7 +256,9 @@ Lag hovedskjermen slik docs/plan.md og CLAUDE.md beskriver, men uten hjelpefores
 
 **Test:** Åpne appen på telefonen og i et vanlig nettleservindu på maskinen (to ulike brukere). Endre status på den ene og se at den andre oppdateres i løpet av et sekund.
 
-### Steg 6: Nettlenke som hjemskjerm-app
+### Steg 6: Nettlenke som hjemskjerm-app (ferdig)
+
+Gjort 8. des. Rikard publiserer selv med `npm run deploy` (se `OPPDATERING.md`). Adresse: https://hjelphand.web.app. På iPhone må man legge appen på hjemskjermen før man blir med, fordi hjemskjerm-appen har egen lagring; Velkommen-skjermen forklarer det. Veiledning til teamet: `docs/veiledning-team.md`.
 
 ```text
 Publiser nettversjonen på Firebase Hosting (gratis) så teamet kan bruke en vanlig lenke
