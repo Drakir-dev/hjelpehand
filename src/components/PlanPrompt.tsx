@@ -56,8 +56,8 @@ export function PlanPrompt({
       tone: 'plan',
       title:
         first.kind === 'snart'
-          ? `📅 ${itemName(first.item)} om ${first.item.start - osloMinutes(now)} min`
-          : `📅 ${itemName(first.item)} nå`,
+          ? `📋 ${itemName(first.item)} om ${first.item.start - osloMinutes(now)} min`
+          : `📋 ${itemName(first.item)} nå`,
       detail: what(first.item),
     });
     const keys = bannerKey.split('|').map((k) => `${k}:varsel`);

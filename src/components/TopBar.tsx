@@ -25,7 +25,7 @@ type Props = {
   freeCount: number;
   settingsOpen: boolean;
   planOpen: boolean;
-  /** Antall avtaler i dag (vises på 📅). */
+  /** Antall avtaler i dag (vises på 📋). */
   planCount: number;
   /** Nye meldinger i teamchatten (vises på 💬). */
   chatCount: number;
@@ -86,43 +86,29 @@ export function TopBar({
         </View>
         <View style={styles.right}>
           <View style={styles.buttons}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Min plan${planCount ? `, ${planCount} i dag` : ''}`}
-              aria-expanded={planOpen}
+            <IconButton
+              label="Min plan"
+              a11y={`Min plan${planCount ? `, ${planCount} i dag` : ''}`}
+              open={planOpen}
               onPress={onPlan}
-              style={({ pressed }) => [
-                styles.gear,
-                planOpen && styles.gearOpen,
-                pressed && styles.pressed,
-              ]}>
-              <Text style={styles.planIcon}>📅</Text>
-              {planCount > 0 && <Text style={styles.planCount}>{planCount}</Text>}
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Teamchat${chatCount ? `, ${chatCount} nye` : ''}`}
+              badge={planCount > 0 ? String(planCount) : undefined}>
+              <Text style={styles.planIcon}>📋</Text>
+            </IconButton>
+            <IconButton
+              label="Chat"
+              a11y={`Teamchat${chatCount ? `, ${chatCount} nye` : ''}`}
               onPress={onChat}
-              style={({ pressed }) => [styles.gear, pressed && styles.pressed]}>
+              badge={chatCount > 0 ? (chatCount > 9 ? '9+' : String(chatCount)) : undefined}
+              badgeRed>
               <Text style={styles.planIcon}>💬</Text>
-              {chatCount > 0 && (
-                <Text style={[styles.planCount, styles.chatCount]}>
-                  {chatCount > 9 ? '9+' : chatCount}
-                </Text>
-              )}
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Innstillinger"
-              aria-expanded={settingsOpen}
-              onPress={onSettings}
-              style={({ pressed }) => [
-                styles.gear,
-                settingsOpen && styles.gearOpen,
-                pressed && styles.pressed,
-              ]}>
+            </IconButton>
+            <IconButton
+              label="Meny"
+              a11y="Meny og innstillinger"
+              open={settingsOpen}
+              onPress={onSettings}>
               <GearIcon color={settingsOpen ? colors.brand : '#FFFFFF'} />
-            </Pressable>
+            </IconButton>
           </View>
           <Pressable
             accessibilityRole="button"
@@ -163,7 +149,45 @@ export function TopBar({
   );
 }
 
+/** Rund knapp med kort tekst under (UX-gjennomgang 8. des: ikoner alene var uklare). */
+function IconButton({
+  label,
+  a11y,
+  open,
+  onPress,
+  badge,
+  badgeRed,
+  children,
+}: {
+  label: string;
+  a11y: string;
+  open?: boolean;
+  onPress: () => void;
+  badge?: string;
+  badgeRed?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      aria-expanded={open}
+      onPress={onPress}
+      style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}>
+      <View style={[styles.gear, open && styles.gearOpen]}>
+        {children}
+        {badge && <Text style={[styles.planCount, badgeRed && styles.chatCount]}>{badge}</Text>}
+      </View>
+      <Text style={styles.iconLabel} numberOfLines={1}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  iconBtn: { alignItems: 'center', gap: 2, minWidth: 52 },
+  iconLabel: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   bar: {
     backgroundColor: colors.brand,
     borderBottomLeftRadius: 28,
@@ -201,7 +225,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.16)',
   },
   gearOpen: { backgroundColor: '#FFFFFF' },
-  buttons: { flexDirection: 'row', gap: 8 },
+  buttons: { flexDirection: 'row', gap: 4 },
   planIcon: { fontSize: 22 },
   planCount: {
     position: 'absolute',

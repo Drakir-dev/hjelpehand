@@ -49,7 +49,7 @@ export function planReminders(
     if (i.start === slot.minute + REMIND_BEFORE) {
       out.push({
         uid: i.uid,
-        title: `📅 ${itemName(i)} om ${REMIND_BEFORE} min`,
+        title: `📋 ${itemName(i)} om ${REMIND_BEFORE} min`,
         body: what,
         tag,
         ttl: REMIND_BEFORE * 60,
@@ -57,7 +57,7 @@ export function planReminders(
     } else if (i.start === slot.minute) {
       out.push({
         uid: i.uid,
-        title: `📅 ${itemName(i)} nå`,
+        title: `📋 ${itemName(i)} nå`,
         body: `${what}. Trykk for å sette deg ${statusWord(i)}.`,
         tag,
         ttl: 15 * 60,

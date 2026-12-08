@@ -403,8 +403,11 @@ export function ChatScreen({
             accessibilityRole="button"
             accessibilityLabel="Tilbake"
             onPress={onClose}
-            style={({ pressed }) => [styles.headBtn, pressed && styles.pressed]}>
-            <Text style={styles.headBtnText}>←</Text>
+            style={({ pressed }) => [styles.headCol, pressed && styles.pressed]}>
+            <View style={styles.headBtn}>
+              <Text style={styles.headBtnText}>←</Text>
+            </View>
+            <Text style={styles.headLabel}>Tilbake</Text>
           </Pressable>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.title} accessibilityRole="header">
@@ -420,12 +423,11 @@ export function ChatScreen({
               setMode(null);
               setCalOpen((v) => !v);
             }}
-            style={({ pressed }) => [
-              styles.headBtn,
-              calOpen && styles.headBtnOn,
-              pressed && styles.pressed,
-            ]}>
-            <Text style={styles.headBtnText}>📅</Text>
+            style={({ pressed }) => [styles.headCol, pressed && styles.pressed]}>
+            <View style={[styles.headBtn, calOpen && styles.headBtnOn]}>
+              <Text style={styles.headBtnText}>📅</Text>
+            </View>
+            <Text style={styles.headLabel}>Kalender</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -435,24 +437,22 @@ export function ChatScreen({
               setCalOpen(false);
               setSearching((v) => !v);
             }}
-            style={({ pressed }) => [
-              styles.headBtn,
-              searching && styles.headBtnOn,
-              pressed && styles.pressed,
-            ]}>
-            <Text style={styles.headBtnText}>🔍</Text>
+            style={({ pressed }) => [styles.headCol, pressed && styles.pressed]}>
+            <View style={[styles.headBtn, searching && styles.headBtnOn]}>
+              <Text style={styles.headBtnText}>🔍</Text>
+            </View>
+            <Text style={styles.headLabel}>Søk</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Varsler fra chatten"
             aria-expanded={bellOpen}
             onPress={toggleBell}
-            style={({ pressed }) => [
-              styles.headBtn,
-              bellOpen && styles.headBtnOn,
-              pressed && styles.pressed,
-            ]}>
-            <Text style={styles.headBtnText}>🔔</Text>
+            style={({ pressed }) => [styles.headCol, pressed && styles.pressed]}>
+            <View style={[styles.headBtn, bellOpen && styles.headBtnOn]}>
+              <Text style={styles.headBtnText}>🔔</Text>
+            </View>
+            <Text style={styles.headLabel}>Varsler</Text>
           </Pressable>
         </View>
       </View>
@@ -879,7 +879,7 @@ const styles = StyleSheet.create({
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 6,
     maxWidth: 560,
     width: '100%',
     alignSelf: 'center',
@@ -893,6 +893,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.16)',
   },
   headBtnOn: { backgroundColor: '#FFFFFF' },
+  headCol: { alignItems: 'center', gap: 2, minWidth: 52 },
+  headLabel: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   bell: {
     marginTop: 10,
     marginHorizontal: 16,
