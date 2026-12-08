@@ -150,8 +150,9 @@ export function SettingsPanel({
       <Text style={styles.label}>Varsler</Text>
       <PushControl team={team} uid={uid} variant="settings" />
       <Text style={styles.hint}>
-        Når appen er åpen, får du også lyd og banner. Ha telefonen på lyd. iPhone kan ikke vibrere
-        fra nettleseren.
+        «Test varsel» sjekker bare lyd og banner mens appen er åpen. Varsel på låst skjerm prøver du
+        ved å låse telefonen og be en kollega sende en forespørsel. Ha telefonen på lyd. iPhone kan
+        ikke vibrere fra nettleseren.
       </Text>
       <BigButton title="🔔 Test varsel" variant="secondary" onPress={onTestAlert} />
 

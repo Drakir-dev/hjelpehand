@@ -11,6 +11,6 @@ export const STATUS_INFO: Record<
   ledig: { label: 'Ledig', color: '#15803D', tint: '#DCFCE7', textOn: '#FFFFFF' },
   opptatt: { label: 'Opptatt', color: '#DC2626', tint: '#FEE2E2', textOn: '#FFFFFF' },
   pause: { label: 'Pause', color: '#EAB308', tint: '#FEF9C3', textOn: '#1F2937' },
-  ikke_pa_jobb: { label: 'Ikke på jobb', color: '#64748B', tint: '#F1F5F9', textOn: '#FFFFFF' },
+  ikke_pa_jobb: { label: 'Borte', color: '#64748B', tint: '#F1F5F9', textOn: '#FFFFFF' },
   usikker: { label: 'Usikker', color: '#94A3B8', tint: '#F1F5F9', textOn: '#FFFFFF' },
 };

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   activeItem,
+  addDays,
+  dateText,
   busyText,
   clock,
   durationText,
@@ -100,5 +102,17 @@ describe('lesing', () => {
       null,
     );
     expect(toPlanItem('x', { type: 'mote' })).toBeNull();
+  });
+});
+
+describe('datovalg for engangsavtaler', () => {
+  it('legger til dager over månedsskifte', () => {
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2026-12-08', 7)).toBe('2026-12-15');
+  });
+  it('viser I dag, I morgen og ukedag med dato', () => {
+    expect(dateText('2026-12-08', '2026-12-08')).toBe('I dag');
+    expect(dateText('2026-12-09', '2026-12-08')).toBe('I morgen');
+    expect(dateText('2026-12-15', '2026-12-08')).toBe('tir 15.12');
   });
 });

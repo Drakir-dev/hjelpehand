@@ -81,6 +81,24 @@ export function weekdayOf(workDay: string): number {
   return js === 0 ? 7 : js;
 }
 
+/** Arbeidsdag + n dager: ('2026-12-08', 1) → '2026-12-09'. */
+export function addDays(workDay: string, n: number): string {
+  const [y, m, d] = workDay.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + n));
+  const p = (x: number) => String(x).padStart(2, '0');
+  return `${t.getUTCFullYear()}-${p(t.getUTCMonth() + 1)}-${p(t.getUTCDate())}`;
+}
+
+const SHORT_WEEKDAYS = ['man', 'tir', 'ons', 'tor', 'fre', 'lør', 'søn'];
+
+/** «I dag», «I morgen», «tir 15.12». */
+export function dateText(workDay: string, today: string): string {
+  if (workDay === today) return 'I dag';
+  if (workDay === addDays(today, 1)) return 'I morgen';
+  const [, m, d] = workDay.split('-');
+  return `${SHORT_WEEKDAYS[weekdayOf(workDay) - 1]} ${d}.${m}`;
+}
+
 export function occursOn(item: PlanItem, workDay: string): boolean {
   if (item.repeat === 'once') return item.date === workDay;
   const wd = weekdayOf(workDay);
