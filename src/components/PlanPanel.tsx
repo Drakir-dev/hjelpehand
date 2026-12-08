@@ -1,4 +1,4 @@
-// «📅 Min plan» (valgt 8. des): ligger i bakgrunnen bak 📅 i toppen. Legg inn møter, poliklinikk
+// «📋 Min plan» (valgt 8. des): ligger i bakgrunnen bak 📋 i toppen. Legg inn møter, poliklinikk
 // og fleks med få trykk (ingen fritekst). Påminnelsene vises på hovedskjermen (PlanPrompt).
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -382,7 +382,7 @@ export function PlanPanel({
     <View style={styles.card}>
       <View style={styles.head}>
         <Text style={[styles.title, styles.flex]} accessibilityRole="header">
-          📅 Min plan
+          📋 Min plan
         </Text>
         <Pressable
           accessibilityRole="button"

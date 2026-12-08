@@ -102,7 +102,7 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   - Synlig for hele teamet. Bare eier lager og fjerner (admin kan fjerne); ingen endring.
 
 ## Dagens plan (valgt 8. des, del 1)
-- Ligger i bakgrunnen: 📅 i toppen åpner «Min plan» (`PlanPanel.tsx`), med tallet på dagens
+- Ligger i bakgrunnen: 📋 «Min plan» i toppen åpner «Min plan» (`PlanPanel.tsx`), med tallet på dagens
   avtaler. Faste valg i to grupper, «Faste møter» og «Poliklinikker», og lagte avtaler har et
   fargemerke for typen; faste avtaler andre dager står under «Møter / Poliklinikker / Fleks og
   annet andre dager» (tilbakemelding 8. des). Dagens avtaler står øverst, så «Senere»
@@ -113,7 +113,7 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   og et kort «Sett meg Opptatt på Møterom» / «Nei takk» (fleks: «Sett meg Borte»). Sa man ja,
   kommer «Ferdig – sett meg Ledig» etter slutt (i 30 min). Huskes lokalt per dag
   (`usePlanMemory` i `planStore.ts`).
-- Kollegalisten viser «📅 Møte til 10:00» mens en avtale pågår.
+- Kollegalisten viser «📋 Møte til 10:00» mens en avtale pågår.
 - **Poliklinikker fra arbeidsplanen (8. des):** faste valg øverst i «Min plan»
   (`src/config/clinics.ts`: navn, tid, ukedager, sted; aldri hvem). Ett trykk legger dem inn
   som ukentlige avtaler (`clinic`-felt = id), og flere dager kan velges bort. Vises som
@@ -126,7 +126,7 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   (`plan-leser`, rollen Cloud Datastore Viewer; GitHub-hemmelighet `FIRESTORE_LESER`, satt inn i
   Cloudflare som `FIRESTORE_READER` ved publisering, `push/src/google.ts`). Per team: én spørring
   `start IN [nå, nå+10]`, så bare treff koster lesing. Logikk i `push/src/planReminders.ts` (med
-  tester): «📅 Møte om 10 min» og «📅 Møte nå … Trykk for å sette deg Opptatt», tag `plan-<id>`.
+  tester): «📋 Møte om 10 min» og «📋 Møte nå … Trykk for å sette deg Opptatt», tag `plan-<id>`.
   Sendes til eierens `pushSubs`, uansett status. Uten nøkkelen: bare påminnelser i åpen app.
 - Ikke Outlook-synk: krever IKT-godkjenning, og kalendere kan ha pasientinfo.
 
@@ -338,7 +338,9 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   `Avatar`, `CallButton`). Bruk disse i stedet for nye farger i hver fil. Ikoner i
   `src/components/icons.tsx` (react-native-svg).
 - Toppen (`TopBar.tsx`): blått felt med teamnavn, «Hei, navn», stedsknapp (åpner «Hvor er du?»),
-  ⚙ og «N ledige nå» (hopper til fanen Ledige). Under: smal statusstripe med fire valg
+  runde knapper med tekst under (UX-gjennomgang 8. des): 📋 «Min plan», 💬 «Chat», ⚙ «Meny», og
+  «N ledige nå» (hopper til fanen Ledige). Chatten har også tekst under knappene (Tilbake, Kalender,
+  Søk, Varsler). 📅 betyr bare teamkalenderen; Min plan bruker 📋 overalt. Under: smal statusstripe med fire valg
   (Ledig/Opptatt/Pause/Borte), der valgt har statusfargen.
 - Hjelp: «Trenger hjelp nå»-kort øverst, så «Be om hjelp» med hjelpetypene som fliser to i bredden.
   Er hjelpetypene utenfor skjermen, står en fast blå knapp «Be om hjelp» nederst som hopper dit

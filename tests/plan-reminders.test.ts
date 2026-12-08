@@ -40,12 +40,12 @@ describe('planReminders', () => {
 
   it('påminner 10 min før', () => {
     const [r] = planReminders([item({})], slot('09:50'), names);
-    expect(r).toMatchObject({ uid: 'u1', title: '📅 Møte om 10 min', tag: 'plan-a' });
+    expect(r).toMatchObject({ uid: 'u1', title: '📋 Møte om 10 min', tag: 'plan-a' });
     expect(r.body).toBe('10:00–11:00 · Møterom');
   });
   it('ved start: foreslår Opptatt (fleks: Borte)', () => {
     const [r] = planReminders([item({})], slot('10:00'), names);
-    expect(r.title).toBe('📅 Møte nå');
+    expect(r.title).toBe('📋 Møte nå');
     expect(r.body).toContain('sette deg Opptatt');
     const [f] = planReminders(
       [item({ type: 'fleks', place: undefined, start: 14 * 60 })],
@@ -60,7 +60,7 @@ describe('planReminders', () => {
       slot('08:20'),
       () => 'S401 Poliklinikk',
     );
-    expect(r.title).toBe('📅 ORTTEK om 10 min');
+    expect(r.title).toBe('📋 ORTTEK om 10 min');
   });
   it('bare avtaler som gjelder i dag', () => {
     const items = [
