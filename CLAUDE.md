@@ -76,7 +76,9 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   - toUid/toName: «Spør» en bestemt ledig kollega direkte (valgt 8. des). Bare den kan svare og
     se den i «Trenger hjelp nå», og den varsles uansett status. Ikke for `tung`.
   - notifyAll: `true` = «Varsle alle på jobb» (alle som ikke er Ikke på jobb), ellers bare Ledige.
-  - helpersNeeded: 1, eller 2–4 for `tung` («Tung pasient», egen knapp, valgt 8. des).
+  - helpersNeeded: 1, eller 1–4 for `tung` («Tungt løft», valgt 8. des). «To-personsløft»
+    (`to_personsloft`) er slått sammen med «Tungt løft» (1 hjelper), men er fortsatt lov i reglene
+    for gamle forespørsler.
   - helperUids/helperNames: de som har trykket «Jeg kommer», i rekkefølge.
   - state: `open` | `accepted` (nok hjelpere) | `closed`
 
@@ -96,11 +98,11 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - Selv får man «Er du fortsatt Ledig?» med en «Ja»-knapp i toppen (skriver samme status på nytt).
 
 ## Hjelpeforespørsler
-- «Be om hjelp» viser seks store hurtigknapper (Forflytning, To-personsløft, Ta pasienter,
-  Tung pasient, Spørsmål, Annet). Etter valget bekreftes stedet: stor knapp
+- «Be om hjelp» viser fem store hurtigknapper (Forflytning, Tungt løft, Ta pasienter,
+  Spørsmål, Annet). Etter valget bekreftes stedet: stor knapp
   «Send – S205 · rom 07», med post/rom under for å bytte (oppdaterer også mitt sted). To trykk
   (valgt 8. des, så feil sted ikke følger med). «Ta pasienter» spør om antall (1–6),
-  «Tung pasient» om antall hjelpere (2–4), «Spørsmål» og «Annet» gir et frivillig tekstfelt. Mitt sted følger med automatisk.
+  «Tungt løft» om antall hjelpere (1–4), «Spørsmål» og «Annet» gir et frivillig tekstfelt. Mitt sted følger med automatisk.
 - Alle på jobb ser åpne forespørsler. Varsel (lyd + vibrasjon der det støttes + banner) bare
   til dem med status Ledig.
 - En knapp «Test varsel» lar hver person sjekke lyd og banner på sin egen telefon.

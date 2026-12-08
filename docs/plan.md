@@ -303,7 +303,7 @@ Lag hjelpeforespørsler slik docs/plan.md og CLAUDE.md beskriver, men uten lyd o
 
 ### Ekstra: Ta pasienter, tung pasient og telefonnummer (ferdig)
 - «Ta pasienter» med antall (1–6). Bare tallet lagres.
-- «Tung pasient» (egen knapp, valgt 8. des) med 2–4 hjelpere. Står åpen til nok har trykket «Jeg kommer».
+- «Tungt løft» (valgt 8. des, erstatter «Tung pasient» og «To-personsløft») med 1–4 hjelpere. Står åpen til nok har trykket «Jeg kommer».
 - Frivillig telefonnummer under ⚙, og «Ring»-knapp ved navnet i lista og på forespørsler.
 - Frivillig kort tekst (maks 80 tegn) ved «Spørsmål» og «Annet», med «Ikke skriv pasientinformasjon».
 - Krever at reglene publiseres på nytt.

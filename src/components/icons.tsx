@@ -16,7 +16,7 @@ export function HelpIcon({ kind, color, size = 22 }: Props) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityElementsHidden>
       {kind === 'forflytning' && <Path d="M4 12h14M14 7l5 5-5 5" {...common} />}
-      {kind === 'to_personsloft' && (
+      {(kind === 'to_personsloft' || kind === 'tung') && (
         <>
           <Circle cx="8" cy="6" r="2.5" {...common} />
           <Circle cx="16" cy="6" r="2.5" {...common} />
@@ -29,12 +29,6 @@ export function HelpIcon({ kind, color, size = 22 }: Props) {
           <Circle cx="4" cy="6" r="1" {...common} />
           <Circle cx="4" cy="12" r="1" {...common} />
           <Circle cx="4" cy="18" r="1" {...common} />
-        </>
-      )}
-      {kind === 'tung' && (
-        <>
-          <Path d="M6 9h12l2 11H4z" {...common} />
-          <Path d="M9 9a3 3 0 0 1 6 0" {...common} />
         </>
       )}
       {kind === 'sporsmal' && (
