@@ -51,7 +51,11 @@ export function helpKindName(id: string, count?: number, helpersNeeded?: number)
 
 /** Overskrift på varsel om ny forespørsel (åpen app og låst skjerm). */
 export function newAlertTitle(r: { kind: string; fromName: string; toUid?: string }): string {
-  if (r.kind === 'kapasitet') return `🙋 ${r.fromName} har ledig kapasitet`;
+  if (r.kind === 'kapasitet') {
+    return r.toUid
+      ? `🙋 ${r.fromName} kan ta pasienter for deg`
+      : `🙋 ${r.fromName} har ledig kapasitet`;
+  }
   return r.toUid ? `🔔 ${r.fromName} spør deg om hjelp` : `🔔 ${r.fromName} trenger hjelp`;
 }
 

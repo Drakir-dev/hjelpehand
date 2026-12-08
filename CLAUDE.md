@@ -76,8 +76,10 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   - count: bare for `pasienter` og `kapasitet` (1–10): «Trenger at noen tar 3 pasienter» (valgt 8. des).
   - note: frivillig kort tekst (1–80 tegn) bare for `sporsmal` og `annet` (valgt 8. des).
     Feltet viser «Ikke skriv pasientinformasjon».
-  - toUid/toName: «Spør» en bestemt ledig kollega direkte (valgt 8. des). Bare den kan svare og
-    se den i «Trenger hjelp nå», og den varsles uansett status. Ikke for `tung`.
+  - toUid/toName: «Spør» en bestemt kollega direkte (valgt 8. des). «Spør» vises ved alle på jobb,
+    ikke bare Ledige (tilbakemelding 8. des). Bare den kan svare og se den i «Trenger hjelp nå», og
+    den varsles uansett status. Ikke for `tung`. Også tilbudet `kapasitet` kan gis til én bestemt
+    («Jeg kan ta pasienter for deg»).
   - notifyAll: `true` = «Varsle alle på jobb» (alle som ikke er Ikke på jobb), ellers bare Ledige.
   - helpersNeeded: 1, eller 1–4 for `tung` («Tungt løft», valgt 8. des). «To-personsløft»
     (`to_personsloft`) er slått sammen med «Tungt løft» (1 hjelper), men er fortsatt lov i reglene
@@ -120,6 +122,8 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   Avslutter den som spurte mens jeg fortsatt er Opptatt, spør appen «Ferdig med å hjelpe?»
   (Ferdig / Nei, fortsatt opptatt). Dette huskes bare lokalt på enheten (`src/lib/helpMemory.ts`,
   med tester), og glemmes når jeg selv bytter status.
+- Sted og rom er frivillig i alle forespørsler (tilbakemelding 8. des): «Uten rom» og «Ingen
+  bestemt plass» under stedsknappene. Uten sted endres ikke mitt eget sted.
 - «Noen må ta pasienter»: stedet er valgfritt (pasientene kan ligge over hele sykehuset, valgt
   8. des). Uten valg lagres `place: 'flere_steder'` (`NO_PLACE`), vist som «Flere steder». Velges
   et sted, endres ikke mitt eget sted.

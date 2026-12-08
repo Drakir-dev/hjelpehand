@@ -358,12 +358,12 @@ describe('hjelpeforespørsler', () => {
     );
   });
 
-  it('tilbudet «Kan ta X pasienter» har et antall og kan ikke sendes direkte', async () => {
+  it('tilbudet «Kan ta X pasienter» har et antall, og kan gis til én bestemt', async () => {
     await assertSucceeds(
       setDoc(reqRef('anna'), request('anna', { kind: 'kapasitet', count: 2, notifyAll: true })),
     );
     await assertFails(setDoc(reqRef('anna', 'r2'), request('anna', { kind: 'kapasitet' })));
-    await assertFails(
+    await assertSucceeds(
       setDoc(
         reqRef('anna', 'r3'),
         request('anna', { kind: 'kapasitet', count: 2, toUid: 'kari', toName: 'Kari' }),

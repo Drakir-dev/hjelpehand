@@ -68,7 +68,7 @@ Ikke skriv pasientinformasjon.
 navnet ditt. Vil du si fra med en gang, trykk **Varsle alle på jobb**. Fjern det når du er full.
 
 **Kolleger:** nederst ser du alle. Fanene **Alle**, **Ledige** og **Min post**. Trykk **Spør** for å
-spørre én ledig kollega direkte. 📞 ringer kollegaen (hvis de har lagt inn nummer under ⚙).
+spørre én bestemt kollega direkte (også om de er opptatt), eller tilby å ta pasienter for dem. 📞 ringer kollegaen (hvis de har lagt inn nummer under ⚙).
 
 **Usikker:** står du som «Usikker», har du ikke oppdatert på 3 timer. Trykk **Ja** eller velg riktig
 status.

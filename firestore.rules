@@ -158,13 +158,14 @@ service cloud.firestore {
                     && request.resource.data.note is string
                     && request.resource.data.note.trim().size() >= 1
                     && request.resource.data.note.size() <= 80))
-          // Direkte til én kollega («Spør»): toUid må være medlem, ikke meg selv, og ikke «Tung pasient».
+          // Direkte til én kollega («Spør»): toUid må være medlem, ikke meg selv, og ikke «Tungt løft».
+          // Tilbudet «Kan ta X pasienter» kan også gis til én bestemt (valgt 8. des).
           && (!('toUid' in request.resource.data)
                 || (request.resource.data.toUid is string
                     && request.resource.data.toUid != request.auth.uid
                     && exists(/databases/$(database)/documents/teams/$(team)/members/$(request.resource.data.toUid))
                     && request.resource.data.toName == memberName(team, request.resource.data.toUid)
-                    && !(request.resource.data.kind in ['tung', 'kapasitet'])))
+                    && request.resource.data.kind != 'tung'))
           && (('toUid' in request.resource.data) == ('toName' in request.resource.data))
           // «Varsle alle på jobb»: bare true eller ikke satt.
           && (!('notifyAll' in request.resource.data) || request.resource.data.notifyAll == true)

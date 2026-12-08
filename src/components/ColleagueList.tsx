@@ -123,7 +123,7 @@ export function ColleagueList({ members, tab, onTab, myPlace, places, myUid, now
               </Text>
             )}
             <View style={styles.actions}>
-              {shown === 'ledig' && onAsk && (
+              {!away && onAsk && (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Spør ${m.displayName} om hjelp`}
