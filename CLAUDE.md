@@ -242,8 +242,9 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - Er jeg Opptatt, vises «Trenger hjelp nå» dempet («Svar bare hvis du kan gå nå»).
 - Den som spurte får banner + vibrasjon når noen svarer, og kan «Avslutte» (`closed`) når som helst.
 - Ingen automatisk lukking utover nattlig nullstilling.
-- **Fritekstsvar (valgt 8. des, «begge deler»):** under «Jeg kommer» står hurtigvalgene
-  «Kommer om 5 min» / «Kommer om 10 min» (kommer + svar i én transaksjon) og «💬 Svar», som åpner et
+- **Fritekstsvar (valgt 8. des, «begge deler»):** «Trenger hjelp nå»-kortene er kompakte
+  (UX-gjennomgang 8. des): «Jeg kommer» og «Svar ▾» på én rad. «Svar ▾» viser hurtigvalgene
+  «Kommer om 5 min» / «Kommer om 10 min» (kommer + svar i én transaksjon) og et
   kort felt (maks 80, «Ikke skriv pasientinformasjon») uten å love å komme. Svarene vises på alle
   kortene (`src/components/Replies.tsx`). Varsel om nye svar går til de som er med i samtalen
   (`inConversation` i alerts.ts: spørren og hjelperne, og mens den er åpen også den spurte og
@@ -275,7 +276,7 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - Kode: `src/lib/requests.ts` (lesing, sending, transaksjon, `splitRequests` med tester),
   `src/components/HelpSection.tsx` (øverst på hovedskjermen), typene i `src/config/helpKinds.ts`.
   Hovedskjermen viser: min aktive forespørsel med «Avslutt», det jeg har sagt «Jeg kommer» til,
-  og andres åpne forespørsler eldste først. Tatte forespørsler vises bare for spørren og hjelperen.
+  og andres åpne forespørsler eldste først (høyst 2 kort, resten bak «+N forespørsler til»). Tatte forespørsler vises bare for spørren og hjelperen.
 
 ## Sikkerhetsregler (firestore.rules)
 - Alt krever innlogging (anonym).
