@@ -18,6 +18,13 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/teams/$(team)/members/$(request.auth.uid));
     }
 
+    // Admin for teamet: uid står i listen `admins` i team-dokumentet. Listen settes for hånd
+    // i Firebase-konsollen (appen kan aldri skrive team-dokumentet).
+    function isAdmin(team) {
+      return isMember(team)
+        && request.auth.uid in get(teamPath(team)).data.get('admins', []);
+    }
+
     // Felles kontroll av et medlemsdokument: bare kjente felt, gyldige verdier og servertid.
     function validMember(d) {
       return d.keys().hasOnly(['displayName', 'status', 'place', 'updatedAt', 'workDay', 'joinedAt', 'phone'])
@@ -64,7 +71,8 @@ service cloud.firestore {
           && validMember(request.resource.data)
           && request.resource.data.joinedAt == resource.data.joinedAt;
 
-        allow delete: if signedIn() && uid == request.auth.uid;
+        // Eget dokument, eller en admin som rydder bort gamle eller falske medlemmer.
+        allow delete: if signedIn() && (uid == request.auth.uid || isAdmin(team));
       }
 
       // Egne steder som teamet legger til selv («+ Nytt sted»). Kort navn, ingen andre felt.
@@ -99,7 +107,7 @@ service cloud.firestore {
           && request.resource.data.auth is string
           && request.resource.data.auth.matches('^[A-Za-z0-9_=-]{8,100}$')
           && request.resource.data.updatedAt == request.time;
-        allow delete: if signedIn() && uid == request.auth.uid;
+        allow delete: if signedIn() && (uid == request.auth.uid || isAdmin(team));
       }
 
       // Hjelpeforespørsler («Be om hjelp»). Hurtigknapp i stedet for fritekst.

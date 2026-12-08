@@ -53,7 +53,9 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   skal gjøre noe i Firebase-prosjektet.
 
 ## Datamodell (Firestore, startpunkt)
-- `teams/{teamCode}`: `{ name }`. Opprettes manuelt. Kan leses med get, aldri listes.
+- `teams/{teamCode}`: `{ name, admins? }`. Opprettes manuelt. Kan leses med get, aldri listes.
+  `admins`: liste med bruker-ID-er (vises nederst under ⚙) som kan fjerne kolleger. Settes for hånd i
+  Firebase-konsollen (valgt 8. des).
   Teamkoden skal være lang og vanskelig å gjette (f.eks. tre ord + tall: `bla-elg-trapp-47`).
   Kollegaer får en **invitasjonslenke** med koden i (`<nettadresse>/?team=<kode>`) og skriver
   bare navnet sitt. Feltet for teamkode vises bare når appen åpnes uten lenke.
@@ -165,6 +167,11 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - Lagre så lite som mulig. Alle data slettes etter testen.
 - Velkommen-skjermen sier: ikke bruk privat nettlesing (da blir du en ny bruker hver gang).
 - Nye medlemmer merkes «Ny i dag» i kollegalisten, så falske medlemmer blir lagt merke til.
+- Rydding (valgt 8. des, «begge deler»): kolleger som ikke har brukt appen på 14 dager
+  (`updatedAt`, `src/lib/inactive.ts`) skjules fra kollegalisten. Admin (`admins` i team-dokumentet)
+  får «Fjern kolleger» under ⚙ (`AdminMembers.tsx`), som sletter medlemsdokumentet og
+  varselabonnementet. Reglene: `isAdmin(team)` gir lov til å slette andres `members` og `pushSubs`.
+  Den som fjernes kan bli med igjen med lenken.
 
 ## Steder
 - Faste steder i `src/config/places.ts`, enkel å redigere:

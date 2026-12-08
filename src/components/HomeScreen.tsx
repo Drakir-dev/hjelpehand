@@ -27,6 +27,7 @@ import { helpKindName } from '@/config/helpKinds';
 import { placeNameFrom } from '@/lib/places';
 import { clearListenError, useConnectionProblem } from '@/lib/connection';
 import { useHelpAlerts } from '@/lib/useHelpAlerts';
+import { isInactive } from '@/lib/inactive';
 import type { Membership } from '@/lib/team';
 import { useNow } from '@/lib/useNow';
 import { needsDailyReset, shownStatus, workDayFor, type Status } from '@/lib/workDay';
@@ -40,6 +41,8 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   const me = useMyMember(team, uid);
   const members = useAllMembers(team);
   const places = useTeamPlaces(team);
+  // Kolleger som ikke har brukt appen på 14 dager skjules (admin ser dem under ⚙).
+  const activeMembers = members.filter((m) => m.uid === uid || !isInactive(m.updatedAt, now));
   const requests = useTodaysRequests(team, today);
   const [showSettings, setShowSettings] = useState(false);
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -158,6 +161,9 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
             currentPhone={me.phone}
             onTestAlert={alerts.test}
             places={places}
+            isAdmin={membership.isAdmin}
+            members={members}
+            now={now}
             onClose={() => setShowSettings(false)}
             onLeft={onLeft}
           />
@@ -204,9 +210,9 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
         </Card>
 
         <Card style={styles.listCard}>
-          <SectionLabel>{`Kollegaer (${Math.max(0, members.length - 1)})`}</SectionLabel>
+          <SectionLabel>{`Kollegaer (${activeMembers.filter((m) => m.uid !== uid).length})`}</SectionLabel>
           <ColleagueList
-            members={members}
+            members={activeMembers}
             places={places}
             myUid={uid}
             now={now}

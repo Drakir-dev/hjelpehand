@@ -374,6 +374,10 @@ varsler på låst skjerm, uten betalte tjenester og uten Cloud Functions.
 3. Kjør typesjekk og tester, publiser på nytt, commit og push.
 ```
 
+### Rydde bort gamle eller falske kolleger (valgt 8. des, ferdig)
+Kolleger som ikke har brukt appen på 14 dager skjules. Admin (bruker-ID i `admins` i team-dokumentet,
+satt for hånd i Firebase-konsollen) kan fjerne kolleger under ⚙. Se CLAUDE.md («Personvern»).
+
 ## Testperioden og åpne spørsmål
 
 Testen varer to uker med ett team, og den regnes som vellykket hvis de fleste fortsatt bruker

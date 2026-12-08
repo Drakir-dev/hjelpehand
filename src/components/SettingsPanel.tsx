@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { AdminMembers } from '@/components/AdminMembers';
 import { PushControl } from '@/components/PushControl';
 import { BigButton, colors, radius, shadow } from '@/components/ui';
-import { renameMe, setMyPhone } from '@/lib/members';
+import { renameMe, setMyPhone, type Member } from '@/lib/members';
 import { cleanPhone, formatPhone, isValidPhone } from '@/lib/phone';
 import { removePlace, type Place } from '@/lib/places';
 import { MAX_NAME_LENGTH, leaveTeam } from '@/lib/team';
@@ -14,6 +15,10 @@ type Props = {
   currentName: string;
   currentPhone?: string;
   places: Place[];
+  /** Admin ser «Fjern kolleger». */
+  isAdmin: boolean;
+  members: Member[];
+  now: Date;
   onTestAlert: () => void;
   onClose: () => void;
   onLeft: () => void;
@@ -25,6 +30,9 @@ export function SettingsPanel({
   currentName,
   currentPhone,
   places,
+  isAdmin,
+  members,
+  now,
   onTestAlert,
   onClose,
   onLeft,
@@ -145,6 +153,8 @@ export function SettingsPanel({
         </View>
       )}
 
+      {isAdmin && <AdminMembers team={team} myUid={uid} members={members} now={now} />}
+
       {confirmLeave ? (
         <View style={styles.confirm}>
           <Text style={styles.confirmText}>
@@ -163,6 +173,9 @@ export function SettingsPanel({
 
       {message && <Text style={styles.error}>{message}</Text>}
       <BigButton title="Lukk" variant="secondary" onPress={onClose} />
+      <Text style={styles.uid} selectable>
+        Din bruker-ID: {uid}
+      </Text>
     </View>
   );
 }
@@ -198,4 +211,5 @@ const styles = StyleSheet.create({
   confirm: { gap: 10, padding: 14, borderRadius: radius.md, backgroundColor: colors.warningBg },
   confirmText: { fontSize: 16, color: colors.text },
   error: { fontSize: 16, color: colors.danger },
+  uid: { fontSize: 12, color: colors.muted, textAlign: 'center' },
 });
