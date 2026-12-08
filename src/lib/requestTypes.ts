@@ -20,7 +20,7 @@ export type HelpRequest = {
   createdAt: Date;
   workDay: string;
   state: RequestState;
-  /** Hvor mange hjelpere som trengs (1, eller 2–4 ved «Tung pasient»). */
+  /** Hvor mange hjelpere som trengs (1, eller 1–4 ved «Tungt løft»). */
   helpersNeeded: number;
   /** De som har trykket «Jeg kommer», i rekkefølge. */
   helperUids: string[];

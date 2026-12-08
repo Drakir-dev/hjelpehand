@@ -76,7 +76,9 @@ describe('helpKindName', async () => {
     expect(helpKindName('pasienter', 1)).toBe('Ta 1 pasient');
     expect(helpKindName('pasienter', 3)).toBe('Ta 3 pasienter');
     expect(helpKindName('forflytning')).toBe('Forflytning');
-    expect(helpKindName('tung', undefined, 3)).toBe('Tung pasient, trenger 3');
+    expect(helpKindName('tung', undefined, 3)).toBe('Tungt løft, trenger 3');
+    expect(helpKindName('tung', undefined, 1)).toBe('Tungt løft');
+    expect(helpKindName('to_personsloft')).toBe('To-personsløft');
   });
 });
 

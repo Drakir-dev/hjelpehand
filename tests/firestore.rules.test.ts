@@ -358,12 +358,12 @@ describe('hjelpeforespørsler', () => {
     );
   });
 
-  it('«Tung pasient» trenger 2–4 hjelpere, andre typer bare én', async () => {
+  it('«Tungt løft» trenger 1–4 hjelpere, andre typer bare én', async () => {
     await assertSucceeds(
       setDoc(reqRef('anna'), request('anna', { kind: 'tung', helpersNeeded: 3 })),
     );
     await assertFails(
-      setDoc(reqRef('anna', 'r2'), request('anna', { kind: 'tung', helpersNeeded: 1 })),
+      setDoc(reqRef('anna', 'r2'), request('anna', { kind: 'tung', helpersNeeded: 0 })),
     );
     await assertFails(
       setDoc(reqRef('anna', 'r3'), request('anna', { kind: 'tung', helpersNeeded: 5 })),

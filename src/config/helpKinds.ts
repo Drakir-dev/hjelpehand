@@ -1,6 +1,7 @@
 // Hurtigknappene under «Be om hjelp». Ingen fritekst (aldri pasientinformasjon).
 // Nye typer må også legges inn i firestore.rules (kind-listen).
-// «Tung pasient» kan ha 2–4 hjelpere, alle andre har én.
+// «Tungt løft» kan ha 1–4 hjelpere, alle andre har én. «To-personsløft» er slått sammen med
+// «Tungt løft» (valgt 8. des), men står fortsatt i typen og reglene for gamle forespørsler.
 export type HelpKind =
   | 'forflytning'
   | 'to_personsloft'
@@ -11,9 +12,8 @@ export type HelpKind =
 
 export const HELP_KINDS: { id: HelpKind; navn: string }[] = [
   { id: 'forflytning', navn: 'Forflytning' },
-  { id: 'to_personsloft', navn: 'To-personsløft' },
+  { id: 'tung', navn: 'Tungt løft' },
   { id: 'pasienter', navn: 'Ta pasienter' },
-  { id: 'tung', navn: 'Tung pasient' },
   { id: 'sporsmal', navn: 'Spørsmål' },
   { id: 'annet', navn: 'Annet' },
 ];
@@ -26,13 +26,14 @@ export const MAX_PATIENT_COUNT = 10;
 export const NOTE_KINDS: HelpKind[] = ['sporsmal', 'annet'];
 export const MAX_NOTE_LENGTH = 80;
 
-/** Valg for «Tung pasient»: hvor mange hjelpere som trengs. */
-export const HELPER_COUNTS = [2, 3, 4];
+/** Valg for «Tungt løft»: hvor mange hjelpere som trengs (1 = to-personsløft). */
+export const HELPER_COUNTS = [1, 2, 3, 4];
 
 export function helpKindName(id: string, count?: number, helpersNeeded?: number): string {
   if (id === 'tung' && helpersNeeded && helpersNeeded > 1) {
-    return `Tung pasient, trenger ${helpersNeeded}`;
+    return `Tungt løft, trenger ${helpersNeeded}`;
   }
+  if (id === 'to_personsloft') return 'To-personsløft';
   if (id === 'pasienter' && count) {
     return count === 1 ? 'Ta 1 pasient' : `Ta ${count} pasienter`;
   }
