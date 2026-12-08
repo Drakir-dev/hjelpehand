@@ -236,7 +236,7 @@ Lag arbeidsdag-logikken slik CLAUDE.md beskriver, før vi bygger hovedskjermen.
 
 **Test:** Claude viser at testene er grønne. Det er ingenting nytt å se i appen ennå.
 
-### Steg 5: Hovedskjerm med status og kollegaer
+### Steg 5: Hovedskjerm med status og kollegaer (ferdig)
 
 ```text
 Lag hovedskjermen slik docs/plan.md og CLAUDE.md beskriver, men uten hjelpeforespørsler ennå.

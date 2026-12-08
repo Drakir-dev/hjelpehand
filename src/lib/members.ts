@@ -1,0 +1,106 @@
+// Lesing og skriving av medlemmer. Skriver bare når brukeren trykker (aldri i løkke).
+import {
+  collection,
+  doc,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  updateDoc,
+  where,
+  type DocumentSnapshot,
+} from 'firebase/firestore';
+import { useEffect, useState } from 'react';
+
+import { db } from './firebaseApp';
+import { MAX_NAME_LENGTH } from './team';
+import { workDayFor, type Status } from './workDay';
+
+export type Member = {
+  uid: string;
+  displayName: string;
+  status: Status;
+  place: string;
+  workDay: string;
+  updatedAt: Date;
+  joinedAt: Date;
+};
+
+function toDate(value: unknown): Date {
+  if (value && typeof (value as { toDate?: unknown }).toDate === 'function') {
+    return (value as { toDate: () => Date }).toDate();
+  }
+  return new Date();
+}
+
+function toMember(snap: DocumentSnapshot): Member | null {
+  if (!snap.exists()) return null;
+  // «estimate»: egne endringer vises med en gang, før servertiden er kommet tilbake.
+  const d = snap.data({ serverTimestamps: 'estimate' });
+  return {
+    uid: snap.id,
+    displayName: String(d.displayName ?? ''),
+    status: d.status as Status,
+    place: String(d.place ?? 'annet'),
+    workDay: String(d.workDay ?? ''),
+    updatedAt: toDate(d.updatedAt),
+    joinedAt: toDate(d.joinedAt),
+  };
+}
+
+const memberRef = (team: string, uid: string) => doc(db, 'teams', team, 'members', uid);
+
+/** Mitt eget medlemsdokument, live. `undefined` = laster, `null` = finnes ikke (forlatt). */
+export function useMyMember(team: string, uid: string): Member | null | undefined {
+  const [me, setMe] = useState<Member | null | undefined>(undefined);
+  useEffect(
+    () => onSnapshot(memberRef(team, uid), (snap) => setMe(toMember(snap)), () => setMe(null)),
+    [team, uid],
+  );
+  return me;
+}
+
+/** Kollegaer med dagens arbeidsdag, live. Bare dagens hentes, så det blir få lesinger. */
+export function useTodaysMembers(team: string, today: string): Member[] {
+  const [members, setMembers] = useState<Member[]>([]);
+  useEffect(() => {
+    const q = query(collection(db, 'teams', team, 'members'), where('workDay', '==', today));
+    return onSnapshot(
+      q,
+      (snap) => setMembers(snap.docs.map(toMember).filter((m): m is Member => m !== null)),
+      () => setMembers([]),
+    );
+  }, [team, today]);
+  return members;
+}
+
+export function setMyStatus(team: string, uid: string, status: Status) {
+  return updateDoc(memberRef(team, uid), {
+    status,
+    workDay: workDayFor(),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export function setMyPlace(team: string, uid: string, place: string) {
+  return updateDoc(memberRef(team, uid), {
+    place,
+    workDay: workDayFor(),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export function renameMe(team: string, uid: string, name: string) {
+  return updateDoc(memberRef(team, uid), {
+    displayName: name.trim().slice(0, MAX_NAME_LENGTH),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+/** Nattlig nullstilling: ny arbeidsdag → Ikke på jobb. */
+export function resetForNewDay(team: string, uid: string) {
+  return updateDoc(memberRef(team, uid), {
+    status: 'ikke_pa_jobb',
+    workDay: workDayFor(),
+    updatedAt: serverTimestamp(),
+  });
+}
