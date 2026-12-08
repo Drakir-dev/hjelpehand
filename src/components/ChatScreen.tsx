@@ -410,7 +410,7 @@ export function ChatScreen({
             <Text style={styles.headLabel}>Tilbake</Text>
           </Pressable>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={styles.title} accessibilityRole="header">
+            <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
               {calOpen ? 'Kalender' : 'Teamchat'}
             </Text>
           </View>
@@ -978,7 +978,7 @@ const styles = StyleSheet.create({
   small: {
     alignSelf: 'flex-start',
     marginTop: 6,
-    minHeight: 40,
+    minHeight: 44,
     paddingHorizontal: 14,
     borderRadius: radius.pill,
     backgroundColor: colors.primarySoft,
@@ -987,7 +987,7 @@ const styles = StyleSheet.create({
   smallText: { fontSize: 15, fontWeight: '800', color: colors.primaryDark },
   delete: {
     marginTop: 6,
-    minHeight: 40,
+    minHeight: 44,
     paddingHorizontal: 14,
     borderRadius: radius.pill,
     backgroundColor: '#FEE2E2',
@@ -1079,7 +1079,7 @@ const styles = StyleSheet.create({
   boxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   boxTick: { color: '#FFFFFF', fontSize: 18, fontWeight: '800' },
   checkText: { fontSize: 17, fontWeight: '700', color: colors.text },
-  calLink: { alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center' },
+  calLink: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
   calLinkText: { fontSize: 15, fontWeight: '800', color: colors.primary },
   pressed: { opacity: 0.8 },
 });

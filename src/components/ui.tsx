@@ -16,7 +16,8 @@ import { callPhone } from '@/lib/phone';
 
 export const colors = {
   text: '#0F172A',
-  muted: '#64748B',
+  // Litt mørkere enn før, så grå tekst holder WCAG AA også på den lyseblå bakgrunnen.
+  muted: '#556274',
   border: '#E2E8F0',
   borderStrong: '#CBD5E1',
   // Én blåfarge for alt man kan trykke på (valgt 8. des, design F).
@@ -99,7 +100,15 @@ export function BigButton({ title, onPress, disabled, busy, variant = 'primary' 
 }
 
 /** Runde initialer, farget etter status. */
-export function Avatar({ name, color }: { name: string; color: string }) {
+export function Avatar({
+  name,
+  color,
+  textColor = '#FFFFFF',
+}: {
+  name: string;
+  color: string;
+  textColor?: string;
+}) {
   const initials = name
     .trim()
     .split(/\s+/)
@@ -108,7 +117,7 @@ export function Avatar({ name, color }: { name: string; color: string }) {
     .join('');
   return (
     <View style={[styles.avatar, { backgroundColor: color }]}>
-      <Text style={styles.avatarText}>{initials || '?'}</Text>
+      <Text style={[styles.avatarText, { color: textColor }]}>{initials || '?'}</Text>
     </View>
   );
 }

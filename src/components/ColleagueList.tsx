@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { Avatar, CallButton, colors } from '@/components/ui';
 import { splitRoom } from '@/config/places';
@@ -50,6 +50,7 @@ export function ColleagueList({
   planText = {},
   onAsk,
 }: Props) {
+  const narrow = useWindowDimensions().width < 380;
   const today = workDayFor(now);
   const myPost = splitRoom(myPlace).base;
   const havePost = !NOT_A_POST.includes(myPost);
@@ -92,18 +93,13 @@ export function ColleagueList({
     const isNew = showNew && workDayFor(m.joinedAt) === today;
     return (
       <View key={m.uid} style={[styles.row, i > 0 && styles.divider, !active && styles.away]}>
-        <Avatar name={m.displayName} color={info.color} />
+        <Avatar name={m.displayName} color={info.color} textColor={info.textOn} />
         <View style={styles.body}>
           <View style={styles.nameLine}>
-            <Text style={styles.name} numberOfLines={1}>
+            <Text style={styles.name} numberOfLines={2}>
               {m.displayName}
             </Text>
             {isNew && <Text style={styles.newBadge}>Ny</Text>}
-            {!away && (
-              <Text style={styles.time} accessibilityLabel={`oppdatert ${osloClock(m.updatedAt)}`}>
-                {osloClock(m.updatedAt)}
-              </Text>
-            )}
           </View>
           <View style={styles.detailLine}>
             <Text style={[styles.pill, { backgroundColor: info.tint, color: '#0F172A' }]}>
@@ -112,9 +108,14 @@ export function ColleagueList({
             {active && <Text style={styles.where}>{placeNameFrom(places, m.place)}</Text>}
             {active && m.canTake && <Text style={styles.canTake}>Kan ta {m.canTake} pas.</Text>}
             {planText[m.uid] && <Text style={styles.planBadge}>📋 {planText[m.uid]}</Text>}
+            {!away && (
+              <Text style={styles.time} accessibilityLabel={`oppdatert ${osloClock(m.updatedAt)}`}>
+                kl. {osloClock(m.updatedAt)}
+              </Text>
+            )}
           </View>
         </View>
-        <View style={styles.actions}>
+        <View style={[styles.actions, narrow && styles.actionsNarrow]}>
           {!away && onAsk && (
             <Pressable
               accessibilityRole="button"
@@ -194,7 +195,7 @@ export function ColleagueList({
           <Text style={styles.groupHeadText}>
             {showInactive ? '▾' : '▸'} Ikke aktive nå ({inactive.length})
           </Text>
-          <Text style={styles.groupHint} numberOfLines={1}>
+          <Text style={styles.groupHint} numberOfLines={2}>
             {showInactive ? 'Skjul' : 'Usikker og Borte'}
           </Text>
         </Pressable>
@@ -230,9 +231,10 @@ const styles = StyleSheet.create({
   // telefonen), brytes det under navnet i stedet for å klemme navn og status (tilbakemelding 8. des).
   // Sted og rom på egen linje under navnet, så rommet aldri klippes bort (tilbakemelding 8. des).
   where: { fontSize: 15, fontWeight: '600', color: '#334155', flexShrink: 1 },
-  time: { fontSize: 13, color: colors.muted, marginLeft: 'auto' },
+  time: { fontSize: 13, color: colors.muted },
   groupHead: {
     minHeight: 48,
+    flexWrap: 'wrap',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -254,22 +256,23 @@ const styles = StyleSheet.create({
   postToggleOn: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
   postToggleText: { fontSize: 15, fontWeight: '600', color: colors.muted },
   postToggleTextOn: { color: colors.primaryDark },
-  // Brytes «Spør» ned på egen linje når det er trangt (stor skrift), så navn og status får plass.
   row: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
     paddingVertical: 8,
     minHeight: 60,
   },
   divider: { borderTopWidth: 1, borderTopColor: colors.border },
   away: { opacity: 0.55 },
-  actions: { flexDirection: 'row', gap: 6, alignItems: 'center', marginLeft: 'auto' },
+  // Fast høyre kolonne, så radene ikke hopper med stor skrift (UX-gjennomgang 8. des).
+  actions: { flexDirection: 'row', gap: 6, alignItems: 'center' },
+  // Smal telefon: «Spør» over 📞, så navnet får plassen (UX-gjennomgang 8. des).
+  actionsNarrow: { flexDirection: 'column', alignItems: 'flex-end' },
   // Smal kantknapp i stedet for fylt (tilbakemelding 8. des: listen ble rotete). hitSlop gir
   // fortsatt en trykkflate på 48 px.
   ask: {
-    minHeight: 36,
+    minHeight: 44,
     paddingHorizontal: 12,
     borderRadius: 999,
     borderWidth: 1.5,
@@ -279,7 +282,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   askText: { color: colors.primary, fontSize: 15, fontWeight: '700' },
-  body: { flex: 1, gap: 3, minWidth: 140 },
+  body: { flex: 1, gap: 3, minWidth: 0 },
   nameLine: {
     flexDirection: 'row',
     alignItems: 'baseline',

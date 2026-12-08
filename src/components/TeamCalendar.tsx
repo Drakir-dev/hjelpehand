@@ -564,7 +564,7 @@ const styles = StyleSheet.create({
   dayHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   dayTitle: { flex: 1, fontSize: 17, fontWeight: '800', color: colors.text },
   add: {
-    minHeight: 40,
+    minHeight: 44,
     paddingHorizontal: 12,
     borderRadius: radius.pill,
     borderWidth: 1.5,
@@ -574,7 +574,7 @@ const styles = StyleSheet.create({
   },
   addText: { fontSize: 15, fontWeight: '800', color: colors.primary },
   empty: { fontSize: 15, color: colors.muted },
-  entry: { minHeight: 40, justifyContent: 'center' },
+  entry: { minHeight: 44, justifyContent: 'center' },
   line: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
   lineText: { flexShrink: 1, fontSize: 17, color: colors.text, fontWeight: '600' },
   badge: {
@@ -596,7 +596,7 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   delete: {
-    minHeight: 40,
+    minHeight: 44,
     paddingHorizontal: 14,
     borderRadius: radius.pill,
     backgroundColor: '#FEE2E2',
