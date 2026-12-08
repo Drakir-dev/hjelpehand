@@ -167,7 +167,8 @@ om nye meldinger velges med 🔔 i chatten (standard: fravær og bytter alltid, 
 
 Erstatter teamets papirkalender og ligger inne i teamchatten (📅 øverst i chatten). Én uke om
 gangen med felles arrangementer, hvem som er borte, kommer sent og bytter vakt. Alle kan legge inn
-et arrangement med få trykk (hurtigvalg + klokkeslett), og teamet får beskjed i chatten. Det som
+et arrangement med få trykk (hurtigvalg + klokkeslett og hvor lenge, eller hele dagen til og med
+en dato), og teamet får beskjed i chatten. Det som
 er over, slettes. Alle på jobb får påminnelse 15 min før et arrangement (også på låst
 skjerm). Detaljer i CLAUDE.md («Teamkalender»).
 

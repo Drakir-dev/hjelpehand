@@ -34,7 +34,7 @@ export function useTeamEvents(team: string): TeamEvent[] {
 
 export async function addEvent(
   { team, uid, name }: { team: string; uid: string; name: string },
-  e: { title: string; day: string; start?: number },
+  e: { title: string; day: string; start?: number; minutes?: number; to?: string },
 ) {
   const data: Record<string, unknown> = {
     uid,
@@ -44,6 +44,8 @@ export async function addEvent(
     createdAt: serverTimestamp(),
   };
   if (e.start !== undefined) data.start = e.start;
+  if (e.start !== undefined && e.minutes) data.minutes = e.minutes;
+  if (e.start === undefined && e.to && e.to > e.day) data.to = e.to;
   await addDoc(collection(db, 'teams', team, 'events'), data);
 }
 
@@ -53,7 +55,7 @@ export async function addEvent(
  */
 export async function addEventAndAnnounce(
   who: { team: string; uid: string; name: string },
-  e: { title: string; day: string; start?: number },
+  e: { title: string; day: string; start?: number; minutes?: number; to?: string },
 ) {
   await addEvent(who, e);
   await sendChat(who, { text: eventAnnouncement(e) }).catch(() => {});

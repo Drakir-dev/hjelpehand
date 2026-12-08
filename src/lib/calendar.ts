@@ -17,7 +17,21 @@ export type TeamEvent = {
   day: string;
   /** Minutter etter midnatt. Mangler = hele dagen. */
   start?: number;
+  /** Varighet i minutter (bare med klokkeslett). Mangler = bare starttid. */
+  minutes?: number;
+  /** Siste dag for arrangement over flere dager (bare «Hele dagen»). */
+  to?: string;
 };
+
+/** Hurtigvalg for varighet (valgt 8. des: «man må kunne sette hvor lenge noe varer»). */
+export const EVENT_DURATIONS = [30, 60, 90, 120, 180, 240];
+
+/** Siste dag arrangementet gjelder. */
+export const lastDay = (e: Pick<TeamEvent, 'day' | 'to'>) => (e.to && e.to > e.day ? e.to : e.day);
+
+/** Gjelder arrangementet denne dagen? */
+export const eventOn = (e: Pick<TeamEvent, 'day' | 'to'>, day: string) =>
+  e.day <= day && day <= lastDay(e);
 
 /** Hurtigvalg for tittel, så de fleste slipper å skrive. */
 export const EVENT_PRESETS = [
@@ -80,8 +94,13 @@ export function titleProblem(title: string): string | null {
   return null;
 }
 
-export const eventTime = (e: Pick<TeamEvent, 'start'>) =>
-  e.start === undefined ? 'Hele dagen' : clock(e.start);
+/** «12:00–13:00», «12:00» eller «Hele dagen». */
+export const eventTime = (e: Pick<TeamEvent, 'start' | 'minutes'>) =>
+  e.start === undefined
+    ? 'Hele dagen'
+    : e.minutes
+      ? `${clock(e.start)}–${clock(e.start + e.minutes)}`
+      : clock(e.start);
 
 /** Én linje i en dag i kalenderen. */
 export type DayEntry =
@@ -103,7 +122,8 @@ export function dayEntries(
 ): DayEntry[] {
   const out: DayEntry[] = [];
   for (const e of events) {
-    if (e.day === day) out.push({ type: 'event', key: `e-${e.id}`, sort: e.start ?? -1, event: e });
+    if (eventOn(e, day))
+      out.push({ type: 'event', key: `e-${e.id}`, sort: e.start ?? -1, event: e });
   }
   for (const a of absences) {
     if (a.from <= day && day <= a.to && !skipAbsenceIds.has(a.id))
@@ -139,7 +159,7 @@ export function awayAllWeek(absences: Absence[], monday: string): Absence[] {
 
 /** Hendelser som er over (slettes av den som la dem inn, eller admin). */
 export const expiredEvents = (list: TeamEvent[], today: string) =>
-  list.filter((e) => e.day < today);
+  list.filter((e) => lastDay(e) < today);
 
 /** Hvor langt frem man kan bla og legge inn (uker). */
 export const WEEKS_AHEAD = 52;
@@ -154,6 +174,8 @@ export function toEvent(id: string, d: Record<string, unknown>): TeamEvent | nul
     title: d.title,
     day: d.day,
     start: typeof d.start === 'number' ? d.start : undefined,
+    minutes: typeof d.minutes === 'number' ? d.minutes : undefined,
+    to: typeof d.to === 'string' ? d.to : undefined,
   };
 }
 
@@ -165,7 +187,7 @@ export function daySummary(entries: DayEntry[]): string {
     e.type === 'event'
       ? e.event.start === undefined
         ? e.event.title
-        : `${e.event.title} ${clock(e.event.start)}`
+        : `${e.event.title} ${eventTime(e.event)}`
       : '',
   );
   if (away) parts.push(`${away} borte`);
@@ -173,7 +195,15 @@ export function daySummary(entries: DayEntry[]): string {
 }
 
 /** Beskjeden i teamchatten når et arrangement legges inn: «📌 Julelunsj · ons 16. des kl. 12:00». */
-export function eventAnnouncement(e: { title: string; day: string; start?: number }): string {
-  const when = e.start === undefined ? dayLabel(e.day) : `${dayLabel(e.day)} kl. ${clock(e.start)}`;
+export function eventAnnouncement(e: {
+  title: string;
+  day: string;
+  start?: number;
+  minutes?: number;
+  to?: string;
+}): string {
+  const days =
+    lastDay(e) !== e.day ? `${dayLabel(e.day)} – ${dayLabel(lastDay(e))}` : dayLabel(e.day);
+  const when = e.start === undefined ? days : `${days} kl. ${eventTime(e)}`;
   return `📌 ${e.title.trim()} · ${when}`;
 }

@@ -5,6 +5,7 @@ import {
   dayEntries,
   daySummary,
   eventAnnouncement,
+  eventOn,
   eventTime,
   expiredEvents,
   longDay,
@@ -137,6 +138,28 @@ describe('arrangement', () => {
     expect(eventAnnouncement({ title: 'Fagdag', day: '2026-12-16' })).toBe(
       '📌 Fagdag · ons 16. des',
     );
+  });
+
+  it('varighet og flere dager', () => {
+    expect(eventTime({ start: 720, minutes: 60 })).toBe('12:00–13:00');
+    expect(eventTime({ start: 510, minutes: 90 })).toBe('08:30–10:00');
+    expect(
+      eventAnnouncement({ title: 'Julelunsj', day: '2026-12-16', start: 720, minutes: 90 }),
+    ).toBe('📌 Julelunsj · ons 16. des kl. 12:00–13:30');
+    expect(eventAnnouncement({ title: 'Kurs', day: '2026-12-16', to: '2026-12-18' })).toBe(
+      '📌 Kurs · ons 16. des – fre 18. des',
+    );
+    const kurs = { ...ev('k', '2026-12-16', 'Kurs'), to: '2026-12-18' };
+    expect(eventOn(kurs, '2026-12-15')).toBe(false);
+    expect(eventOn(kurs, '2026-12-17')).toBe(true);
+    expect(eventOn(kurs, '2026-12-19')).toBe(false);
+    expect(dayEntries('2026-12-18', [kurs], [], [])).toHaveLength(1);
+    expect(expiredEvents([kurs], '2026-12-18')).toHaveLength(0);
+    expect(expiredEvents([kurs], '2026-12-19')).toHaveLength(1);
+    expect(
+      toEvent('x', { uid: 'k', name: 'K', title: 'T', day: '2026-12-08', start: 60, minutes: 30 })
+        ?.minutes,
+    ).toBe(30);
   });
 
   it('gamle slettes, ukjent form avvises', () => {

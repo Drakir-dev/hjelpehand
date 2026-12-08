@@ -33,6 +33,15 @@ describe('påminnelse om arrangement', () => {
     });
   });
 
+  it('viser sluttid når varighet er satt', () => {
+    const r = eventReminders(
+      [{ id: 'e1', title: 'Julelunsj', day: '2026-12-08', start: 720, minutes: 60 }],
+      members,
+      slot,
+    );
+    expect(r[0].body).toBe('Kl. 12:00–13:00');
+  });
+
   it('ikke for hele dagen, annen dag eller annet klokkeslett', () => {
     const r = eventReminders(
       [

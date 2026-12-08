@@ -8,7 +8,13 @@ import type { Slot } from './planReminders';
 
 export const EVENT_REMIND_BEFORE = 15;
 
-export type CalEvent = { id: string; title: string; day: string; start?: number };
+export type CalEvent = {
+  id: string;
+  title: string;
+  day: string;
+  start?: number;
+  minutes?: number;
+};
 export type EventReminder = { uid: string; title: string; body: string; tag: string; ttl: number };
 
 /** Starttiden som gir påminnelse i dette slaget. */
@@ -32,7 +38,9 @@ export function eventReminders(
       out.push({
         uid: m.uid,
         title: `📌 ${e.title} om ${EVENT_REMIND_BEFORE} min`,
-        body: `Kl. ${clock(e.start)}`,
+        body: e.minutes
+          ? `Kl. ${clock(e.start)}–${clock(e.start + e.minutes)}`
+          : `Kl. ${clock(e.start)}`,
         tag: `event-${e.id}`,
         ttl: EVENT_REMIND_BEFORE * 60,
       });
@@ -48,5 +56,6 @@ export function toCalEvent(id: string, f: Record<string, unknown>): CalEvent | n
     title: f.title,
     day: f.day,
     start: typeof f.start === 'number' ? f.start : undefined,
+    minutes: typeof f.minutes === 'number' ? f.minutes : undefined,
   };
 }
