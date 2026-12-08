@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { JoinedScreen } from '@/components/JoinedScreen';
+import { HomeScreen } from '@/components/HomeScreen';
 import { colors } from '@/components/ui';
 import { WelcomeScreen } from '@/components/WelcomeScreen';
 import { loadMembership, normalizeTeamCode, type Membership } from '@/lib/team';
@@ -66,7 +66,7 @@ export default function StartScreen() {
     return <WelcomeScreen uid={uid} inviteCode={inviteCode} onJoined={refresh} />;
   }
 
-  return <JoinedScreen uid={uid} membership={phase.membership} onLeft={refresh} />;
+  return <HomeScreen uid={uid} membership={phase.membership} onLeft={refresh} />;
 }
 
 const styles = StyleSheet.create({
