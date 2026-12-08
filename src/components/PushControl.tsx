@@ -45,7 +45,15 @@ export function PushControl({ team, uid, variant }: Props) {
     enablePush(team, uid)
       .then((s) => {
         setState(s);
-        if (s === 'denied') setError('Du sa nei. Det kan endres i telefonens innstillinger.');
+        if (s === 'denied') {
+          setError(
+            'Varsler er blokkert i denne nettleseren. På jobb-PC kan det være stengt av IT. Prøv på mobilen, eller tillat varsler i nettleserens innstillinger.',
+          );
+        } else if (s === 'off') {
+          setError(
+            'Nettleseren spurte ikke om lov. Se etter en bjelle eller et lite ikon i adressefeltet og velg «Tillat», eller prøv på mobilen.',
+          );
+        }
       })
       .catch(() => setError('Fikk ikke slått på varsler. Sjekk at du er på nett og prøv igjen.'))
       .finally(() => setBusy(false));
