@@ -25,6 +25,8 @@ export type Member = {
   joinedAt: Date;
   /** Frivillig, uten mellomrom. */
   phone?: string;
+  /** «Kan ta X pasienter» (1–6), merke i kollegalisten. Nullstilles ved ny arbeidsdag. */
+  canTake?: number;
 };
 
 function toDate(value: unknown): Date {
@@ -47,6 +49,7 @@ function toMember(snap: DocumentSnapshot): Member | null {
     updatedAt: toDate(d.updatedAt),
     joinedAt: toDate(d.joinedAt),
     phone: typeof d.phone === 'string' && d.phone ? d.phone : undefined,
+    canTake: typeof d.canTake === 'number' && d.canTake > 0 ? d.canTake : undefined,
   };
 }
 
@@ -119,10 +122,20 @@ export function setMyPhone(team: string, uid: string, phone: string) {
   });
 }
 
+/** «Kan ta X pasienter»: setter (1–6) eller fjerner (null) merket mitt. */
+export function setMyCanTake(team: string, uid: string, count: number | null) {
+  return updateDoc(memberRef(team, uid), {
+    canTake: count ? count : deleteField(),
+    workDay: workDayFor(),
+    updatedAt: serverTimestamp(),
+  });
+}
+
 /** Nattlig nullstilling: ny arbeidsdag → Ikke på jobb. */
 export function resetForNewDay(team: string, uid: string) {
   return updateDoc(memberRef(team, uid), {
     status: 'ikke_pa_jobb',
+    canTake: deleteField(),
     workDay: workDayFor(),
     updatedAt: serverTimestamp(),
   });

@@ -3,7 +3,12 @@
 import { shouldAlertMe } from '../../src/lib/alerts';
 import type { HelpRequest } from '../../src/lib/requestTypes';
 import { shownStatus, type Status } from '../../src/lib/workDay';
-import { helpKindName, type HelpKind } from '../../src/config/helpKinds';
+import {
+  answerTitle,
+  helpKindName,
+  newAlertTitle,
+  type HelpKind,
+} from '../../src/config/helpKinds';
 import { PLACES, roomText, splitRoom } from '../../src/config/places';
 
 // ---------- Firestore REST: les verdier ----------
@@ -126,7 +131,7 @@ export function planPush(
     return {
       ok: true,
       recipients,
-      title: r.toUid ? `🔔 ${r.fromName} spør deg om hjelp` : `🔔 ${r.fromName} trenger hjelp`,
+      title: newAlertTitle(r),
       body: what,
       tag: `ny-${r.id}`,
     };
@@ -137,7 +142,7 @@ export function planPush(
   return {
     ok: true,
     recipients: [r.fromUid],
-    title: `✓ ${r.helperNames[i] ?? 'Noen'} kommer!`,
+    title: answerTitle(r.kind, r.helperNames[i] ?? 'Noen'),
     body: what,
     tag: `kommer-${r.id}-${callerUid}`,
   };

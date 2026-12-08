@@ -27,7 +27,7 @@ service cloud.firestore {
 
     // Felles kontroll av et medlemsdokument: bare kjente felt, gyldige verdier og servertid.
     function validMember(d) {
-      return d.keys().hasOnly(['displayName', 'status', 'place', 'updatedAt', 'workDay', 'joinedAt', 'phone'])
+      return d.keys().hasOnly(['displayName', 'status', 'place', 'updatedAt', 'workDay', 'joinedAt', 'phone', 'canTake'])
         && d.keys().hasAll(['displayName', 'status', 'place', 'updatedAt', 'workDay', 'joinedAt'])
         && d.displayName is string
         && d.displayName.trim().size() >= 1
@@ -41,7 +41,9 @@ service cloud.firestore {
         && d.workDay.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && d.updatedAt == request.time
         // Frivillig telefonnummer: 8–15 siffer, kan starte med +.
-        && (!('phone' in d) || (d.phone is string && d.phone.matches('^[+]?[0-9]{8,15}$')));
+        && (!('phone' in d) || (d.phone is string && d.phone.matches('^[+]?[0-9]{8,15}$')))
+        // «Kan ta X pasienter»: bare et antall 1–6, aldri hvem.
+        && (!('canTake' in d) || (d.canTake is int && d.canTake >= 1 && d.canTake <= 6));
     }
 
     // Navnet til et medlem, slik det står i medlemsdokumentet. Brukes så ingen kan sende
@@ -124,9 +126,10 @@ service cloud.firestore {
           && request.resource.data.fromName == memberName(team, request.auth.uid)
           && request.resource.data.place is string
           && request.resource.data.place.matches('^[a-z0-9_]{1,24}$')
-          && request.resource.data.kind in ['forflytning', 'to_personsloft', 'pasienter', 'tung', 'sporsmal', 'annet']
-          // «Ta pasienter» har bare et antall (1–10), aldri hvem. Andre typer har ikke antall.
-          && (request.resource.data.kind == 'pasienter'
+          && request.resource.data.kind in ['forflytning', 'to_personsloft', 'pasienter', 'tung', 'sporsmal', 'annet', 'kapasitet']
+          // «Noen må ta pasienter» og tilbudet «Kan ta X pasienter» har bare et antall (1–10),
+          // aldri hvem. Andre typer har ikke antall.
+          && (request.resource.data.kind in ['pasienter', 'kapasitet']
                 ? (request.resource.data.count is int
                    && request.resource.data.count >= 1
                    && request.resource.data.count <= 10)
@@ -144,7 +147,7 @@ service cloud.firestore {
                     && request.resource.data.toUid != request.auth.uid
                     && exists(/databases/$(database)/documents/teams/$(team)/members/$(request.resource.data.toUid))
                     && request.resource.data.toName == memberName(team, request.resource.data.toUid)
-                    && request.resource.data.kind != 'tung'))
+                    && !(request.resource.data.kind in ['tung', 'kapasitet'])))
           && (('toUid' in request.resource.data) == ('toName' in request.resource.data))
           // «Varsle alle på jobb»: bare true eller ikke satt.
           && (!('notifyAll' in request.resource.data) || request.resource.data.notifyAll == true)
