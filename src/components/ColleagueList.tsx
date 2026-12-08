@@ -111,7 +111,7 @@ export function ColleagueList({
             </Text>
             {active && <Text style={styles.where}>{placeNameFrom(places, m.place)}</Text>}
             {active && m.canTake && <Text style={styles.canTake}>Kan ta {m.canTake} pas.</Text>}
-            {planText[m.uid] && <Text style={styles.planBadge}>📅 {planText[m.uid]}</Text>}
+            {planText[m.uid] && <Text style={styles.planBadge}>📋 {planText[m.uid]}</Text>}
           </View>
         </View>
         <View style={styles.actions}>
