@@ -8,7 +8,7 @@ export type HelpRequest = {
   fromName: string;
   place: string;
   kind: string;
-  /** Antall pasienter for «Ta pasienter». */
+  /** Antall pasienter for «Noen må ta pasienter». */
   count?: number;
   /** Frivillig kort tekst ved «Spørsmål» og «Annet». */
   note?: string;

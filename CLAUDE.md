@@ -21,7 +21,7 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 ## Faste rammer (endres bare hvis Rikard ber om det)
 - ENKELT OG RASKT: færrest mulig trykk, store knapper.
 - ALDRI pasientinformasjon. Eneste fritekstfelt er visningsnavn, navn på nytt sted,
-  (frivillig) eget telefonnummer og (frivillig) kort tekst ved «Spørsmål»/«Annet». «Ta pasienter» har bare et antall, aldri hvem.
+  (frivillig) eget telefonnummer og (frivillig) kort tekst ved «Spørsmål»/«Annet». «Noen må ta pasienter» har bare et antall, aldri hvem.
   Legges fritekst til senere, skal feltet vise «Ikke skriv pasientinformasjon».
 - Gratis: Firebase Spark-plan. Ingen betalte tjenester. (Spark har ikke Cloud Functions
   eller planlagte jobber.) Varsler på låst skjerm sendes derfor av en liten gratis
@@ -70,7 +70,7 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   `{ fromUid, fromName, place, kind, count?, note?, toUid?, toName?, notifyAll?, helpersNeeded, helperUids, helperNames, createdAt, workDay, state }`
   - kind (hurtigknapp i stedet for fritekst): `forflytning` | `to_personsloft` | `pasienter` |
     `tung` | `sporsmal` | `annet`
-  - count: bare for `pasienter` (1–10): «Ta 3 pasienter» (valgt 8. des).
+  - count: bare for `pasienter` (1–10): «Trenger at noen tar 3 pasienter» (valgt 8. des).
   - note: frivillig kort tekst (1–80 tegn) bare for `sporsmal` og `annet` (valgt 8. des).
     Feltet viser «Ikke skriv pasientinformasjon».
   - toUid/toName: «Spør» en bestemt ledig kollega direkte (valgt 8. des). Bare den kan svare og
@@ -98,10 +98,10 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - Selv får man «Er du fortsatt Ledig?» med en «Ja»-knapp i toppen (skriver samme status på nytt).
 
 ## Hjelpeforespørsler
-- «Be om hjelp» viser fem store hurtigknapper (Forflytning, Tungt løft, Ta pasienter,
+- «Be om hjelp» viser fem store hurtigknapper (Forflytning, Tungt løft, Noen må ta pasienter,
   Spørsmål, Annet). Etter valget bekreftes stedet: stor knapp
   «Send – S205 · rom 07», med post/rom under for å bytte (oppdaterer også mitt sted). To trykk
-  (valgt 8. des, så feil sted ikke følger med). «Ta pasienter» spør om antall (1–6),
+  (valgt 8. des, så feil sted ikke følger med). «Noen må ta pasienter» spør om antall (1–6),
   «Tungt løft» om antall hjelpere (1–4), «Spørsmål» og «Annet» gir et frivillig tekstfelt. Mitt sted følger med automatisk.
 - Alle på jobb ser åpne forespørsler. Varsel (lyd + vibrasjon der det støttes + banner) bare
   til dem med status Ledig.

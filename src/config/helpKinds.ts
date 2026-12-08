@@ -13,12 +13,12 @@ export type HelpKind =
 export const HELP_KINDS: { id: HelpKind; navn: string }[] = [
   { id: 'forflytning', navn: 'Forflytning' },
   { id: 'tung', navn: 'Tungt løft' },
-  { id: 'pasienter', navn: 'Ta pasienter' },
+  { id: 'pasienter', navn: 'Noen må ta pasienter' },
   { id: 'sporsmal', navn: 'Spørsmål' },
   { id: 'annet', navn: 'Annet' },
 ];
 
-/** Valg for «Ta pasienter». Bare et antall, aldri hvem pasientene er. */
+/** Valg for «Noen må ta pasienter» (jeg trenger at andre tar X av mine pasienter). Bare et antall, aldri hvem pasientene er. */
 export const PATIENT_COUNTS = [1, 2, 3, 4, 5, 6];
 export const MAX_PATIENT_COUNT = 10;
 
@@ -35,7 +35,7 @@ export function helpKindName(id: string, count?: number, helpersNeeded?: number)
   }
   if (id === 'to_personsloft') return 'To-personsløft';
   if (id === 'pasienter' && count) {
-    return count === 1 ? 'Ta 1 pasient' : `Ta ${count} pasienter`;
+    return count === 1 ? 'Trenger at noen tar 1 pasient' : `Trenger at noen tar ${count} pasienter`;
   }
   return HELP_KINDS.find((k) => k.id === id)?.navn ?? 'Hjelp';
 }

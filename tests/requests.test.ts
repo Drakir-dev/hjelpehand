@@ -73,8 +73,8 @@ describe('splitRequests', () => {
 describe('helpKindName', async () => {
   const { helpKindName } = await import('../src/config/helpKinds');
   it('viser antall pasienter', () => {
-    expect(helpKindName('pasienter', 1)).toBe('Ta 1 pasient');
-    expect(helpKindName('pasienter', 3)).toBe('Ta 3 pasienter');
+    expect(helpKindName('pasienter', 1)).toBe('Trenger at noen tar 1 pasient');
+    expect(helpKindName('pasienter', 3)).toBe('Trenger at noen tar 3 pasienter');
     expect(helpKindName('forflytning')).toBe('Forflytning');
     expect(helpKindName('tung', undefined, 3)).toBe('Tungt løft, trenger 3');
     expect(helpKindName('tung', undefined, 1)).toBe('Tungt løft');
