@@ -343,7 +343,10 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - Hjelp: «Trenger hjelp nå»-kort øverst, så «Be om hjelp» med hjelpetypene som fliser to i bredden.
   Er hjelpetypene utenfor skjermen, står en fast blå knapp «Be om hjelp» nederst som hopper dit
   (valgt 8. des, UX-gjennomgang; `askRef` + `measureInWindow` i HomeScreen).
-  Er man Ikke på jobb, vises «Start vakt – sett meg Ledig» i stedet.
+  Er man Borte (også rett etter «Bli med»), står kortet «Er du på jobb nå?» øverst med
+  «Ja – start vakt og sett meg Ledig»; står stedet på Annet, åpner «Hvor er du?» etterpå. Mens man
+  er Borte er andres forespørsler samlet i én linje «N kolleger trenger hjelp nå · Vis», og «Spør»
+  vises ikke (UX-gjennomgang 8. des).
 - Kollegalisten viser alle i teamet (også Ikke på jobb, nedtonet nederst), med faner
   Alle / Ledige og en egen bryter «Bare min post» som kan kombineres med begge (samme post uansett
   rom; virker ikke når eget sted er Annet/Flere steder). Rydding av listen (tilbakemelding 8. des):

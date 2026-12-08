@@ -348,7 +348,11 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
             askTarget={askTarget}
             onClearTarget={() => setAskTarget(null)}
             offDuty={myShown === 'ikke_pa_jobb'}
-            onStart={() => write(() => setMyStatus(team, uid, 'ledig'))}
+            onStart={() => {
+              // Første gang (eller sted «Annet»): spør hvor man er med en gang.
+              if (me.place === 'annet') setShowPlace(true);
+              write(() => setMyStatus(team, uid, 'ledig'));
+            }}
             onSetPlace={(p) => setMyPlace(team, uid, p)}
             onAddPlace={(name) => addPlace(team, uid, name, places)}
             onSetStatus={(st) => setMyStatus(team, uid, st)}
@@ -369,7 +373,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
               now={now}
               planText={planText}
               onAsk={
-                hasActiveRequest
+                hasActiveRequest || myShown === 'ikke_pa_jobb'
                   ? undefined
                   : (m) => {
                       setAskTarget({ uid: m.uid, name: m.displayName });
