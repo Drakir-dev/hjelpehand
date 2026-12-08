@@ -1,0 +1,179 @@
+// Velkommen-skjermen (bare første gang). Koden kommer helst fra invitasjonslenken,
+// så kollegaen bare skriver navnet sitt.
+import { useEffect, useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { BigButton, colors } from '@/components/ui';
+import {
+  MAX_NAME_LENGTH,
+  fetchTeamName,
+  isValidTeamCodeFormat,
+  joinTeam,
+  normalizeTeamCode,
+} from '@/lib/team';
+
+type Props = {
+  uid: string;
+  inviteCode: string | null;
+  onJoined: () => void;
+};
+
+export function WelcomeScreen({ uid, inviteCode, onJoined }: Props) {
+  const [code, setCode] = useState(inviteCode ?? '');
+  const [teamName, setTeamName] = useState<string | null>(null);
+  const [checkingInvite, setCheckingInvite] = useState(inviteCode !== null);
+  const [inviteInvalid, setInviteInvalid] = useState(false);
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Med invitasjonslenke: hent teamnavnet med én gang, så personen ser hva de blir med i.
+  useEffect(() => {
+    if (inviteCode === null) return;
+    let active = true;
+    fetchTeamName(inviteCode).then((found) => {
+      if (!active) return;
+      setTeamName(found);
+      setInviteInvalid(found === null);
+      setCheckingInvite(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [inviteCode]);
+
+  const fromInvite = inviteCode !== null && !inviteInvalid;
+  const nameOk = name.trim().length > 0;
+
+  async function handleJoin() {
+    setError(null);
+    const normalized = normalizeTeamCode(code);
+    if (!isValidTeamCodeFormat(normalized)) {
+      setError('Sjekk teamkoden. Den består av små bokstaver, tall og bindestrek.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const found = teamName ?? (await fetchTeamName(normalized));
+      if (found === null) {
+        setError('Fant ikke teamet. Sjekk koden eller be om en ny lenke.');
+        return;
+      }
+      await joinTeam(uid, normalized, name);
+      onJoined();
+    } catch {
+      setError('Noe gikk galt. Sjekk at du er på nett og prøv igjen.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <Text style={styles.title}>Hjelpe(h)ånd</Text>
+
+        {checkingInvite ? (
+          <Text style={styles.lead}>Sjekker invitasjonen …</Text>
+        ) : fromInvite ? (
+          <Text style={styles.lead}>
+            Du er invitert til <Text style={styles.bold}>{teamName}</Text>.
+          </Text>
+        ) : (
+          <Text style={styles.lead}>Bli med i teamet ditt.</Text>
+        )}
+
+        {inviteInvalid && (
+          <Text style={styles.error}>
+            Lenken virker ikke. Be om en ny lenke, eller skriv teamkoden under.
+          </Text>
+        )}
+
+        <View style={styles.warning}>
+          <Text style={styles.warningText}>Skriv aldri pasientinformasjon i appen.</Text>
+          <Text style={styles.warningSmall}>
+            Ikke bruk privat nettlesing. Da blir du en ny bruker hver gang.
+          </Text>
+        </View>
+
+        {!fromInvite && !checkingInvite && (
+          <View style={styles.field}>
+            <Text style={styles.label}>Teamkode</Text>
+            <TextInput
+              style={styles.input}
+              value={code}
+              onChangeText={setCode}
+              placeholder="f.eks. bla-elg-trapp-47"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="off"
+              maxLength={60}
+            />
+          </View>
+        )}
+
+        <View style={styles.field}>
+          <Text style={styles.label}>Navnet ditt (kallenavn er greit)</Text>
+          <TextInput
+            style={styles.input}
+            value={name}
+            onChangeText={setName}
+            placeholder="f.eks. Kari"
+            maxLength={MAX_NAME_LENGTH}
+            autoCorrect={false}
+            autoComplete="off"
+            returnKeyType="done"
+            onSubmitEditing={() => nameOk && handleJoin()}
+          />
+          <Text style={styles.counter}>
+            {name.length}/{MAX_NAME_LENGTH}
+          </Text>
+        </View>
+
+        {error && <Text style={styles.error}>{error}</Text>}
+
+        <BigButton
+          title="Bli med"
+          onPress={handleJoin}
+          busy={busy}
+          disabled={!nameOk || checkingInvite || (!fromInvite && code.trim() === '')}
+        />
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1, backgroundColor: colors.background },
+  container: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    padding: 24,
+    gap: 16,
+    maxWidth: 480,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  title: { fontSize: 36, fontWeight: '700', color: colors.text, textAlign: 'center' },
+  lead: { fontSize: 20, color: colors.text, textAlign: 'center' },
+  bold: { fontWeight: '700' },
+  warning: { backgroundColor: colors.warningBg, borderRadius: 12, padding: 16, gap: 6 },
+  warningText: { fontSize: 18, fontWeight: '700', color: colors.text },
+  warningSmall: { fontSize: 16, color: colors.text },
+  field: { gap: 6 },
+  label: { fontSize: 16, fontWeight: '600', color: colors.text },
+  input: {
+    minHeight: 52,
+    borderWidth: 2,
+    borderColor: colors.border,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    fontSize: 18,
+    color: colors.text,
+    backgroundColor: '#FFFFFF',
+  },
+  counter: { fontSize: 14, color: colors.muted, alignSelf: 'flex-end' },
+  error: { fontSize: 16, color: colors.danger, textAlign: 'center' },
+});
