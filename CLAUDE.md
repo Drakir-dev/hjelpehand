@@ -27,6 +27,9 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - Én Expo-kodebase, levert slik:
   - **Teamet bruker nettversjonen** (Firebase Hosting) og legger den på hjemskjermen
     («Legg til på Hjem-skjerm»). Den må virke godt som hjemskjerm-app (manifest, ikon, fullskjerm).
+    Adresse: https://hjelphand.web.app. Publiseres med `npm run deploy` (se `OPPDATERING.md`).
+    iPhone: hjemskjerm-appen har egen lagring, så man må bli med fra hjemskjermen. Derfor står
+    `?team=` i adressen til man har blitt med, og manifestet har ingen `start_url`.
   - **Expo Go er bare for Rikard under utvikling.** Siden 2026 kan Expo Go ikke åpne andres
     prosjekter uten at de er med i samme Expo-organisasjon, så kollegaer bruker ikke Expo Go.
   - **Android-APK** (EAS Build, gratis) kan komme senere hvis vi trenger ekte push på Android.
