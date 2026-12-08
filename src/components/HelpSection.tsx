@@ -1,6 +1,6 @@
 // «Be om hjelp», min forespørsel, og «Trenger hjelp nå» med «Jeg kommer».
-import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState, type ReactNode, type RefObject } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View, type HostInstance } from 'react-native';
 
 import { HelpIcon } from '@/components/icons';
 import { PlaceButtons } from '@/components/PlaceButtons';
@@ -74,6 +74,8 @@ type Props = {
   onSetStatus: (status: Status) => Promise<void>;
   /** «Jeg kan ta pasienter»: merke ved navnet mitt (null fjerner). */
   onSetCanTake: (count: number | null) => Promise<void>;
+  /** Peker på «Be om hjelp», så den faste knappen nederst vet om den synes (valgt 8. des). */
+  askRef?: RefObject<HostInstance | null>;
 };
 
 export function HelpSection({
@@ -92,6 +94,7 @@ export function HelpSection({
   onAddPlace,
   onSetStatus,
   onSetCanTake,
+  askRef,
 }: Props) {
   const { mine, open, helping: helpingAll, helped } = splitRequests(requests, uid);
   const [memory, updateMemory] = useHelpMemory(team, uid);
@@ -745,7 +748,7 @@ export function HelpSection({
             <Text style={styles.startText}>Start vakt – sett meg Ledig</Text>
           </Pressable>
         ) : (
-          <View style={styles.askBox}>
+          <View ref={askRef} style={styles.askBox}>
             <View style={styles.nameRow}>
               <Text style={[styles.heading, styles.flex]} accessibilityRole="header">
                 {askTarget ? `Spør ${askTarget.name}` : 'Be om hjelp'}

@@ -341,6 +341,8 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   ⚙ og «N ledige nå» (hopper til fanen Ledige). Under: smal statusstripe med fire valg
   (Ledig/Opptatt/Pause/Borte), der valgt har statusfargen.
 - Hjelp: «Trenger hjelp nå»-kort øverst, så «Be om hjelp» med hjelpetypene som fliser to i bredden.
+  Er hjelpetypene utenfor skjermen, står en fast blå knapp «Be om hjelp» nederst som hopper dit
+  (valgt 8. des, UX-gjennomgang; `askRef` + `measureInWindow` i HomeScreen).
   Er man Ikke på jobb, vises «Start vakt – sett meg Ledig» i stedet.
 - Kollegalisten viser alle i teamet (også Ikke på jobb, nedtonet nederst), med faner
   Alle / Ledige og en egen bryter «Bare min post» som kan kombineres med begge (samme post uansett
