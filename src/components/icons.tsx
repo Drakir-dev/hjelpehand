@@ -37,6 +37,12 @@ export function HelpIcon({ kind, color, size = 22 }: Props) {
           <Path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01" {...common} />
         </>
       )}
+      {kind === 'kapasitet' && (
+        <>
+          <Circle cx="12" cy="12" r="9" {...common} />
+          <Path d="M12 8v8M8 12h8" {...common} />
+        </>
+      )}
       {kind === 'annet' && <Path d="M5 12h.01M12 12h.01M19 12h.01" {...common} strokeWidth={3} />}
     </Svg>
   );

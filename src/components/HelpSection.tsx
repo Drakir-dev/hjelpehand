@@ -18,7 +18,7 @@ import {
 import type { Status } from '@/lib/workDay';
 import { markBusy, markDone, pruneBusy, useHelpMemory } from '@/lib/helpMemory';
 import type { Member } from '@/lib/members';
-import { NO_PLACE } from '@/config/places';
+import { NO_PLACE, splitRoom } from '@/config/places';
 import { placeNameFrom, type Place } from '@/lib/places';
 import {
   acceptRequest,
@@ -145,7 +145,14 @@ export function HelpSection({
     run('send', async () => {
       // Stedet bekreftes ved sending: står jeg et annet sted, oppdateres mitt sted også.
       // (Ikke ved pasienter: der gjelder stedet pasientene, ikke meg.)
-      if (c.kind !== 'pasienter' && c.place !== me.place) await onSetPlace(c.place);
+      if (
+        c.kind !== 'pasienter' &&
+        c.kind !== 'kapasitet' &&
+        c.place !== NO_PLACE &&
+        c.place !== me.place
+      ) {
+        await onSetPlace(c.place);
+      }
       const ref = await sendRequest(team, uid, me.displayName, c.place, {
         kind: c.kind,
         count: c.count,
@@ -374,7 +381,8 @@ export function HelpSection({
   }
 
   function confirmCard(c: Confirm) {
-    const needsCount = c.kind === 'pasienter' && !c.count;
+    const needsCount = (c.kind === 'pasienter' || c.kind === 'kapasitet') && !c.count;
+    const offer = c.kind === 'kapasitet';
     const needsHelpers = c.kind === 'tung' && !c.helpers;
     const ready = !needsCount && !needsHelpers;
     const placeText = placeName(c.place);
@@ -382,8 +390,9 @@ export function HelpSection({
       <View style={[styles.card, styles.cardChoose]}>
         <View style={styles.nameRow}>
           <Text style={[styles.bigLine, styles.flex]}>
-            {askTarget ? `Spør ${askTarget.name}: ` : ''}
-            {helpKindName(c.kind)}
+            {offer
+              ? `Tilby ${askTarget?.name ?? 'teamet'} å ta pasienter`
+              : `${askTarget ? `Spør ${askTarget.name}: ` : ''}${helpKindName(c.kind)}`}
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -405,6 +414,14 @@ export function HelpSection({
             c.count,
             (n) => setConfirm({ ...c, count: n }),
             (n) => `${n} pasienter`,
+          )}
+        {offer &&
+          numberRow(
+            `Hvor mange av pasientene til ${askTarget?.name ?? 'andre'} kan du ta? Bare antall, aldri hvem.`,
+            PATIENT_COUNTS,
+            c.count,
+            (n) => setConfirm({ ...c, count: n }),
+            (n) => (n === 1 ? 'Kan ta 1 pasient' : `Kan ta ${n} pasienter`),
           )}
         {c.kind === 'tung' &&
           numberRow(
@@ -449,42 +466,52 @@ export function HelpSection({
                 ? needsCount
                   ? 'Velg antall først'
                   : 'Velg antall hjelpere først'
-                : c.place === NO_PLACE
+                : c.place === NO_PLACE || offer
                   ? 'Send'
                   : `Send – ${placeText}`}
           </Text>
         </Pressable>
 
-        {c.kind === 'pasienter' ? (
-          <View style={styles.nameRow}>
-            <Text style={[styles.placeHint, styles.flex]}>
+        {!offer && (
+          <>
+            <Text style={styles.placeHint}>
               {c.place === NO_PLACE
-                ? 'Gjelder det ett bestemt sted? Velg post (frivillig):'
-                : `Gjelder ${placeText}.`}
+                ? 'Uten sted. Gjelder det ett bestemt sted? Velg post (frivillig):'
+                : c.kind === 'pasienter'
+                  ? `Gjelder ${placeText}.`
+                  : 'Feil sted? Trykk riktig post. Rom er frivillig.'}
             </Text>
-            {c.place !== NO_PLACE && (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setConfirm({ ...c, place: NO_PLACE })}
-                style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
-                <Text style={styles.linkText}>Ingen bestemt plass</Text>
-              </Pressable>
-            )}
-          </View>
-        ) : (
-          <Text style={styles.placeHint}>Feil sted? Trykk riktig post og rom:</Text>
+            <View style={styles.placeLinks}>
+              {splitRoom(c.place).room !== null && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setConfirm({ ...c, place: splitRoom(c.place).base })}
+                  style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
+                  <Text style={styles.linkText}>Uten rom</Text>
+                </Pressable>
+              )}
+              {c.place !== NO_PLACE && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setConfirm({ ...c, place: NO_PLACE })}
+                  style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
+                  <Text style={styles.linkText}>Ingen bestemt plass</Text>
+                </Pressable>
+              )}
+            </View>
+            <PlaceButtons
+              places={places}
+              current={c.place}
+              onSelect={(id) => setConfirm({ ...c, place: id })}
+              onAdd={async (name) => {
+                const id = await onAddPlace(name);
+                setConfirm((cur) => (cur ? { ...cur, place: id } : cur));
+              }}
+            />
+          </>
         )}
-        <PlaceButtons
-          places={places}
-          current={c.place}
-          onSelect={(id) => setConfirm({ ...c, place: id })}
-          onAdd={async (name) => {
-            const id = await onAddPlace(name);
-            setConfirm((cur) => (cur ? { ...cur, place: id } : cur));
-          }}
-        />
 
-        {!askTarget && (
+        {!askTarget && !offer && (
           <Pressable
             accessibilityRole="switch"
             aria-checked={notifyAll}
@@ -547,7 +574,13 @@ export function HelpSection({
     );
   }
 
-  const kinds = HELP_KINDS.filter((k) => !(askTarget && k.id === 'tung'));
+  // «Spør» en bestemt kollega: alle typer unntatt «Tungt løft», pluss tilbud om å ta pasienter.
+  const kinds: { id: HelpKind; navn: string }[] = askTarget
+    ? [
+        ...HELP_KINDS.filter((k) => k.id !== 'tung'),
+        { id: 'kapasitet', navn: 'Jeg kan ta pasienter for deg' },
+      ]
+    : HELP_KINDS;
 
   return (
     <View style={styles.wrap}>
@@ -687,7 +720,7 @@ export function HelpSection({
           <View style={styles.askBox}>
             <View style={styles.nameRow}>
               <Text style={[styles.heading, styles.flex]} accessibilityRole="header">
-                {askTarget ? `Spør ${askTarget.name} om hjelp` : 'Be om hjelp'}
+                {askTarget ? `Spør ${askTarget.name}` : 'Be om hjelp'}
               </Text>
               {askTarget && (
                 <Pressable
@@ -748,6 +781,7 @@ const styles = StyleSheet.create({
   },
   sendText: { color: '#FFFFFF', fontSize: 20, fontWeight: '800', textAlign: 'center' },
   disabled: { opacity: 0.45 },
+  placeLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   placeHint: { fontSize: 15, fontWeight: '600', color: colors.text },
   cardNeed: { borderColor: HELP_BLUE, borderWidth: 3, backgroundColor: colors.card },
   cardOffer: { borderColor: colors.successBorder, borderWidth: 2, backgroundColor: '#F0FDF4' },

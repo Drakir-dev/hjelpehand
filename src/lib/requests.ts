@@ -118,7 +118,7 @@ export function sendRequest(
     kind,
     ...(COUNT_KINDS.includes(kind) && count ? { count } : {}),
     ...(NOTE_KINDS.includes(kind) && cleanNote ? { note: cleanNote } : {}),
-    ...(to && kind !== 'tung' && kind !== 'kapasitet' ? { toUid: to.uid, toName: to.name } : {}),
+    ...(to && kind !== 'tung' ? { toUid: to.uid, toName: to.name } : {}),
     ...(notifyAll && !to ? { notifyAll: true } : {}),
     helpersNeeded: kind === 'tung' ? helpersNeeded : 1,
     helperUids: [],

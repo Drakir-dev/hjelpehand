@@ -136,7 +136,7 @@ export function ColleagueList({
               </Text>
             )}
             <View style={styles.actions}>
-              {shown === 'ledig' && onAsk && (
+              {!away && onAsk && (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Spør ${m.displayName} om hjelp`}

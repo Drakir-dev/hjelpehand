@@ -72,7 +72,7 @@ hvor lenge, hvilke dager, sted). Du får påminnelse 10 min før, og når det st
 «Sett meg Opptatt på Møterom». Kollegene ser «Møte til 10:00» ved navnet ditt.
 
 **Kolleger:** nederst ser du alle. Fanene **Alle**, **Ledige** og **Min post**. Trykk **Spør** for å
-spørre én ledig kollega direkte. 📞 ringer kollegaen (hvis de har lagt inn nummer under ⚙).
+spørre én bestemt kollega direkte (også om de er opptatt), eller tilby å ta pasienter for dem. 📞 ringer kollegaen (hvis de har lagt inn nummer under ⚙).
 
 **Usikker:** står du som «Usikker», har du ikke oppdatert på 3 timer. Trykk **Ja** eller velg riktig
 status.
