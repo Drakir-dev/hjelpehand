@@ -44,6 +44,32 @@ Du kan også starte den for hånd: Actions → «Publiser appen» → «Run work
 Gå til fanen **Actions** → «Publiser appen» → **Run workflow**. Etter noen minutter skal det stå
 en grønn hake.
 
+## Varsler på låst skjerm (Cloudflare, gratis)
+
+Varslene sendes av en liten tjeneste (`push/`) som kjører gratis hos Cloudflare. Den publiseres
+automatisk sammen med appen når GitHub har nøkkelen `CLOUDFLARE_API_TOKEN`.
+Uten den virker appen som før, bare uten varsler på låst skjerm.
+
+### Oppsett én gang (ca. 5 minutter, i nettleseren)
+
+1. Gå til https://dash.cloudflare.com/sign-up og lag en gratis konto (e-post og passord).
+   Bekreft e-posten.
+2. Åpne **Workers og Pages** (Workers & Pages) i menyen til venstre én gang, så lager Cloudflare
+   en gratis adresse for tjenestene dine (`<noe>.workers.dev`). Blir du bedt om å velge et
+   navn, velg et kort navn, f.eks. `hjelpehand`.
+3. Åpne https://dash.cloudflare.com/profile/api-tokens → **Create Token**.
+4. Ved **Edit Cloudflare Workers** trykker du **Use template**.
+5. Under **Account Resources** velger du kontoen din. Under **Zone Resources** velger du
+   **All zones**. Trykk **Continue to summary** → **Create Token**.
+6. Kopier nøkkelen som vises (den vises bare én gang).
+7. Åpne https://github.com/Drakir-dev/hjelpehand/settings/secrets/actions → **New repository
+   secret**. Name: `CLOUDFLARE_API_TOKEN`. Lim inn. **Add secret**.
+8. Gå til fanen **Actions** → «Publiser appen» → **Run workflow**. Når den er grønn, er
+   varslene klare. Nøkkelen som signerer varslene (VAPID) lages automatisk første gang.
+
+Får jobben «varsler» rødt kryss med beskjed om flere kontoer: legg også inn
+`CLOUDFLARE_ACCOUNT_ID` (står til høyre på forsiden i Cloudflare under «Account ID»).
+
 ## For hånd fra PC (gammel måte, virker fortsatt)
 
 ### Første gang (én gang per PC)

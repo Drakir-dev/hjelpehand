@@ -23,6 +23,16 @@ Viktig på iPhone: bli med fra hjemskjerm-appen, ikke fra Safari. iPhone holder 
 3. Trykk **⋮** øverst til høyre, og velg **Legg til på startskjermen** (eller **Installer app**).
 4. Åpne Hjelpe(h)ånd fra startskjermen neste gang.
 
+## Varsler på låst skjerm
+
+Første gang du åpner appen, ser du kortet **«Få varsel selv om telefonen er låst»**.
+Trykk **Slå på varsler** og så **Tillat**. Da får du beskjed når noen trenger hjelp, også når
+appen er lukket. Du kan slå det av og på under ⚙.
+
+- iPhone: virker bare når appen er åpnet fra hjemskjermen (iOS 16.4 eller nyere).
+- Ser du ingen varsler: sjekk at varsler for Hjelpe(h)ånd er slått på i telefonens innstillinger,
+  og at telefonen ikke står på «Ikke forstyrr» eller fokus-modus.
+
 ## Bruk
 
 - Trykk **Ledig**, **Opptatt**, **Pause** eller **Ikke på jobb**. Ett trykk lagrer.

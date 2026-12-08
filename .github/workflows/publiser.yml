@@ -3,6 +3,10 @@
 # Krever to hemmeligheter i GitHub (se OPPDATERING.md):
 #   FIREBASE_SERVICE_ACCOUNT  – JSON-nøkkelen til tjenestekontoen
 #   FIREBASE_WEB_CONFIG       – firebaseConfig-kodebiten fra Firebase-konsollen
+# Varsler på låst skjerm (frivillig, se OPPDATERING.md):
+#   CLOUDFLARE_API_TOKEN      – lar GitHub publisere varseltjenesten (push/) på Cloudflare
+#   CLOUDFLARE_ACCOUNT_ID     – bare nødvendig hvis Cloudflare-brukeren har flere kontoer
+# Uten Cloudflare-nøkkelen publiseres appen som før, bare uten varsler på låst skjerm.
 name: Publiser appen
 
 on:
@@ -15,7 +19,58 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  varsler:
+    runs-on: ubuntu-latest
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    defaults:
+      run:
+        working-directory: push
+    steps:
+      - uses: actions/checkout@v6
+        if: env.CLOUDFLARE_API_TOKEN != ''
+
+      - uses: actions/setup-node@v6
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: push/package-lock.json
+
+      - name: Typesjekk varseltjenesten
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: |
+          npm ci
+          npm run typecheck
+
+      - name: Publiser varseltjenesten
+        id: deploy
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: |
+          npx wrangler deploy 2>&1 | tee "$RUNNER_TEMP/deploy.log"
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | head -1)
+          if [ -z "$url" ]; then echo "Fant ikke adressen til varseltjenesten."; exit 1; fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Varseltjenesten: $url"
+
+      - name: Lag VAPID-nøkkel første gang
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: |
+          if npx wrangler secret list --format json | grep -q '"VAPID_PRIVATE_KEY"'; then
+            echo "VAPID-nøkkelen finnes allerede."
+          else
+            node scripts/vapid-keys.mjs "$RUNNER_TEMP/vapid.json"
+            npx wrangler secret bulk "$RUNNER_TEMP/vapid.json"
+            rm -f "$RUNNER_TEMP/vapid.json"
+          fi
+
   publiser:
+    needs: varsler
+    # Appen publiseres selv om varseltjenesten feilet (da bare uten varsler på låst skjerm).
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -36,6 +91,10 @@ jobs:
         env:
           FIREBASE_WEB_CONFIG: ${{ secrets.FIREBASE_WEB_CONFIG }}
         run: node scripts/write-env.mjs
+
+      - name: Legg til adressen til varseltjenesten
+        if: needs.varsler.outputs.url != ''
+        run: echo "EXPO_PUBLIC_PUSH_URL=${{ needs.varsler.outputs.url }}" >> .env
 
       - name: Bygg nettversjonen
         run: npm run build:web

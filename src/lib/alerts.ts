@@ -1,5 +1,5 @@
 // Varsler mens appen er åpen: hvem skal varsles om hva. Ren logikk, testes i tests/alerts.test.ts.
-import type { HelpRequest } from './requests';
+import type { HelpRequest } from './requestTypes';
 import type { ShownStatus } from './workDay';
 
 export type Alert =

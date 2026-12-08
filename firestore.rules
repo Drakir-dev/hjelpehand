@@ -83,6 +83,25 @@ service cloud.firestore {
         allow delete: if isMember(team);
       }
 
+      // Varsler på låst skjerm (web push): ett abonnement per medlem. Leses av varseltjenesten
+      // med innloggingen til den som sender, derfor kan alle medlemmer lese. Uten tjenestens
+      // hemmelige VAPID-nøkkel kan ingen bruke abonnementet til å sende noe.
+      match /pushSubs/{uid} {
+        allow read: if isMember(team);
+        allow create, update: if isMember(team)
+          && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['endpoint', 'p256dh', 'auth', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['endpoint', 'p256dh', 'auth', 'updatedAt'])
+          && request.resource.data.endpoint is string
+          && request.resource.data.endpoint.matches('^https://.{10,900}$')
+          && request.resource.data.p256dh is string
+          && request.resource.data.p256dh.matches('^[A-Za-z0-9_=-]{20,200}$')
+          && request.resource.data.auth is string
+          && request.resource.data.auth.matches('^[A-Za-z0-9_=-]{8,100}$')
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if signedIn() && uid == request.auth.uid;
+      }
+
       // Hjelpeforespørsler («Be om hjelp»). Hurtigknapp i stedet for fritekst.
       match /requests/{requestId} {
         allow read: if isMember(team);
