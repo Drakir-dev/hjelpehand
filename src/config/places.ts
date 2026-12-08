@@ -17,7 +17,15 @@ export const PLACES: readonly { id: string; navn: string; rom?: number }[] = [
   { id: 'annet', navn: 'Annet' },
 ];
 
+/**
+ * «Ingen bestemt plass» for «Noen må ta pasienter», der pasientene kan ligge over hele sykehuset
+ * (valgt 8. des). Lagres som stedets id, så ingen regelendring trengs.
+ */
+export const NO_PLACE = 'flere_steder';
+export const NO_PLACE_NAME = 'Flere steder';
+
 export function placeName(id: string): string {
+  if (id === NO_PLACE) return NO_PLACE_NAME;
   return PLACES.find((p) => p.id === id)?.navn ?? 'Ukjent sted';
 }
 

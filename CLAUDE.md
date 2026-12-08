@@ -114,6 +114,9 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   Avslutter den som spurte mens jeg fortsatt er Opptatt, spør appen «Ferdig med å hjelpe?»
   (Ferdig / Nei, fortsatt opptatt). Dette huskes bare lokalt på enheten (`src/lib/helpMemory.ts`,
   med tester), og glemmes når jeg selv bytter status.
+- «Noen må ta pasienter»: stedet er valgfritt (pasientene kan ligge over hele sykehuset, valgt
+  8. des). Uten valg lagres `place: 'flere_steder'` (`NO_PLACE`), vist som «Flere steder». Velges
+  et sted, endres ikke mitt eget sted.
 - Er ingen andre Ledig, er «Varsle alle på jobb» valgt på forhånd.
 - **Ledig kapasitet (valgt 8. des, «begge deler»):** «🙋 Jeg kan ta pasienter» under hjelpeknappene.
   Velg 1–6, så står «Kan ta 2 pas.» ved navnet (`canTake`). Kortet har «Varsle alle på jobb», som

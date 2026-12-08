@@ -10,7 +10,7 @@ import {
 } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
-import { PLACES, roomText, splitRoom } from '@/config/places';
+import { NO_PLACE, NO_PLACE_NAME, PLACES, roomText, splitRoom } from '@/config/places';
 
 import { reportListenError } from './connection';
 import { db } from './firebaseApp';
@@ -89,6 +89,7 @@ export function removePlace(team: string, id: string) {
 }
 
 export function placeNameFrom(places: Place[], id: string): string {
+  if (id === NO_PLACE) return NO_PLACE_NAME;
   const { base, room } = splitRoom(id);
   const name = places.find((p) => p.id === base)?.navn ?? 'Annet sted';
   return room === null ? name : `${name} · ${roomText(room)}`;

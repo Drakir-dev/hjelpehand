@@ -6,6 +6,15 @@ vi.mock('@/config/places', async () => await import('../src/config/places'));
 const { isValidPlaceName, placeIdFromName, placeNameFrom } = await import('../src/lib/places');
 const { splitRoom, withRoom } = await import('../src/config/places');
 
+describe('ingen bestemt plass', () => {
+  it('«flere_steder» vises som «Flere steder»', () => {
+    expect(placeNameFrom([], 'flere_steder')).toBe('Flere steder');
+  });
+  it('id-en passer formen reglene krever', () => {
+    expect('flere_steder').toMatch(/^[a-z0-9_]{1,24}$/);
+  });
+});
+
 describe('rom på posten', () => {
   const places = [
     { id: 's205', navn: 'S205', custom: false, rom: 20 },

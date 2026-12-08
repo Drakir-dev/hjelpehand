@@ -17,6 +17,7 @@ import {
 import type { Status } from '@/lib/workDay';
 import { markBusy, markDone, pruneBusy, useHelpMemory } from '@/lib/helpMemory';
 import type { Member } from '@/lib/members';
+import { NO_PLACE } from '@/config/places';
 import { placeNameFrom, type Place } from '@/lib/places';
 import {
   acceptRequest,
@@ -138,7 +139,8 @@ export function HelpSection({
   function send(c: Confirm) {
     run('send', async () => {
       // Stedet bekreftes ved sending: står jeg et annet sted, oppdateres mitt sted også.
-      if (c.place !== me.place) await onSetPlace(c.place);
+      // (Ikke ved pasienter: der gjelder stedet pasientene, ikke meg.)
+      if (c.kind !== 'pasienter' && c.place !== me.place) await onSetPlace(c.place);
       const ref = await sendRequest(team, uid, me.displayName, c.place, {
         kind: c.kind,
         count: c.count,
@@ -154,7 +156,8 @@ export function HelpSection({
 
   function pickKind(kind: HelpKind) {
     setNotice(null);
-    setConfirm({ kind, note: '', place: me.place });
+    // «Noen må ta pasienter»: pasientene kan ligge hvor som helst, så stedet er valgfritt.
+    setConfirm({ kind, note: '', place: kind === 'pasienter' ? NO_PLACE : me.place });
     // Ingen ledige: foreslå «Varsle alle på jobb» med en gang (valgt 8. des).
     setNotifyAll(!askTarget && !anyoneFree);
   }
@@ -407,11 +410,31 @@ export function HelpSection({
                 ? needsCount
                   ? 'Velg antall først'
                   : 'Velg antall hjelpere først'
-                : `Send – ${placeText}`}
+                : c.place === NO_PLACE
+                  ? 'Send'
+                  : `Send – ${placeText}`}
           </Text>
         </Pressable>
 
-        <Text style={styles.placeHint}>Feil sted? Trykk riktig post og rom:</Text>
+        {c.kind === 'pasienter' ? (
+          <View style={styles.nameRow}>
+            <Text style={[styles.placeHint, styles.flex]}>
+              {c.place === NO_PLACE
+                ? 'Gjelder det ett bestemt sted? Velg post (frivillig):'
+                : `Gjelder ${placeText}.`}
+            </Text>
+            {c.place !== NO_PLACE && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setConfirm({ ...c, place: NO_PLACE })}
+                style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
+                <Text style={styles.linkText}>Ingen bestemt plass</Text>
+              </Pressable>
+            )}
+          </View>
+        ) : (
+          <Text style={styles.placeHint}>Feil sted? Trykk riktig post og rom:</Text>
+        )}
         <PlaceButtons
           places={places}
           current={c.place}

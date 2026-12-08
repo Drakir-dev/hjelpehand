@@ -9,7 +9,7 @@ import {
   newAlertTitle,
   type HelpKind,
 } from '../../src/config/helpKinds';
-import { PLACES, roomText, splitRoom } from '../../src/config/places';
+import { NO_PLACE, NO_PLACE_NAME, PLACES, roomText, splitRoom } from '../../src/config/places';
 
 // ---------- Firestore REST: les verdier ----------
 
@@ -150,6 +150,7 @@ export function planPush(
 
 /** Navn på et fast sted, eller null (da må tjenesten slå opp teamets egne steder). */
 export function fixedPlaceName(id: string): string | null {
+  if (id === NO_PLACE) return NO_PLACE_NAME;
   const { base, room } = splitRoom(id);
   const name = PLACES.find((p) => p.id === base)?.navn;
   if (!name) return null;
