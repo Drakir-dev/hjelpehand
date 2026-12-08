@@ -32,9 +32,11 @@ export type HelpRequest = {
   createdAt: Date;
   workDay: string;
   state: RequestState;
-  acceptedByUid?: string;
-  acceptedByName?: string;
-  acceptedAt?: Date;
+  /** Hvor mange hjelpere som trengs (1, eller 2–4 ved «Tung pasient»). */
+  helpersNeeded: number;
+  /** De som har trykket «Jeg kommer», i rekkefølge. */
+  helperUids: string[];
+  helperNames: string[];
 };
 
 function toDate(value: unknown): Date | undefined {
@@ -56,9 +58,9 @@ function toRequest(snap: QueryDocumentSnapshot): HelpRequest {
     createdAt: toDate(d.createdAt) ?? new Date(),
     workDay: String(d.workDay ?? ''),
     state: (d.state as RequestState) ?? 'closed',
-    acceptedByUid: d.acceptedByUid ? String(d.acceptedByUid) : undefined,
-    acceptedByName: d.acceptedByName ? String(d.acceptedByName) : undefined,
-    acceptedAt: toDate(d.acceptedAt),
+    helpersNeeded: typeof d.helpersNeeded === 'number' ? d.helpersNeeded : 1,
+    helperUids: Array.isArray(d.helperUids) ? d.helperUids.map(String) : [],
+    helperNames: Array.isArray(d.helperNames) ? d.helperNames.map(String) : [],
   };
 }
 
@@ -84,10 +86,12 @@ export function splitRequests(requests: HelpRequest[], myUid: string) {
   return {
     /** Min egen forespørsel som ikke er avsluttet (den nyeste). */
     mine: byTime.filter((r) => r.fromUid === myUid && r.state !== 'closed').pop() ?? null,
-    /** Andres åpne forespørsler, eldste først: de som har ventet lengst står øverst. */
-    open: byTime.filter((r) => r.fromUid !== myUid && r.state === 'open'),
+    /** Andres åpne forespørsler jeg ikke har svart på, eldste først (lengst ventet øverst). */
+    open: byTime.filter(
+      (r) => r.fromUid !== myUid && r.state === 'open' && !r.helperUids.includes(myUid),
+    ),
     /** Forespørsler jeg har sagt «Jeg kommer» til, som ikke er avsluttet. */
-    helping: byTime.filter((r) => r.acceptedByUid === myUid && r.state === 'accepted'),
+    helping: byTime.filter((r) => r.helperUids.includes(myUid) && r.state !== 'closed'),
   };
 }
 
@@ -98,6 +102,7 @@ export function sendRequest(
   place: string,
   kind: HelpKind,
   count?: number,
+  helpersNeeded = 1,
 ) {
   return addDoc(requestsCol(team), {
     fromUid: uid,
@@ -105,6 +110,9 @@ export function sendRequest(
     place,
     kind,
     ...(kind === 'pasienter' && count ? { count } : {}),
+    helpersNeeded: kind === 'tung' ? helpersNeeded : 1,
+    helperUids: [],
+    helperNames: [],
     createdAt: serverTimestamp(),
     workDay: workDayFor(),
     state: 'open',
@@ -112,22 +120,33 @@ export function sendRequest(
 }
 
 /**
- * «Jeg kommer». Transaksjon, så bare én kan ta forespørselen.
- * Gir `false` hvis noen andre kom først (eller den er avsluttet).
+ * «Jeg kommer». Transaksjon, så det aldri blir flere hjelpere enn det trengs.
+ * Gir `false` hvis nok hjelpere alt har meldt seg (eller den er avsluttet).
  */
 export async function acceptRequest(team: string, id: string, uid: string, name: string) {
   const ref = doc(db, 'teams', team, 'requests', id);
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
-    if (!snap.exists() || snap.data().state !== 'open') return false;
+    if (!snap.exists()) return false;
+    const d = snap.data();
+    const uids: string[] = Array.isArray(d.helperUids) ? d.helperUids : [];
+    const names: string[] = Array.isArray(d.helperNames) ? d.helperNames : [];
+    const needed = typeof d.helpersNeeded === 'number' ? d.helpersNeeded : 1;
+    if (d.state !== 'open' || uids.includes(uid) || uids.length >= needed) return false;
+    const helperUids = [...uids, uid];
     tx.update(ref, {
-      state: 'accepted',
-      acceptedByUid: uid,
-      acceptedByName: name,
-      acceptedAt: serverTimestamp(),
+      helperUids,
+      helperNames: [...names, name],
+      state: helperUids.length >= needed ? 'accepted' : 'open',
     });
     return true;
   });
+}
+
+/** «Kari kommer», «Kari og Per kommer», «Kari, Per og Ola kommer». */
+export function helpersText(names: string[]): string {
+  if (names.length <= 1) return `${names[0] ?? ''} kommer`;
+  return `${names.slice(0, -1).join(', ')} og ${names[names.length - 1]} kommer`;
 }
 
 export function closeRequest(team: string, id: string) {

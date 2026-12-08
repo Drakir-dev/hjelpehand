@@ -93,6 +93,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
             team={team}
             uid={uid}
             currentName={me.displayName}
+            currentPhone={me.phone}
             places={places}
             onClose={() => setShowSettings(false)}
             onLeft={onLeft}

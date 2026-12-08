@@ -20,7 +20,8 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 
 ## Faste rammer (endres bare hvis Rikard ber om det)
 - ENKELT OG RASKT: færrest mulig trykk, store knapper.
-- ALDRI pasientinformasjon. Eneste fritekstfelt er visningsnavn og navn på nytt sted.
+- ALDRI pasientinformasjon. Eneste fritekstfelt er visningsnavn, navn på nytt sted og
+  (frivillig) eget telefonnummer. «Ta pasienter» har bare et antall, aldri hvem.
   Legges fritekst til senere, skal feltet vise «Ikke skriv pasientinformasjon».
 - Gratis: Firebase Spark-plan. Ingen betalte tjenester. (Spark har ikke Cloud Functions
   eller planlagte jobber.)
@@ -51,14 +52,20 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   Kollegaer får en **invitasjonslenke** med koden i (`<nettadresse>/?team=<kode>`) og skriver
   bare navnet sitt. Feltet for teamkode vises bare når appen åpnes uten lenke.
   `place` valideres i reglene bare som form (`^[a-z0-9_]{1,24}$`), så `places.ts` kan endres fritt.
-- `teams/{teamCode}/members/{uid}`: `{ displayName, status, place, updatedAt, workDay, joinedAt }`
+- `teams/{teamCode}/members/{uid}`: `{ displayName, status, place, updatedAt, workDay, joinedAt, phone? }`
+  - phone: frivillig, 8–15 siffer (kan starte med +), lagres uten mellomrom. Vises som «Ring»-knapp
+    for teamet. Legges inn under ⚙ (valgt 8. des).
   - status: `ledig` | `opptatt` | `pause` | `ikke_pa_jobb`
   - displayName maks 30 tegn
   - place: id fra `src/config/places.ts` eller fra teamets egne steder (`places`-samlingen)
 - `teams/{teamCode}/requests/{id}`:
-  `{ fromUid, fromName, place, kind, createdAt, workDay, state, acceptedByUid, acceptedByName, acceptedAt }`
-  - kind (hurtigknapp i stedet for fritekst): `forflytning` | `to_personsloft` | `sporsmal` | `annet`
-  - state: `open` | `accepted` | `closed`
+  `{ fromUid, fromName, place, kind, count?, helpersNeeded, helperUids, helperNames, createdAt, workDay, state }`
+  - kind (hurtigknapp i stedet for fritekst): `forflytning` | `to_personsloft` | `pasienter` |
+    `tung` | `sporsmal` | `annet`
+  - count: bare for `pasienter` (1–10): «Ta 3 pasienter» (valgt 8. des).
+  - helpersNeeded: 1, eller 2–4 for `tung` («Tung pasient», egen knapp, valgt 8. des).
+  - helperUids/helperNames: de som har trykket «Jeg kommer», i rekkefølge.
+  - state: `open` | `accepted` (nok hjelpere) | `closed`
 
 ## Arbeidsdag og nattlig nullstilling
 - `workDay` = datoen (YYYY-MM-DD) i Europe/Oslo, der klokkeslett før 03.00 norsk tid hører
@@ -75,13 +82,15 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   «Usikker (sist oppdatert kl. HH:MM)» i grått, og regnes ikke som Ledig.
 
 ## Hjelpeforespørsler
-- «Be om hjelp» viser fire store hurtigknapper (Forflytning, To-personsløft, Spørsmål, Annet).
-  Ett trykk sender. Mitt sted følger med automatisk.
+- «Be om hjelp» viser seks store hurtigknapper (Forflytning, To-personsløft, Ta pasienter,
+  Tung pasient, Spørsmål, Annet). Ett trykk sender. «Ta pasienter» spør om antall (1–6),
+  «Tung pasient» om antall hjelpere (2–4). Mitt sted følger med automatisk.
 - Alle på jobb ser åpne forespørsler. Varsel (lyd + vibrasjon der det støttes + banner) bare
   til dem med status Ledig.
 - En knapp «Test varsel» lar hver person sjekke lyd og banner på sin egen telefon.
   (iPhone-nettlesere kan ikke vibrere, og lyd virker først etter at man har trykket i appen.)
-- «Jeg kommer» kjøres som Firestore-transaksjon: bare fra `open` til `accepted`.
+- «Jeg kommer» kjøres som Firestore-transaksjon: legger meg til i hjelperlisten. Når listen er
+  full (`helpersNeeded`), blir state `accepted`. Aldri flere hjelpere enn det trengs.
 - Den som spurte får banner + vibrasjon når noen svarer, og kan «Avslutte» (`closed`) når som helst.
 - Ingen automatisk lukking utover nattlig nullstilling.
 - Ikke varsle deg selv om egen forespørsel.
@@ -97,10 +106,10 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - Medlem: kan opprette, endre og slette bare sitt eget dokument (`uid == request.auth.uid`),
   og bare hvis teamet finnes. Lesing av teamets data krever at eget medlemsdokument finnes.
 - Valider felt og lengder i reglene: status-verdier, kind-verdier, maks tegn, ingen ukjente felt.
-- Tidsfelt (`updatedAt`, `createdAt`, `acceptedAt`, `joinedAt`) må være `request.time`.
-- Forespørsel: opprettes av medlem med `fromUid == auth.uid`, state `open`.
-  Andre kan bare endre `open` -> `accepted` med eget uid, og bare feltene `state`,
-  `acceptedByUid`, `acceptedByName`, `acceptedAt` (bruk `diff().affectedKeys()`).
+- Tidsfelt (`updatedAt`, `createdAt`, `joinedAt`) må være `request.time`.
+- Forespørsel: opprettes av medlem med `fromUid == auth.uid`, state `open`, tomme hjelperlister.
+  Andre kan bare legge seg selv til bakerst i `helperUids`/`helperNames` mens den er `open`,
+  og bare endre de feltene + `state` (bruk `diff().affectedKeys()`).
   Avsender kan sette `closed`, og bare endre `state`.
 - Reglene testes automatisk (emulator + `@firebase/rules-unit-testing`) fra første gang de skrives.
 - Reglene ligger i `firestore.rules` i repoet og deployes med Firebase-tillegget eller CLI

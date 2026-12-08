@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../src/lib/firebaseApp', () => ({ db: {} }));
 
-const { splitRequests } = await import('../src/lib/requests');
+const { helpersText, splitRequests } = await import('../src/lib/requests');
 type R = Parameters<typeof splitRequests>[0][number];
 
 const at = (min: number) => new Date(Date.UTC(2026, 11, 8, 8, min));
@@ -15,6 +15,9 @@ const r = (id: string, fromUid: string, min: number, extra: Partial<R> = {}): R 
   createdAt: at(min),
   workDay: '2026-12-08',
   state: 'open',
+  helpersNeeded: 1,
+  helperUids: [],
+  helperNames: [],
   ...extra,
 });
 
@@ -28,7 +31,7 @@ describe('splitRequests', () => {
   it('skjuler tatte og avsluttede forespørsler for andre', () => {
     const s = splitRequests(
       [
-        r('a', 'kari', 1, { state: 'accepted', acceptedByUid: 'per' }),
+        r('a', 'kari', 1, { state: 'accepted', helperUids: ['per'], helperNames: ['Per'] }),
         r('b', 'kari', 2, { state: 'closed' }),
       ],
       'meg',
@@ -38,8 +41,20 @@ describe('splitRequests', () => {
   });
 
   it('viser det jeg har sagt «Jeg kommer» til', () => {
-    const s = splitRequests([r('a', 'kari', 1, { state: 'accepted', acceptedByUid: 'meg' })], 'meg');
+    const s = splitRequests([r('a', 'kari', 1, { state: 'accepted', helperUids: ['meg'], helperNames: ['Meg'] })], 'meg');
     expect(s.helping.map((x) => x.id)).toEqual(['a']);
+  });
+
+  it('tung pasient: jeg ser den til jeg har svart, og så som «Du skal hjelpe»', () => {
+    const half = r('t', 'kari', 1, {
+      kind: 'tung',
+      helpersNeeded: 2,
+      helperUids: ['per'],
+      helperNames: ['Per'],
+    });
+    expect(splitRequests([half], 'meg').open.map((x) => x.id)).toEqual(['t']);
+    expect(splitRequests([half], 'per').open).toEqual([]);
+    expect(splitRequests([half], 'per').helping.map((x) => x.id)).toEqual(['t']);
   });
 
   it('min avsluttede forespørsel vises ikke, den nyeste aktive gjør', () => {
@@ -58,5 +73,14 @@ describe('helpKindName', async () => {
     expect(helpKindName('pasienter', 1)).toBe('Ta 1 pasient');
     expect(helpKindName('pasienter', 3)).toBe('Ta 3 pasienter');
     expect(helpKindName('forflytning')).toBe('Forflytning');
+    expect(helpKindName('tung', undefined, 3)).toBe('Tung pasient, trenger 3');
+  });
+});
+
+describe('helpersText', () => {
+  it('lister navn på norsk', () => {
+    expect(helpersText(['Kari'])).toBe('Kari kommer');
+    expect(helpersText(['Kari', 'Per'])).toBe('Kari og Per kommer');
+    expect(helpersText(['Kari', 'Per', 'Ola'])).toBe('Kari, Per og Ola kommer');
   });
 });

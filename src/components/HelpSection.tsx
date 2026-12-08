@@ -2,13 +2,20 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { BigButton, colors } from '@/components/ui';
-import { HELP_KINDS, PATIENT_COUNTS, helpKindName, type HelpKind } from '@/config/helpKinds';
+import { BigButton, CallButton, colors } from '@/components/ui';
+import {
+  HELPER_COUNTS,
+  HELP_KINDS,
+  PATIENT_COUNTS,
+  helpKindName,
+  type HelpKind,
+} from '@/config/helpKinds';
 import type { Member } from '@/lib/members';
 import { placeNameFrom, type Place } from '@/lib/places';
 import {
   acceptRequest,
   closeRequest,
+  helpersText,
   sendRequest,
   splitRequests,
   type HelpRequest,
@@ -17,6 +24,9 @@ import { ago } from '@/lib/time';
 import { shownStatus } from '@/lib/workDay';
 
 const HELP_BLUE = '#1565C0';
+
+/** Hvilket valgvindu som vises: typer, antall pasienter eller antall hjelpere. */
+type Picker = null | 'kind' | 'patients' | 'helpers';
 
 type Props = {
   team: string;
@@ -30,13 +40,14 @@ type Props = {
 
 export function HelpSection({ team, uid, me, members, requests, places, now }: Props) {
   const { mine, open, helping } = splitRequests(requests, uid);
-  const [choosing, setChoosing] = useState(false);
-  const [pickCount, setPickCount] = useState(false);
+  const [picker, setPicker] = useState<Picker>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const placeName = (id: string) => placeNameFrom(places, id);
+  const phoneOf = (memberUid: string) => members.find((m) => m.uid === memberUid)?.phone;
   const anyoneFree = members.some((m) => m.uid !== uid && shownStatus(m, now) === 'ledig');
+  const kindText = (r: HelpRequest) => helpKindName(r.kind, r.count, r.helpersNeeded);
 
   async function run(key: string, action: () => Promise<unknown>) {
     setBusy(key);
@@ -50,24 +61,100 @@ export function HelpSection({ team, uid, me, members, requests, places, now }: P
     }
   }
 
-  function send(kind: HelpKind, count?: number) {
+  function send(kind: HelpKind, count?: number, helpersNeeded?: number) {
     run('send', async () => {
-      await sendRequest(team, uid, me.displayName, me.place, kind, count);
-      setChoosing(false);
-      setPickCount(false);
+      await sendRequest(team, uid, me.displayName, me.place, kind, count, helpersNeeded);
+      setPicker(null);
     });
   }
 
-  function cancelChoosing() {
-    setChoosing(false);
-    setPickCount(false);
+  function pickKind(kind: HelpKind) {
+    if (kind === 'pasienter') setPicker('patients');
+    else if (kind === 'tung') setPicker('helpers');
+    else send(kind);
   }
 
   function accept(r: HelpRequest) {
     run(r.id, async () => {
       const ok = await acceptRequest(team, r.id, uid, me.displayName);
-      if (!ok) setNotice(`Noen kommer allerede til ${r.fromName}.`);
+      if (!ok) setNotice(`Nok hjelpere kommer allerede til ${r.fromName}.`);
     });
+  }
+
+  /** «Ring»-knapper til de som kommer (de som har lagt inn nummer). */
+  function helperCalls(r: HelpRequest, skipUid?: string) {
+    const withPhone = r.helperUids
+      .map((id, i) => ({ id, name: r.helperNames[i], phone: phoneOf(id) }))
+      .filter((h) => h.id !== skipUid && h.phone);
+    if (withPhone.length === 0) return null;
+    return (
+      <View style={styles.calls}>
+        {withPhone.map((h) => (
+          <CallButton key={h.id} phone={h.phone!} label={`Ring ${h.name}`} />
+        ))}
+      </View>
+    );
+  }
+
+  function numberGrid(
+    title: string,
+    hint: string,
+    values: number[],
+    onPick: (n: number) => void,
+    a11y: (n: number) => string,
+  ) {
+    return (
+      <View style={[styles.card, styles.cardChoose]}>
+        <Text style={styles.bigLine}>{title}</Text>
+        <Text style={styles.detail}>{hint}</Text>
+        <Text style={styles.detail}>Stedet ditt følger med: {placeName(me.place)}</Text>
+        <View style={styles.grid}>
+          {values.map((n) => (
+            <Pressable
+              key={n}
+              accessibilityRole="button"
+              accessibilityLabel={a11y(n)}
+              disabled={busy === 'send'}
+              onPress={() => onPick(n)}
+              style={({ pressed }) => [styles.kind, styles.number, pressed && { opacity: 0.7 }]}>
+              <Text style={styles.kindText}>{n}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <BigButton title="Tilbake" variant="secondary" onPress={() => setPicker('kind')} />
+      </View>
+    );
+  }
+
+  function myRequest(r: HelpRequest) {
+    const done = r.state === 'accepted';
+    const missing = r.helpersNeeded - r.helperUids.length;
+    return (
+      <View style={[styles.card, done ? styles.cardDone : styles.cardWaiting]}>
+        <Text style={styles.bigLine}>
+          {r.helperNames.length > 0 ? `✓ ${helpersText(r.helperNames)}` : 'Du ber om hjelp'}
+        </Text>
+        <Text style={styles.detail}>
+          {kindText(r)} · {placeName(r.place)} · {ago(r.createdAt, now)}
+        </Text>
+        {!done && (
+          <Text style={styles.detail}>
+            {r.helperNames.length > 0
+              ? `Venter på ${missing} til …`
+              : anyoneFree
+                ? 'Venter på svar …'
+                : 'Ingen er ledig akkurat nå, men alle på jobb ser forespørselen.'}
+          </Text>
+        )}
+        {helperCalls(r)}
+        <BigButton
+          title="Avslutt"
+          variant="secondary"
+          busy={busy === 'close'}
+          onPress={() => run('close', () => closeRequest(team, r.id))}
+        />
+      </View>
+    );
   }
 
   return (
@@ -75,50 +162,24 @@ export function HelpSection({ team, uid, me, members, requests, places, now }: P
       {notice && <Text style={styles.notice}>{notice}</Text>}
 
       {mine ? (
-        <View style={[styles.card, mine.state === 'accepted' ? styles.cardDone : styles.cardWaiting]}>
-          {mine.state === 'accepted' ? (
-            <Text style={styles.bigLine}>✓ {mine.acceptedByName} kommer</Text>
-          ) : (
-            <Text style={styles.bigLine}>Du ber om hjelp</Text>
-          )}
-          <Text style={styles.detail}>
-            {helpKindName(mine.kind, mine.count)} · {placeName(mine.place)} · {ago(mine.createdAt, now)}
-          </Text>
-          {mine.state === 'open' && (
-            <Text style={styles.detail}>
-              {anyoneFree
-                ? 'Venter på svar …'
-                : 'Ingen er ledig akkurat nå, men alle på jobb ser forespørselen.'}
-            </Text>
-          )}
-          <BigButton
-            title="Avslutt"
-            variant="secondary"
-            busy={busy === 'close'}
-            onPress={() => run('close', () => closeRequest(team, mine.id))}
-          />
-        </View>
-      ) : choosing && pickCount ? (
-        <View style={[styles.card, styles.cardChoose]}>
-          <Text style={styles.bigLine}>Hvor mange pasienter?</Text>
-          <Text style={styles.detail}>Bare antall. Ikke skriv hvem det gjelder.</Text>
-          <Text style={styles.detail}>Stedet ditt følger med: {placeName(me.place)}</Text>
-          <View style={styles.grid}>
-            {PATIENT_COUNTS.map((n) => (
-              <Pressable
-                key={n}
-                accessibilityRole="button"
-                accessibilityLabel={`${n} pasienter`}
-                disabled={busy === 'send'}
-                onPress={() => send('pasienter', n)}
-                style={({ pressed }) => [styles.kind, styles.count, pressed && { opacity: 0.7 }]}>
-                <Text style={styles.kindText}>{n}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <BigButton title="Tilbake" variant="secondary" onPress={() => setPickCount(false)} />
-        </View>
-      ) : choosing ? (
+        myRequest(mine)
+      ) : picker === 'patients' ? (
+        numberGrid(
+          'Hvor mange pasienter?',
+          'Bare antall. Ikke skriv hvem det gjelder.',
+          PATIENT_COUNTS,
+          (n) => send('pasienter', n),
+          (n) => `${n} pasienter`,
+        )
+      ) : picker === 'helpers' ? (
+        numberGrid(
+          'Hvor mange hjelpere trenger du?',
+          'Forespørselen står åpen til så mange har trykket «Jeg kommer».',
+          HELPER_COUNTS,
+          (n) => send('tung', undefined, n),
+          (n) => `${n} hjelpere`,
+        )
+      ) : picker === 'kind' ? (
         <View style={[styles.card, styles.cardChoose]}>
           <Text style={styles.bigLine}>Hva trenger du hjelp til?</Text>
           <Text style={styles.detail}>Stedet ditt følger med: {placeName(me.place)}</Text>
@@ -128,45 +189,71 @@ export function HelpSection({ team, uid, me, members, requests, places, now }: P
                 key={k.id}
                 accessibilityRole="button"
                 disabled={busy === 'send'}
-                onPress={() => (k.id === 'pasienter' ? setPickCount(true) : send(k.id))}
+                onPress={() => pickKind(k.id)}
                 style={({ pressed }) => [styles.kind, pressed && { opacity: 0.7 }]}>
                 <Text style={styles.kindText}>{k.navn}</Text>
               </Pressable>
             ))}
           </View>
-          <BigButton title="Avbryt" variant="secondary" onPress={cancelChoosing} />
+          <BigButton title="Avbryt" variant="secondary" onPress={() => setPicker(null)} />
         </View>
       ) : (
         <Pressable
           accessibilityRole="button"
           onPress={() => {
             setNotice(null);
-            setChoosing(true);
+            setPicker('kind');
           }}
           style={({ pressed }) => [styles.askButton, pressed && { opacity: 0.8 }]}>
           <Text style={styles.askText}>Be om hjelp</Text>
         </Pressable>
       )}
 
-      {helping.map((r) => (
-        <View key={r.id} style={[styles.card, styles.cardDone]}>
-          <Text style={styles.bigLine}>Du skal hjelpe {r.fromName}</Text>
-          <Text style={styles.detail}>
-            {helpKindName(r.kind, r.count)} · {placeName(r.place)}
-          </Text>
-        </View>
-      ))}
+      {helping.map((r) => {
+        const others = r.helperNames.filter((_, i) => r.helperUids[i] !== uid);
+        const fromPhone = phoneOf(r.fromUid);
+        return (
+          <View key={r.id} style={[styles.card, styles.cardDone]}>
+            <Text style={styles.bigLine}>Du skal hjelpe {r.fromName}</Text>
+            <Text style={styles.detail}>
+              {kindText(r)} · {placeName(r.place)}
+            </Text>
+            {others.length > 0 && <Text style={styles.detail}>Sammen med {others.join(', ')}</Text>}
+            {r.state === 'open' && (
+              <Text style={styles.detail}>
+                Venter på {r.helpersNeeded - r.helperUids.length} til …
+              </Text>
+            )}
+            {fromPhone && (
+              <View style={styles.calls}>
+                <CallButton phone={fromPhone} label={`Ring ${r.fromName}`} />
+              </View>
+            )}
+          </View>
+        );
+      })}
 
       {open.length > 0 && <Text style={styles.section}>Trenger hjelp nå</Text>}
-      {open.map((r) => (
-        <View key={r.id} style={[styles.card, styles.cardWaiting]}>
-          <Text style={styles.bigLine}>{r.fromName}</Text>
-          <Text style={styles.detail}>
-            {helpKindName(r.kind, r.count)} · {placeName(r.place)} · {ago(r.createdAt, now)}
-          </Text>
-          <BigButton title="Jeg kommer" busy={busy === r.id} onPress={() => accept(r)} />
-        </View>
-      ))}
+      {open.map((r) => {
+        const fromPhone = phoneOf(r.fromUid);
+        return (
+          <View key={r.id} style={[styles.card, styles.cardWaiting]}>
+            <View style={styles.nameRow}>
+              <Text style={[styles.bigLine, styles.flex]}>{r.fromName}</Text>
+              {fromPhone && <CallButton phone={fromPhone} />}
+            </View>
+            <Text style={styles.detail}>
+              {kindText(r)} · {placeName(r.place)} · {ago(r.createdAt, now)}
+            </Text>
+            {r.helperNames.length > 0 && (
+              <Text style={styles.detail}>
+                {helpersText(r.helperNames)}, trenger {r.helpersNeeded - r.helperUids.length} til
+              </Text>
+            )}
+            <BigButton title="Jeg kommer" busy={busy === r.id} onPress={() => accept(r)} />
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -189,6 +276,9 @@ const styles = StyleSheet.create({
   cardChoose: { borderColor: HELP_BLUE, backgroundColor: '#EAF1FB' },
   bigLine: { fontSize: 20, fontWeight: '700', color: colors.text },
   detail: { fontSize: 16, color: colors.text },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  flex: { flex: 1 },
+  calls: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   kind: {
     flexGrow: 1,
@@ -200,6 +290,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 8,
   },
-  count: { flexBasis: '30%' },
+  number: { flexBasis: '30%' },
   kindText: { color: '#FFFFFF', fontSize: 19, fontWeight: '700', textAlign: 'center' },
 });

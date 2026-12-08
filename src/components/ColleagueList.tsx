@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { CallButton } from '@/components/ui';
 import { STATUS_INFO } from '@/config/statuses';
 import type { Member } from '@/lib/members';
 import { placeNameFrom, type Place } from '@/lib/places';
@@ -50,6 +51,7 @@ export function ColleagueList({ members, places, myUid, now }: Props) {
                   : `${info.label} · ${placeNameFrom(places, m.place)} · ${ago(m.updatedAt, now)}`}
               </Text>
             </View>
+            {m.phone && <CallButton phone={m.phone} />}
           </View>
         );
       })}

@@ -301,6 +301,12 @@ Lag hjelpeforespørsler slik docs/plan.md og CLAUDE.md beskriver, men uten lyd o
 
 **Test:** Med to enheter: send forespørsel fra den ene, se den på den andre, trykk «Jeg kommer», og se at den første får beskjed.
 
+### Ekstra: Ta pasienter, tung pasient og telefonnummer (ferdig)
+- «Ta pasienter» med antall (1–6). Bare tallet lagres.
+- «Tung pasient» (egen knapp, valgt 8. des) med 2–4 hjelpere. Står åpen til nok har trykket «Jeg kommer».
+- Frivillig telefonnummer under ⚙, og «Ring»-knapp ved navnet i lista og på forespørsler.
+- Krever at reglene publiseres på nytt.
+
 ### Steg 8: Varsler i åpen app og minitest
 
 ```text
