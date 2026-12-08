@@ -170,6 +170,9 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   gjør det samme med dagvalg (60 dager frem).
 - Nytt arrangement sendes også som chatmelding «📌 Julelunsj · fre 11. des kl. 12:00»
   (`addEventAndAnnounce`), så varsel følger chatvalget under 🔔 uten ny varsellogikk.
+- **«I dag»-linja på hovedskjermen (8. des):** grønn linje under toppen, f.eks. «📌 I dag:
+  Julelunsj 12:00 · 2 borte» (`daySummary`), bare når noe skjer. Trykk åpner chatten rett i
+  kalenderen (`startInCalendar`). Hovedskjermen lytter på `events` (få dokumenter).
 - **Påminnelse 15 min før (Rikard 8. des):** varseltjenesten (samme 5-minutters cron og
   lesekonto `plan-leser` som Min plan) spør per team etter arrangementer med `day` = i dag og
   `start` = nå + 15, og sender «📌 Julelunsj om 15 min · Kl. 12:00» (tag `event-<id>`) til alle

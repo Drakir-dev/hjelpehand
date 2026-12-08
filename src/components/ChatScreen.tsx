@@ -63,6 +63,8 @@ type Props = {
   onSeen: () => void;
   onSetStatus: (s: Status) => Promise<void>;
   onClose: () => void;
+  /** Åpne rett i kalenderen (fra «I dag»-linja på hovedskjermen). */
+  startInCalendar?: boolean;
 };
 
 type Mode = null | 'syk' | 'fravaer' | 'bytte' | 'sent' | 'event';
@@ -125,6 +127,7 @@ export function ChatScreen({
   onSeen,
   onSetStatus,
   onClose,
+  startInCalendar,
 }: Props) {
   const insets = useSafeAreaInsets();
   const month = monthOf(today);
@@ -143,7 +146,7 @@ export function ChatScreen({
   const [selected, setSelected] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [searching, setSearching] = useState(false);
-  const [calOpen, setCalOpen] = useState(false);
+  const [calOpen, setCalOpen] = useState(!!startInCalendar);
   const events = useTeamEvents(team);
   const [query, setQuery] = useState('');
   const [loadingOld, setLoadingOld] = useState(false);
