@@ -14,6 +14,8 @@ import {
   helpKindName,
   type HelpKind,
 } from '@/config/helpKinds';
+import type { Status } from '@/lib/workDay';
+import { markBusy, markDone, pruneBusy, useHelpMemory } from '@/lib/helpMemory';
 import type { Member } from '@/lib/members';
 import { placeNameFrom, type Place } from '@/lib/places';
 import {
@@ -58,6 +60,8 @@ type Props = {
   onSetPlace: (place: string) => Promise<void>;
   /** «+ Nytt sted»: lager stedet og gir id-en tilbake. */
   onAddPlace: (name: string) => Promise<string>;
+  /** «Jeg kommer» setter meg Opptatt, «Ferdig» setter meg Ledig. */
+  onSetStatus: (status: Status) => Promise<void>;
 };
 
 export function HelpSection({
@@ -74,12 +78,27 @@ export function HelpSection({
   onStart,
   onSetPlace,
   onAddPlace,
+  onSetStatus,
 }: Props) {
-  const { mine, open, helping } = splitRequests(requests, uid);
+  const { mine, open, helping: helpingAll, helped } = splitRequests(requests, uid);
+  const [memory, updateMemory] = useHelpMemory(team, uid);
+  // Hjelpekort jeg har trykket «Ferdig» på, vises ikke mer.
+  const helping = helpingAll.filter((r) => !memory.done.includes(r.id));
+  // Avsluttet av den som spurte mens «Jeg kommer» fortsatt holder meg Opptatt: spør «Ferdig?».
+  const finished =
+    me.status === 'opptatt'
+      ? helped.filter((r) => r.state === 'closed' && memory.busy[r.id] !== undefined)
+      : [];
+  const iAmBusy = shownStatus(me, now) === 'opptatt';
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [notifyAll, setNotifyAll] = useState(false);
+
+  // Har jeg selv byttet status etter «Jeg kommer», skal appen ikke spørre «Ferdig?».
+  useEffect(() => {
+    updateMemory((m) => pruneBusy(m, me.status, me.updatedAt));
+  }, [me.status, me.updatedAt, updateMemory]);
 
   // «Spør» i kollegalisten: velg type på nytt, rettet mot den kollegaen.
   useEffect(() => {
@@ -132,13 +151,29 @@ export function HelpSection({
   function pickKind(kind: HelpKind) {
     setNotice(null);
     setConfirm({ kind, note: '', place: me.place });
+    // Ingen ledige: foreslå «Varsle alle på jobb» med en gang (valgt 8. des).
+    setNotifyAll(!askTarget && !anyoneFree);
   }
 
   function accept(r: HelpRequest) {
     run(r.id, async () => {
       const ok = await acceptRequest(team, r.id, uid, me.displayName);
-      if (ok) notifyPush(team, r.id, 'kommer');
-      else setNotice(`Nok hjelpere kommer allerede til ${r.fromName}.`);
+      if (!ok) {
+        setNotice(`Nok hjelpere kommer allerede til ${r.fromName}.`);
+        return;
+      }
+      notifyPush(team, r.id, 'kommer');
+      // «Jeg kommer» setter meg Opptatt (valgt 8. des), så ingen andre spør meg imens.
+      if (me.status !== 'opptatt') await onSetStatus('opptatt');
+      updateMemory((m) => markBusy(m, r.id, Date.now()));
+    });
+  }
+
+  /** «Ferdig – sett meg Ledig»: skjul kortet og bli Ledig. */
+  function finish(ids: string[], setFree: boolean) {
+    run(`ferdig-${ids.join()}`, async () => {
+      if (setFree) await onSetStatus('ledig');
+      updateMemory((m) => markDone(m, ids));
     });
   }
 
@@ -282,7 +317,7 @@ export function HelpSection({
         {!askTarget && (
           <Pressable
             accessibilityRole="switch"
-            accessibilityState={{ checked: notifyAll }}
+            aria-checked={notifyAll}
             onPress={() => setNotifyAll((v) => !v)}
             style={({ pressed }) => [
               styles.toggle,
@@ -295,9 +330,11 @@ export function HelpSection({
             <View style={styles.flex}>
               <Text style={styles.toggleTitle}>Varsle alle på jobb</Text>
               <Text style={styles.toggleSub}>
-                {notifyAll
-                  ? 'Alle på jobb får varsel, uansett status.'
-                  : 'Ellers får bare de som er Ledig varsel.'}
+                {!anyoneFree
+                  ? 'Ingen er Ledig nå, så alle på jobb bør få varsel.'
+                  : notifyAll
+                    ? 'Alle på jobb får varsel, uansett status.'
+                    : 'Ellers får bare de som er Ledig varsel.'}
               </Text>
             </View>
           </Pressable>
@@ -324,7 +361,7 @@ export function HelpSection({
                 key={n}
                 accessibilityRole="button"
                 accessibilityLabel={a11y(n)}
-                accessibilityState={{ selected }}
+                aria-selected={selected}
                 onPress={() => onPick(n)}
                 style={({ pressed }) => [
                   styles.number,
@@ -369,14 +406,57 @@ export function HelpSection({
                 <CallButton phone={fromPhone} label={`Ring ${r.fromName}`} />
               </View>
             )}
+            <BigButton
+              title="Ferdig – sett meg Ledig"
+              variant="secondary"
+              busy={busy === `ferdig-${r.id}`}
+              onPress={() => finish([r.id], true)}
+            />
           </View>
         );
       })}
 
+      {finished.length > 0 && (
+        <View style={[styles.card, styles.cardDone]}>
+          <Text style={styles.bigLine}>Ferdig med å hjelpe?</Text>
+          <Text style={styles.detail}>
+            {finished.map((r) => r.fromName).join(', ')} har avsluttet forespørselen. Du står
+            fortsatt som Opptatt.
+          </Text>
+          <BigButton
+            title="Ferdig – sett meg Ledig"
+            busy={busy === `ferdig-${finished.map((r) => r.id).join()}`}
+            onPress={() =>
+              finish(
+                finished.map((r) => r.id),
+                true,
+              )
+            }
+          />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              finish(
+                finished.map((r) => r.id),
+                false,
+              )
+            }
+            style={({ pressed }) => [
+              styles.linkButton,
+              styles.center,
+              pressed && { opacity: 0.6 },
+            ]}>
+            <Text style={styles.linkText}>Nei, fortsatt opptatt</Text>
+          </Pressable>
+        </View>
+      )}
+
       {open.map((r) => {
         const fromPhone = phoneOf(r.fromUid);
         return (
-          <View key={r.id} style={[styles.card, styles.cardNeed]}>
+          <View
+            key={r.id}
+            style={[styles.card, styles.cardNeed, iAmBusy && r.toUid !== uid && styles.cardQuiet]}>
             <Text style={styles.needLabel}>
               {r.toUid === uid ? 'SPØR DEG DIREKTE' : 'TRENGER HJELP NÅ'}
             </Text>
@@ -395,7 +475,15 @@ export function HelpSection({
                 {helpersText(r.helperNames)}, trenger {r.helpersNeeded - r.helperUids.length} til
               </Text>
             )}
-            <BigButton title="Jeg kommer" busy={busy === r.id} onPress={() => accept(r)} />
+            {iAmBusy && r.toUid !== uid && (
+              <Text style={styles.detail}>Du er Opptatt. Svar bare hvis du kan gå nå.</Text>
+            )}
+            <BigButton
+              title="Jeg kommer"
+              variant={iAmBusy && r.toUid !== uid ? 'secondary' : undefined}
+              busy={busy === r.id}
+              onPress={() => accept(r)}
+            />
           </View>
         );
       })}
@@ -475,6 +563,8 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.45 },
   placeHint: { fontSize: 15, fontWeight: '600', color: colors.text },
   cardNeed: { borderColor: HELP_BLUE, borderWidth: 3, backgroundColor: colors.card },
+  cardQuiet: { borderColor: colors.borderStrong, borderWidth: 1.5 },
+  center: { alignItems: 'center' },
   needLabel: { fontSize: 13, fontWeight: '800', letterSpacing: 0.6, color: HELP_BLUE },
   needWhere: { fontSize: 16, color: '#334155' },
   numberBox: { gap: 8 },

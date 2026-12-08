@@ -51,7 +51,7 @@ export function PlaceButtons({ places, current, onSelect, onAdd }: Props) {
             <Pressable
               key={p.id}
               accessibilityRole="button"
-              accessibilityState={{ selected }}
+              aria-selected={selected}
               onPress={() => {
                 setPickRoom(false);
                 onSelect(p.id);
@@ -103,7 +103,7 @@ export function PlaceButtons({ places, current, onSelect, onAdd }: Props) {
                   key={n}
                   accessibilityRole="button"
                   accessibilityLabel={`Rom ${n}`}
-                  accessibilityState={{ selected }}
+                  aria-selected={selected}
                   onPress={() => {
                     setPickRoom(false);
                     onSelect(withRoom(currentBase, n));
