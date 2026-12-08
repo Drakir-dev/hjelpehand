@@ -1,6 +1,7 @@
 // Hjelpe(h)ånd – varseltjeneste (Cloudflare Worker, gratisplan).
 // Sender web push til låst skjerm når noen ber om hjelp eller svarer «Jeg kommer», og
-// påminnelser fra «Dagens plan» (kjøres hvert 5. minutt, se `scheduled` nederst).
+// påminnelser fra «Dagens plan» og om teamets arrangementer (kjøres hvert 5. minutt, se
+// `scheduled` nederst).
 //
 // Sikkerhet: tjenesten har ingen egen tilgang til databasen. Den leser Firestore med
 // innloggingsbeviset til den som spør, så sikkerhetsreglene gjelder som i appen: bare
@@ -26,7 +27,14 @@ import {
   type PushEvent,
 } from './logic';
 import { accessToken, parseServiceAccount } from './google';
-import { reminderSlot, planReminders, slotStarts, type PlanReminder } from './planReminders';
+import {
+  reminderSlot,
+  planReminders,
+  slotStarts,
+  type PlanReminder,
+  type Slot,
+} from './planReminders';
+import { eventReminders, eventStart, toCalEvent, type CalEvent } from './eventReminders';
 import { toPlanItem, type PlanItem } from '../../src/lib/plan';
 import {
   planChatPush,
@@ -273,6 +281,56 @@ async function placeNames(env: Env, team: string, items: PlanItem[], token: stri
   return (id: string) => names.get(id) ?? 'Annet sted';
 }
 
+/** Teamets arrangementer i dag som starter om 15 min (spørring, så bare treff koster lesing). */
+async function eventsStarting(env: Env, team: string, slot: Slot, token: string) {
+  const eq = (field: string, value: object) => ({
+    fieldFilter: { field: { fieldPath: field }, op: 'EQUAL', value },
+  });
+  const res = await fetch(`${env.FIRESTORE_BASE}/teams/${team}:runQuery`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: 'events' }],
+        where: {
+          compositeFilter: {
+            op: 'AND',
+            filters: [
+              eq('day', { stringValue: slot.workDay }),
+              eq('start', { integerValue: String(eventStart(slot)) }),
+            ],
+          },
+        },
+      },
+    }),
+  });
+  if (!res.ok) throw new Error(`firestore query ${res.status}`);
+  const rows = (await res.json()) as { document?: FsDoc }[];
+  return rows
+    .map((r) => r.document)
+    .filter((d): d is FsDoc => !!d)
+    .map((d) => toCalEvent(docId(d), fsFields(d.fields)))
+    .filter((e): e is CalEvent => e !== null);
+}
+
+/** Påminnelse 15 min før et arrangement til alle på jobb som har slått på varsler. */
+async function sendEventReminders(env: Env, team: string, slot: Slot, token: string) {
+  const events = await eventsStarting(env, team, slot, token);
+  if (!events.length) return { found: 0, sent: 0 };
+  const members = (await fsList(env, `teams/${team}/members`, token)).map(toMember);
+  const reminders = eventReminders(events, members, slot);
+  let sent = 0;
+  for (const r of reminders) {
+    const subRes = await fsGet(env, `teams/${team}/pushSubs/${r.uid}`, token);
+    if (!subRes.ok) continue;
+    const sub = toSub((await subRes.json()) as FsDoc);
+    if (!sub) continue;
+    const [status] = await sendAll(env, [sub], r);
+    if (status >= 200 && status < 300) sent++;
+  }
+  return { found: reminders.length, sent };
+}
+
 export async function sendPlanReminders(env: Env, now: Date): Promise<number> {
   const slot = reminderSlot(now);
   if (!slot || !env.VAPID_PRIVATE_KEY) return 0;
@@ -283,6 +341,14 @@ export async function sendPlanReminders(env: Env, now: Date): Promise<number> {
   let sent = 0;
   let found = 0;
   for (const team of teams) {
+    // Arrangementer først: planen under hopper til neste team når den ikke finner noe.
+    try {
+      const r = await sendEventReminders(env, team, slot, token);
+      found += r.found;
+      sent += r.sent;
+    } catch (e) {
+      console.log(`arrangementer for et team feilet: ${String(e)}`);
+    }
     try {
       const items = await planItemsStarting(env, team, slotStarts(slot), token);
       if (!items.length) continue;

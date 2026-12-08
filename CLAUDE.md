@@ -170,6 +170,11 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   gjør det samme med dagvalg (60 dager frem).
 - Nytt arrangement sendes også som chatmelding «📌 Julelunsj · fre 11. des kl. 12:00»
   (`addEventAndAnnounce`), så varsel følger chatvalget under 🔔 uten ny varsellogikk.
+- **Påminnelse 15 min før (Rikard 8. des):** varseltjenesten (samme 5-minutters cron og
+  lesekonto `plan-leser` som Min plan) spør per team etter arrangementer med `day` = i dag og
+  `start` = nå + 15, og sender «📌 Julelunsj om 15 min · Kl. 12:00» (tag `event-<id>`) til alle
+  på jobb i dag (ikke Borte) som har slått på varsler. «Hele dagen» gir ingen påminnelse. Logikk
+  i `push/src/eventReminders.ts` (med tester). Uten nøkkelen `FIRESTORE_LESER`: ingen påminnelse.
 - Data: `teams/{team}/events/{id}` = `{ uid, name, title, day, start?, createdAt }`. title 2–40 tegn
   (fritekst med «Ikke skriv pasientinformasjon», stopper fødselsnummer), start = minutter etter
   midnatt. Alle medlemmer lager; ingen endring; eier eller admin sletter. Passerte slettes når
