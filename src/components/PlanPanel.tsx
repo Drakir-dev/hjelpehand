@@ -96,6 +96,7 @@ export function PlanPanel({
     return (
       <View key={i.id} style={styles.item}>
         <View style={styles.flex}>
+          <TypeTag type={i.type} />
           <Text style={styles.itemTime}>
             {clock(i.start)}–{clock(i.start + i.minutes)} {itemName(i)}
           </Text>
@@ -376,9 +377,11 @@ export function PlanPanel({
         form(draft)
       ) : (
         <>
-          <SectionLabel>Poliklinikker og faste møter</SectionLabel>
           <Text style={styles.help}>Trykk den du har, så legges den inn hver uke.</Text>
-          {CLINICS.map(clinicRow)}
+          <SectionLabel>Faste møter</SectionLabel>
+          {CLINICS.filter((c) => c.type === 'mote').map(clinicRow)}
+          <SectionLabel>Poliklinikker</SectionLabel>
+          {CLINICS.filter((c) => c.type !== 'mote').map(clinicRow)}
           <BigButton
             title="+ Legg til noe annet"
             onPress={() =>
@@ -401,17 +404,56 @@ export function PlanPanel({
       ) : (
         todays.map(row)
       )}
-      {repeating.length > 0 && (
-        <>
-          <SectionLabel>Andre faste dager</SectionLabel>
-          {repeating.map(row)}
-        </>
-      )}
+      {REPEAT_GROUPS.map((g) => {
+        const list = repeating.filter((i) => g.types.includes(i.type));
+        return list.length > 0 ? (
+          <View key={g.title} style={styles.group}>
+            <SectionLabel>{g.title}</SectionLabel>
+            {list.map(row)}
+          </View>
+        ) : null;
+      })}
+    </View>
+  );
+}
+
+/** Faste avtaler andre dager, gruppert etter type (tilbakemelding 8. des: skill møter fra resten). */
+const REPEAT_GROUPS: { title: string; types: PlanType[] }[] = [
+  { title: 'Møter andre dager', types: ['mote'] },
+  { title: 'Poliklinikker andre dager', types: ['poliklinikk'] },
+  { title: 'Fleks og annet andre dager', types: ['fleks', 'annet'] },
+];
+
+const TAG_COLORS: Record<PlanType, { bg: string; fg: string }> = {
+  mote: { bg: '#EDE9FE', fg: '#5B21B6' },
+  poliklinikk: { bg: colors.primarySoft, fg: colors.primaryDark },
+  fleks: { bg: '#F1F5F9', fg: '#475569' },
+  annet: { bg: colors.warningBg, fg: '#92400E' },
+};
+
+/** Lite merke med typen, så møter skiller seg fra poliklinikk og fleks. */
+function TypeTag({ type }: { type: PlanType }) {
+  const t = PLAN_TYPES.find((x) => x.id === type);
+  const c = TAG_COLORS[type];
+  return (
+    <View style={[styles.tag, { backgroundColor: c.bg }]}>
+      <Text style={[styles.tagText, { color: c.fg }]}>
+        {t?.emoji} {t?.navn}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  group: { gap: 12 },
+  tag: {
+    alignSelf: 'flex-start',
+    borderRadius: radius.pill,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    marginBottom: 2,
+  },
+  tagText: { fontSize: 12, fontWeight: '700' },
   card: {
     borderRadius: radius.lg,
     padding: 16,

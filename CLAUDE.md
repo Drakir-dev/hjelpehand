@@ -99,7 +99,9 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 
 ## Dagens plan (valgt 8. des, del 1)
 - Ligger i bakgrunnen: 📅 i toppen åpner «Min plan» (`PlanPanel.tsx`), med tallet på dagens
-  avtaler. Legg til: type → klokkeslett (time + kvarter) → varighet → Bare i dag / Hver [ukedag] /
+  avtaler. Faste valg i to grupper, «Faste møter» og «Poliklinikker», og lagte avtaler har et
+  fargemerke for typen; faste avtaler andre dager står under «Møter / Poliklinikker / Fleks og
+  annet andre dager» (tilbakemelding 8. des). Legg til: type → klokkeslett (time + kvarter) → varighet → Bare i dag / Hver [ukedag] /
   Hver hverdag → sted (ikke for fleks). Gamle «Bare i dag» slettes når panelet åpnes.
 - Varslene er det viktigste (Rikard): `PlanPrompt.tsx` viser banner + lyd 10 min før og ved start,
   og et kort «Sett meg Opptatt på Møterom» / «Nei takk» (fleks: «Sett meg Borte»). Sa man ja,
