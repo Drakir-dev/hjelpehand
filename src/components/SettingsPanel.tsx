@@ -113,7 +113,7 @@ export function SettingsPanel({
 
       <Text style={styles.label}>Testbank Fysio</Text>
       <Text style={styles.hint}>
-        Tester med normverdier og ferdig tekst til DIPS. Ingenting lagres eller sendes.
+        Tester med normverdier og ferdig tekst til DIPS. Åpnes i nettleseren.
       </Text>
       <BigButton title="🧪 Åpne Testbank" variant="secondary" onPress={openTestbank} />
 
