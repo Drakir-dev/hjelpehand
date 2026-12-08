@@ -269,14 +269,17 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - Hjelp: «Trenger hjelp nå»-kort øverst, så «Be om hjelp» med hjelpetypene som fliser to i bredden.
   Er man Ikke på jobb, vises «Start vakt – sett meg Ledig» i stedet.
 - Kollegalisten viser alle i teamet (også Ikke på jobb, nedtonet nederst), med faner
-  Alle / Ledige / Min post (samme post uansett rom), sted til høyre, initialer i
+  Alle / Ledige / Min post (samme post uansett rom), sted på navnelinjen (brytes under når det er
+  trangt, og «Spør» går ned på egen linje ved stor skrift), initialer i
   statusfarge, «Spør»-knapp ved de som er Ledig, og 📞 når nummer finnes.
 - Tilgjengelighet: bruk `aria-checked`/`aria-selected`/`aria-expanded`, ikke `accessibilityState`
   (react-native-web viser ikke `accessibilityState` til skjermlesere).
 - Store trykkflater (minst 48 px), tydelige farger: Ledig grønn, Opptatt rød, Pause gul,
   Ikke på jobb grå. Tekst i tillegg til farge (fargeblinde).
 - Kodeformat: Prettier (`.prettierrc`: enkle anførselstegn, 100 tegn).
-- Fungerer i stående format på telefon og smalt vindu i nettleser.
+- Fungerer i stående format på telefon og smalt vindu i nettleser, også med stor skrift.
+- Bare lyse farger: `color-scheme: only light` i `public/index.html`, så Samsung/Chrome ikke gjør
+  appen mørk automatisk (tilbakemelding 8. des, Galaxy S25).
 
 ## Arbeidsmåte
 - Ett steg om gangen, så Rikard kan teste mellom hvert.

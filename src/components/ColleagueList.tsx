@@ -111,6 +111,11 @@ export function ColleagueList({
                 <Text style={[styles.name, uncertain && styles.greyText]} numberOfLines={1}>
                   {m.displayName}
                 </Text>
+                {!away && !uncertain && (
+                  <Text style={styles.where} numberOfLines={2}>
+                    {placeNameFrom(places, m.place)}
+                  </Text>
+                )}
               </View>
               {uncertain ? (
                 <Text style={[styles.detail, styles.greyText]}>
@@ -130,11 +135,6 @@ export function ColleagueList({
                 </View>
               )}
             </View>
-            {!away && !uncertain && (
-              <Text style={styles.where} numberOfLines={2}>
-                {placeNameFrom(places, m.place)}
-              </Text>
-            )}
             <View style={styles.actions}>
               {!away && onAsk && (
                 <Pressable
@@ -176,17 +176,28 @@ const styles = StyleSheet.create({
   tabOn: { backgroundColor: '#FFFFFF', boxShadow: '0 1px 4px rgba(15,23,42,0.12)' },
   tabText: { fontSize: 15, fontWeight: '700', color: '#475569' },
   tabTextOn: { color: colors.primary },
+  // Stedet står på samme linje som navnet, helt til høyre. Er det ikke plass (stor skrift på
+  // telefonen), brytes det under navnet i stedet for å klemme navn og status (tilbakemelding 8. des).
   where: {
     fontSize: 15,
     fontWeight: '600',
     color: '#334155',
+    flexShrink: 1,
+    marginLeft: 'auto',
     textAlign: 'right',
-    maxWidth: 110,
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, minHeight: 64 },
+  // Brytes «Spør» ned på egen linje når det er trangt (stor skrift), så navn og status får plass.
+  row: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    minHeight: 64,
+  },
   divider: { borderTopWidth: 1, borderTopColor: colors.border },
   away: { opacity: 0.55 },
-  actions: { flexDirection: 'row', gap: 6, alignItems: 'center' },
+  actions: { flexDirection: 'row', gap: 6, alignItems: 'center', marginLeft: 'auto' },
   ask: {
     minHeight: 48,
     minWidth: 64,
@@ -197,8 +208,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   askText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
-  body: { flex: 1, gap: 4 },
-  nameLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  body: { flex: 1, gap: 4, minWidth: 120 },
+  nameLine: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    columnGap: 8,
+    flexWrap: 'wrap',
+  },
   name: { fontSize: 17, fontWeight: '700', color: colors.text, flexShrink: 1 },
   detailLine: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   pill: {
