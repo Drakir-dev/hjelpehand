@@ -1,5 +1,5 @@
 // Fritekstsvar under en forespørsel (valgt 8. des): liste med svar, «💬 Svar» og hurtigvalg.
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { colors, radius } from '@/components/ui';
@@ -16,9 +16,14 @@ type Props = {
   busy: boolean;
   /** Hurtigvalg på samme rad som «💬 Svar», f.eks. «Kommer om 5 min». */
   quick?: QuickChoice[];
+  /**
+   * Kompakt kort (UX-gjennomgang 8. des): `leading` (f.eks. «Jeg kommer») står på samme rad som
+   * «💬 Svar ▾», og hurtigvalgene vises først når man trykker «Svar».
+   */
+  leading?: ReactNode;
 };
 
-export function Replies({ replies, myUid, onSend, busy, quick = [] }: Props) {
+export function Replies({ replies, myUid, onSend, busy, quick = [], leading }: Props) {
   const [writing, setWriting] = useState(false);
   const [text, setText] = useState('');
   const problem = privacyProblem(text);
@@ -31,6 +36,17 @@ export function Replies({ replies, myUid, onSend, busy, quick = [] }: Props) {
       setWriting(false);
     }
   }
+
+  const quickChips = quick.map((q) => (
+    <Pressable
+      key={q.label}
+      accessibilityRole="button"
+      disabled={busy}
+      onPress={q.onPress}
+      style={({ pressed }) => [styles.chip, busy && styles.disabled, pressed && styles.pressed]}>
+      <Text style={styles.chipText}>{q.label}</Text>
+    </Pressable>
+  ));
 
   return (
     <View style={styles.wrap}>
@@ -47,6 +63,8 @@ export function Replies({ replies, myUid, onSend, busy, quick = [] }: Props) {
 
       {writing ? (
         <View style={styles.box}>
+          {leading}
+          {leading && quickChips.length > 0 && <View style={styles.chips}>{quickChips}</View>}
           <Text style={styles.warning} aria-live="polite">
             {problem ?? 'Ikke skriv pasientinformasjon.'}
           </Text>
@@ -87,22 +105,21 @@ export function Replies({ replies, myUid, onSend, busy, quick = [] }: Props) {
             </Pressable>
           </View>
         </View>
+      ) : leading ? (
+        <View style={styles.row}>
+          <View style={styles.flex}>{leading}</View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Svar"
+            aria-expanded={false}
+            onPress={() => setWriting(true)}
+            style={({ pressed }) => [styles.chip, styles.chipTall, pressed && styles.pressed]}>
+            <Text style={styles.chipText}>Svar ▾</Text>
+          </Pressable>
+        </View>
       ) : (
         <View style={styles.chips}>
-          {quick.map((q) => (
-            <Pressable
-              key={q.label}
-              accessibilityRole="button"
-              disabled={busy}
-              onPress={q.onPress}
-              style={({ pressed }) => [
-                styles.chip,
-                busy && styles.disabled,
-                pressed && styles.pressed,
-              ]}>
-              <Text style={styles.chipText}>{q.label}</Text>
-            </Pressable>
-          ))}
+          {quickChips}
           <Pressable
             accessibilityRole="button"
             onPress={() => setWriting(true)}
@@ -168,6 +185,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 16,
   },
+  chipTall: { minHeight: 56, borderRadius: radius.md, paddingHorizontal: 14 },
   chipText: { fontSize: 16, fontWeight: '700', color: colors.primaryDark },
   pressed: { opacity: 0.75 },
 });

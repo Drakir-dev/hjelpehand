@@ -1,6 +1,6 @@
 // «Be om hjelp», min forespørsel, og «Trenger hjelp nå» med «Jeg kommer».
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState, type ReactNode, type RefObject } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View, type HostInstance } from 'react-native';
 
 import { HelpIcon } from '@/components/icons';
 import { PlaceButtons } from '@/components/PlaceButtons';
@@ -39,6 +39,9 @@ const HELP_BLUE = colors.help;
 /** Hurtigvalg under «Jeg kommer»: kommer + kort svar i ett trykk (valgt 8. des). */
 const QUICK_COME = ['Kommer om 5 min', 'Kommer om 10 min'];
 
+/** Så mange «Trenger hjelp nå»-kort vises før «+N forespørsler til» (UX-gjennomgang 8. des). */
+const MAX_OPEN_SHOWN = 2;
+
 /** Valgt hjelpetype som venter på «Send – sted» (stedet bekreftes før sending, valgt 8. des). */
 type Confirm = {
   kind: HelpKind;
@@ -71,6 +74,8 @@ type Props = {
   onSetStatus: (status: Status) => Promise<void>;
   /** «Jeg kan ta pasienter»: merke ved navnet mitt (null fjerner). */
   onSetCanTake: (count: number | null) => Promise<void>;
+  /** Peker på «Be om hjelp», så den faste knappen nederst vet om den synes (valgt 8. des). */
+  askRef?: RefObject<HostInstance | null>;
 };
 
 export function HelpSection({
@@ -89,6 +94,7 @@ export function HelpSection({
   onAddPlace,
   onSetStatus,
   onSetCanTake,
+  askRef,
 }: Props) {
   const { mine, open, helping: helpingAll, helped } = splitRequests(requests, uid);
   const [memory, updateMemory] = useHelpMemory(team, uid);
@@ -105,6 +111,9 @@ export function HelpSection({
   const [notice, setNotice] = useState<string | null>(null);
   const [notifyAll, setNotifyAll] = useState(false);
   const [pickCapacity, setPickCapacity] = useState(false);
+  const [showAllOpen, setShowAllOpen] = useState(false);
+  // Borte: andres forespørsler er samlet i én linje til man trykker «Vis» (UX-gjennomgang 8. des).
+  const [showWhileOff, setShowWhileOff] = useState(false);
 
   // Har jeg selv byttet status etter «Jeg kommer», skal appen ikke spørre «Ferdig?».
   useEffect(() => {
@@ -216,9 +225,14 @@ export function HelpSection({
   }
 
   /** Svarlisten og «💬 Svar» (evt. med hurtigvalg) under et kort. */
-  function replies(r: HelpRequest, quick?: { label: string; onPress: () => void }[]) {
+  function replies(
+    r: HelpRequest,
+    quick?: { label: string; onPress: () => void }[],
+    leading?: ReactNode,
+  ) {
     return (
       <Replies
+        leading={leading}
         replies={r.replies}
         myUid={uid}
         busy={busy === `svar-${r.id}` || busy === r.id}
@@ -592,6 +606,21 @@ export function HelpSection({
     <View style={styles.wrap}>
       {notice && <Text style={styles.notice}>{notice}</Text>}
 
+      {offDuty && !mine && (
+        <View style={[styles.card, styles.startCard]}>
+          <Text style={styles.bigLine} accessibilityRole="header">
+            Er du på jobb nå?
+          </Text>
+          <Text style={styles.detail}>Da ser kollegene at du er ledig, og du kan be om hjelp.</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onStart}
+            style={({ pressed }) => [styles.startButton, pressed && { opacity: 0.85 }]}>
+            <Text style={styles.startText}>Ja – start vakt og sett meg Ledig</Text>
+          </Pressable>
+        </View>
+      )}
+
       {mine && myRequest(mine)}
 
       {helping.map((r) => {
@@ -665,65 +694,87 @@ export function HelpSection({
         </View>
       )}
 
-      {open.map((r) => {
-        const fromPhone = phoneOf(r.fromUid);
-        const offer = r.kind === 'kapasitet';
-        const quiet = iAmBusy && r.toUid !== uid && !offer;
-        return (
-          <View
-            key={r.id}
-            style={[
-              styles.card,
-              offer ? styles.cardOffer : styles.cardNeed,
-              quiet && styles.cardQuiet,
-            ]}>
-            <Text style={[styles.needLabel, offer && styles.offerLabel]}>
-              {offer ? 'TILBYR HJELP' : r.toUid === uid ? 'SPØR DEG DIREKTE' : 'TRENGER HJELP NÅ'}
-            </Text>
-            <View style={styles.nameRow}>
-              <Text style={[styles.bigLine, styles.flex]}>
-                {r.fromName} · {kindText(r)}
+      {offDuty && !showWhileOff && open.length > 0 && (
+        <Pressable
+          accessibilityRole="button"
+          aria-expanded={false}
+          onPress={() => setShowWhileOff(true)}
+          style={({ pressed }) => [styles.moreOpen, pressed && { opacity: 0.7 }]}>
+          <Text style={styles.moreOpenText}>
+            {open.length === 1 ? '1 kollega trenger' : `${open.length} kolleger trenger`} hjelp nå ·
+            Vis ▾
+          </Text>
+        </Pressable>
+      )}
+      {(offDuty && !showWhileOff ? [] : showAllOpen ? open : open.slice(0, MAX_OPEN_SHOWN)).map(
+        (r) => {
+          const fromPhone = phoneOf(r.fromUid);
+          const offer = r.kind === 'kapasitet';
+          const quiet = iAmBusy && r.toUid !== uid && !offer;
+          return (
+            <View
+              key={r.id}
+              style={[
+                styles.card,
+                offer ? styles.cardOffer : styles.cardNeed,
+                quiet && styles.cardQuiet,
+              ]}>
+              <Text style={[styles.needLabel, offer && styles.offerLabel]}>
+                {offer ? 'TILBYR HJELP' : r.toUid === uid ? 'SPØR DEG DIREKTE' : 'TRENGER HJELP NÅ'}
               </Text>
-              {fromPhone && <CallButton phone={fromPhone} compact label={`Ring ${r.fromName}`} />}
+              <View style={styles.nameRow}>
+                <Text style={[styles.bigLine, styles.flex]}>
+                  {r.fromName} · {kindText(r)}
+                </Text>
+                {fromPhone && <CallButton phone={fromPhone} compact label={`Ring ${r.fromName}`} />}
+              </View>
+              <Text style={styles.needWhere}>
+                {placeName(r.place)} · {ago(r.createdAt, now)}
+              </Text>
+              {r.note && <Text style={styles.note}>«{r.note}»</Text>}
+              {r.helperNames.length > 0 && (
+                <Text style={styles.detail}>
+                  {helpersText(r.helperNames)}, trenger {r.helpersNeeded - r.helperUids.length} til
+                </Text>
+              )}
+              {quiet && (
+                <Text style={styles.detail}>Du er Opptatt. Svar bare hvis du kan gå nå.</Text>
+              )}
+              {replies(
+                r,
+                offer
+                  ? []
+                  : QUICK_COME.map((label) => ({ label, onPress: () => accept(r, label) })),
+                <BigButton
+                  title={offer ? 'Ja, ta mine pasienter' : 'Jeg kommer'}
+                  variant={quiet ? 'secondary' : undefined}
+                  busy={busy === r.id}
+                  onPress={() => accept(r)}
+                />,
+              )}
             </View>
-            <Text style={styles.needWhere}>
-              {placeName(r.place)} · {ago(r.createdAt, now)}
-            </Text>
-            {r.note && <Text style={styles.note}>«{r.note}»</Text>}
-            {r.helperNames.length > 0 && (
-              <Text style={styles.detail}>
-                {helpersText(r.helperNames)}, trenger {r.helpersNeeded - r.helperUids.length} til
-              </Text>
-            )}
-            {quiet && (
-              <Text style={styles.detail}>Du er Opptatt. Svar bare hvis du kan gå nå.</Text>
-            )}
-            <BigButton
-              title={offer ? 'Ja, ta mine pasienter' : 'Jeg kommer'}
-              variant={quiet ? 'secondary' : undefined}
-              busy={busy === r.id}
-              onPress={() => accept(r)}
-            />
-            {replies(
-              r,
-              offer ? [] : QUICK_COME.map((label) => ({ label, onPress: () => accept(r, label) })),
-            )}
-          </View>
-        );
-      })}
+          );
+        },
+      )}
+      {open.length > MAX_OPEN_SHOWN && !(offDuty && !showWhileOff) && (
+        <Pressable
+          accessibilityRole="button"
+          aria-expanded={showAllOpen}
+          onPress={() => setShowAllOpen((v) => !v)}
+          style={({ pressed }) => [styles.moreOpen, pressed && { opacity: 0.7 }]}>
+          <Text style={styles.moreOpenText}>
+            {showAllOpen
+              ? 'Vis færre'
+              : `+${open.length - MAX_OPEN_SHOWN} ${open.length - MAX_OPEN_SHOWN === 1 ? 'forespørsel' : 'forespørsler'} til ▾`}
+          </Text>
+        </Pressable>
+      )}
 
       {!mine &&
         (confirm ? (
           confirmCard(confirm)
-        ) : offDuty ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={onStart}
-            style={({ pressed }) => [styles.startButton, pressed && { opacity: 0.85 }]}>
-            <Text style={styles.startText}>Start vakt – sett meg Ledig</Text>
-          </Pressable>
-        ) : (
-          <View style={styles.askBox}>
+        ) : offDuty ? null : (
+          <View ref={askRef} style={styles.askBox}>
             <View style={styles.nameRow}>
               <Text style={[styles.heading, styles.flex]} accessibilityRole="header">
                 {askTarget ? `Spør ${askTarget.name}` : 'Be om hjelp'}
@@ -761,11 +812,22 @@ export function HelpSection({
 
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
+  moreOpen: {
+    minHeight: 48,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  moreOpenText: { fontSize: 17, fontWeight: '800', color: colors.primary },
   notice: { fontSize: 16, color: colors.danger },
   askBox: { gap: 10 },
   heading: { fontSize: 20, fontWeight: '800', color: colors.text },
   linkButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   linkText: { fontSize: 16, fontWeight: '700', color: HELP_BLUE },
+  startCard: { borderWidth: 2, borderColor: '#15803D' },
   startButton: {
     minHeight: 72,
     borderRadius: radius.lg,

@@ -1,5 +1,5 @@
 // Hovedskjermen: hjelp, min status, mitt sted og kollegaer på jobb.
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Text,
   View,
+  type HostInstance,
   type ScrollViewInstance,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -92,6 +93,22 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
     `${helpKindName(r.kind, r.count, r.helpersNeeded)} · ${placeNameFrom(places, r.place)}`;
   const alerts = useHelpAlerts(requests, uid, myShownStatus, describeRequest);
   const [error, setError] = useState<string | null>(null);
+  // Fast «Be om hjelp» nederst (valgt 8. des): vises når hjelpetypene er utenfor skjermen.
+  const askRef = useRef<HostInstance>(null);
+  const scrollYRef = useRef(0);
+  // Hvor «Be om hjelp» står på skjermen (y), eller null når den ikke vises.
+  const [askWinY, setAskWinY] = useState<number | null>(null);
+  const [viewH, setViewH] = useState(0);
+  const checkAsk = useCallback(() => {
+    const el = askRef.current;
+    if (!el) {
+      setAskWinY(null);
+      return;
+    }
+    el.measureInWindow((_x: number, y: number, _w: number, h: number) =>
+      setAskWinY(h > 0 ? y : null),
+    );
+  }, []);
   const problem = useConnectionProblem();
 
   // Gammel feil fra forrige gang (f.eks. etter «Forlat teamet») skal ikke henge igjen.
@@ -171,6 +188,9 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
     ),
   );
   const hasActiveRequest = requests.some((r) => r.fromUid === uid && r.state !== 'closed');
+  // Vises når overskriften «Be om hjelp» er under skjermkanten (eller scrollet forbi).
+  const showAskBar =
+    askWinY !== null && viewH > 0 && (askWinY + 60 > viewH - 80 || askWinY + 120 < 0);
 
   return (
     <SafeAreaView style={styles.safe} edges={['left', 'right']}>
@@ -183,7 +203,19 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
           }}
         />
       )}
-      <ScrollView ref={scrollRef} contentContainerStyle={styles.scroll}>
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={[styles.scroll, showAskBar && styles.scrollWithBar]}
+        scrollEventThrottle={100}
+        onScroll={(e) => {
+          scrollYRef.current = e.nativeEvent.contentOffset.y;
+          checkAsk();
+        }}
+        onContentSizeChange={checkAsk}
+        onLayout={(e) => {
+          setViewH(e.nativeEvent.layout.height);
+          checkAsk();
+        }}>
         <View style={styles.top}>
           <View style={{ paddingTop: insets.top, backgroundColor: colors.brand }} />
           <TopBar
@@ -305,6 +337,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
           {error && <Text style={styles.error}>{error}</Text>}
 
           <HelpSection
+            askRef={askRef}
             team={team}
             uid={uid}
             me={me}
@@ -315,7 +348,11 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
             askTarget={askTarget}
             onClearTarget={() => setAskTarget(null)}
             offDuty={myShown === 'ikke_pa_jobb'}
-            onStart={() => write(() => setMyStatus(team, uid, 'ledig'))}
+            onStart={() => {
+              // Første gang (eller sted «Annet»): spør hvor man er med en gang.
+              if (me.place === 'annet') setShowPlace(true);
+              write(() => setMyStatus(team, uid, 'ledig'));
+            }}
             onSetPlace={(p) => setMyPlace(team, uid, p)}
             onAddPlace={(name) => addPlace(team, uid, name, places)}
             onSetStatus={(st) => setMyStatus(team, uid, st)}
@@ -336,7 +373,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
               now={now}
               planText={planText}
               onAsk={
-                hasActiveRequest
+                hasActiveRequest || myShown === 'ikke_pa_jobb'
                   ? undefined
                   : (m) => {
                       setAskTarget({ uid: m.uid, name: m.displayName });
@@ -347,6 +384,22 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
           </Card>
         </View>
       </ScrollView>
+      {showAskBar && askWinY !== null && (
+        <View style={[styles.askBar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Be om hjelp. Går til hjelpetypene."
+            onPress={() =>
+              scrollRef.current?.scrollTo({
+                y: Math.max(0, scrollYRef.current + askWinY - 16),
+                animated: true,
+              })
+            }
+            style={({ pressed }) => [styles.askBarButton, pressed && { opacity: 0.85 }]}>
+            <Text style={styles.askBarText}>Be om hjelp</Text>
+          </Pressable>
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -361,6 +414,29 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   scroll: { paddingBottom: 48, gap: 16 },
+  scrollWithBar: { paddingBottom: 120 },
+  askBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    alignItems: 'center',
+    backgroundColor: 'rgba(240,247,252,0.94)',
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  askBarButton: {
+    width: '100%',
+    maxWidth: 528,
+    minHeight: 56,
+    borderRadius: 16,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  askBarText: { color: '#FFFFFF', fontSize: 19, fontWeight: '800' },
   top: { maxWidth: 560, width: '100%', alignSelf: 'center' },
   column: {
     paddingHorizontal: 16,
