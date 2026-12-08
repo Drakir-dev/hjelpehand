@@ -973,6 +973,8 @@ const styles = StyleSheet.create({
   kind: {
     flexGrow: 1,
     flexBasis: '45%',
+    // Under ca. 340 px innvendig bredde (smal telefon, stor skrift) blir det én kolonne.
+    minWidth: 165,
     minHeight: 60,
     borderRadius: radius.md,
     backgroundColor: colors.card,

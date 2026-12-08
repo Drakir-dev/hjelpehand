@@ -60,6 +60,7 @@ export function TopBar({
 }: Props) {
   return (
     <View style={styles.bar}>
+      {/* Bygget i rader, så ingenting kuttes på smal skjerm med stor skrift (UX-gjennomgang 8. des). */}
       <View style={styles.row}>
         <View style={styles.left}>
           <Text style={styles.team} numberOfLines={1}>
@@ -68,57 +69,57 @@ export function TopBar({
           <Text style={styles.hello} numberOfLines={1} accessibilityRole="header">
             Hei, {name}
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Sted: ${placeText}. Trykk for å bytte sted.`}
-            aria-expanded={placeOpen}
-            onPress={onPlace}
-            style={({ pressed }) => [
-              styles.place,
-              placeOpen && styles.placeOpen,
-              pressed && styles.pressed,
-            ]}>
-            <Text style={[styles.placeText, placeOpen && styles.placeTextOpen]} numberOfLines={1}>
-              {placeText}
-            </Text>
-            <ChevronDown color={placeOpen ? colors.brand : '#FFFFFF'} />
-          </Pressable>
         </View>
-        <View style={styles.right}>
-          <View style={styles.buttons}>
-            <IconButton
-              label="Min plan"
-              a11y={`Min plan${planCount ? `, ${planCount} i dag` : ''}`}
-              open={planOpen}
-              onPress={onPlan}
-              badge={planCount > 0 ? String(planCount) : undefined}>
-              <Text style={styles.planIcon}>📋</Text>
-            </IconButton>
-            <IconButton
-              label="Chat"
-              a11y={`Teamchat${chatCount ? `, ${chatCount} nye` : ''}`}
-              onPress={onChat}
-              badge={chatCount > 0 ? (chatCount > 9 ? '9+' : String(chatCount)) : undefined}
-              badgeRed>
-              <Text style={styles.planIcon}>💬</Text>
-            </IconButton>
-            <IconButton
-              label="Meny"
-              a11y="Meny og innstillinger"
-              open={settingsOpen}
-              onPress={onSettings}>
-              <GearIcon color={settingsOpen ? colors.brand : '#FFFFFF'} />
-            </IconButton>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${freeCount} kolleger ledige nå. Trykk for å se dem.`}
-            onPress={onFree}
-            style={({ pressed }) => [styles.free, pressed && styles.pressed]}>
-            <Text style={styles.freeNumber}>{freeCount}</Text>
-            <Text style={styles.freeLabel}>ledige nå</Text>
-          </Pressable>
+        <View style={styles.buttons}>
+          <IconButton
+            label="Min plan"
+            a11y={`Min plan${planCount ? `, ${planCount} i dag` : ''}`}
+            open={planOpen}
+            onPress={onPlan}
+            badge={planCount > 0 ? String(planCount) : undefined}>
+            <Text style={styles.planIcon}>📋</Text>
+          </IconButton>
+          <IconButton
+            label="Chat"
+            a11y={`Teamchat${chatCount ? `, ${chatCount} nye` : ''}`}
+            onPress={onChat}
+            badge={chatCount > 0 ? (chatCount > 9 ? '9+' : String(chatCount)) : undefined}
+            badgeRed>
+            <Text style={styles.planIcon}>💬</Text>
+          </IconButton>
+          <IconButton
+            label="Meny"
+            a11y="Meny og innstillinger"
+            open={settingsOpen}
+            onPress={onSettings}>
+            <GearIcon color={settingsOpen ? colors.brand : '#FFFFFF'} />
+          </IconButton>
         </View>
+      </View>
+      <View style={styles.row2}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Sted: ${placeText}. Trykk for å bytte sted.`}
+          aria-expanded={placeOpen}
+          onPress={onPlace}
+          style={({ pressed }) => [
+            styles.place,
+            placeOpen && styles.placeOpen,
+            pressed && styles.pressed,
+          ]}>
+          <Text style={[styles.placeText, placeOpen && styles.placeTextOpen]} numberOfLines={1}>
+            {placeText}
+          </Text>
+          <ChevronDown color={placeOpen ? colors.brand : '#FFFFFF'} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${freeCount} kolleger ledige nå. Trykk for å se dem.`}
+          onPress={onFree}
+          style={({ pressed }) => [styles.free, pressed && styles.pressed]}>
+          <Text style={styles.freeNumber}>{freeCount}</Text>
+          <Text style={styles.freeLabel}>ledige nå</Text>
+        </Pressable>
       </View>
 
       <View style={styles.stripe} accessibilityRole="radiogroup">
@@ -197,17 +198,17 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
     gap: 14,
   },
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  row2: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   left: { flex: 1, minWidth: 0, gap: 4 },
-  right: { alignItems: 'flex-end', gap: 8 },
   team: { color: '#BAE6FD', fontSize: 15, fontWeight: '600' },
   hello: { color: '#FFFFFF', fontSize: 24, fontWeight: '800' },
   place: {
-    alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    minHeight: 44,
+    minHeight: 48,
+    flexShrink: 1,
     maxWidth: '100%',
     paddingHorizontal: 14,
     borderRadius: radius.pill,
@@ -244,22 +245,25 @@ const styles = StyleSheet.create({
   },
   chatCount: { backgroundColor: '#E11D48', color: '#FFFFFF' },
   free: {
-    minWidth: 76,
-    minHeight: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 10,
-    borderRadius: radius.md,
+    marginLeft: 'auto',
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 6,
+    minHeight: 48,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: radius.pill,
     backgroundColor: '#FFFFFF',
   },
-  freeNumber: { color: colors.brand, fontSize: 26, fontWeight: '800', lineHeight: 28 },
-  freeLabel: { color: colors.brand, fontSize: 12, fontWeight: '700' },
+  freeNumber: { color: colors.brand, fontSize: 22, fontWeight: '800' },
+  freeLabel: { color: colors.brand, fontSize: 15, fontWeight: '700' },
   stripe: {
     flexDirection: 'row',
     gap: 4,
     padding: 4,
     borderRadius: radius.md,
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    // Mørkere enn toppen, så hvit tekst på ikke-valgte får god kontrast (WCAG AA).
+    backgroundColor: 'rgba(0,0,0,0.22)',
   },
   seg: {
     flex: 1,

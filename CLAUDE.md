@@ -362,6 +362,12 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   Ikke på jobb grå. Tekst i tillegg til farge (fargeblinde).
 - Kodeformat: Prettier (`.prettierrc`: enkle anførselstegn, 100 tegn).
 - Fungerer i stående format på telefon og smalt vindu i nettleser, også med stor skrift.
+  Smal skjerm og stor skrift (UX-gjennomgang 8. des, S25): toppen er bygget i rader (knapper med
+  tekst øverst til høyre, så «Hei», så sted + «N ledige nå» på egen rad), hjelpetypene blir én
+  kolonne under ca. 340 px (`minWidth: 165`), og kollegaradene har fast høyre kolonne (under
+  380 px står «Spør» over 📞; klokkeslettet står i statuslinja). Test med 360 px og 130 % skrift.
+- Kontrast (WCAG AA): grå tekst `muted` #556274, Usikker #78716C, mørk tekst på gule initialer
+  (`Avatar textColor`), statusstripen har mørk bakgrunn bak hvit tekst, «Spør» er 44 px høy.
 - Bare lyse farger: `color-scheme: only light` i `public/index.html`, så Samsung/Chrome ikke gjør
   appen mørk automatisk (tilbakemelding 8. des, Galaxy S25).
 
