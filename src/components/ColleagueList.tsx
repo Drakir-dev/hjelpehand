@@ -28,12 +28,24 @@ type Props = {
   places: Place[];
   myUid: string;
   now: Date;
+  /** «Møte til 10:00» fra Dagens plan, per uid (bare det som pågår nå). */
+  planText?: Record<string, string>;
   /** «Spør»: be en ledig kollega direkte om hjelp. Mangler når jeg allerede har en forespørsel. */
   onAsk?: (m: Member) => void;
 };
 
 /** Alle i teamet. De som er på jobb først (Ledig øverst), Ikke på jobb nederst og nedtonet. */
-export function ColleagueList({ members, tab, onTab, myPlace, places, myUid, now, onAsk }: Props) {
+export function ColleagueList({
+  members,
+  tab,
+  onTab,
+  myPlace,
+  places,
+  myUid,
+  now,
+  planText = {},
+  onAsk,
+}: Props) {
   const today = workDayFor(now);
   const myPost = splitRoom(myPlace).base;
   const all = members
@@ -112,6 +124,7 @@ export function ColleagueList({ members, tab, onTab, myPlace, places, myUid, now
                   {!away && m.canTake && (
                     <Text style={styles.canTake}>Kan ta {m.canTake} pas.</Text>
                   )}
+                  {planText[m.uid] && <Text style={styles.planBadge}>📅 {planText[m.uid]}</Text>}
                   {isNew && <Text style={styles.newBadge}>Ny i dag</Text>}
                   {!away && <Text style={styles.detail}>{ago(m.updatedAt, now)}</Text>}
                 </View>
@@ -203,6 +216,16 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#166534',
     backgroundColor: '#DCFCE7',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    overflow: 'hidden',
+  },
+  planBadge: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#075985',
+    backgroundColor: '#E0F2FE',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 999,

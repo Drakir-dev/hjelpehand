@@ -88,6 +88,25 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
     (`validNewReply` i reglene), mens forespørselen er open/accepted. Direkte forespørsel: bare
     spørren, den spurte og hjelperne. «Jeg kommer» kan ta med ett svar i samme skriving.
   - state: `open` | `accepted` (nok hjelpere) | `closed`
+- `teams/{teamCode}/plan/{id}` («Dagens plan», valgt 8. des):
+  `{ uid, type, place?, start, minutes, repeat, date?, weekday?, createdAt }`
+  - type: `mote` | `poliklinikk` | `fleks` | `annet`. Ingen fritekst. place mangler for fleks.
+  - start: minutter etter midnatt norsk tid, minutes: 15–720.
+  - repeat: `once` (+ `date` = arbeidsdag) | `weekly` (+ `weekday` 1=man … 7=søn) | `weekdays`.
+  - Synlig for hele teamet. Bare eier lager og fjerner (admin kan fjerne); ingen endring.
+
+## Dagens plan (valgt 8. des, del 1)
+- Ligger i bakgrunnen: 📅 i toppen åpner «Min plan» (`PlanPanel.tsx`), med tallet på dagens
+  avtaler. Legg til: type → klokkeslett (time + kvarter) → varighet → Bare i dag / Hver [ukedag] /
+  Hver hverdag → sted (ikke for fleks). Gamle «Bare i dag» slettes når panelet åpnes.
+- Varslene er det viktigste (Rikard): `PlanPrompt.tsx` viser banner + lyd 10 min før og ved start,
+  og et kort «Sett meg Opptatt på Møterom» / «Nei takk» (fleks: «Sett meg Borte»). Sa man ja,
+  kommer «Ferdig – sett meg Ledig» etter slutt (i 30 min). Huskes lokalt per dag
+  (`usePlanMemory` i `planStore.ts`).
+- Kollegalisten viser «📅 Møte til 10:00» mens en avtale pågår.
+- Logikk i `src/lib/plan.ts` (`planEvents`, `activeItem`, med tester).
+- Del 2 (ikke bygget): påminnelse på låst skjerm via varseltjenesten (trenger egen lesetilgang).
+- Ikke Outlook-synk: krever IKT-godkjenning, og kalendere kan ha pasientinfo.
 
 ## Arbeidsdag og nattlig nullstilling
 - `workDay` = datoen (YYYY-MM-DD) i Europe/Oslo, der klokkeslett før 03.00 norsk tid hører

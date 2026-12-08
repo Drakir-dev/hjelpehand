@@ -50,6 +50,12 @@ export function osloClock(date: Date): string {
   return `${pad(t.hour)}:${pad(t.minute)}`;
 }
 
+/** Minutter siden midnatt i norsk tid (09:30 → 570). */
+export function osloMinutes(date: Date): number {
+  const t = oslo(date);
+  return t.hour * 60 + t.minute;
+}
+
 /** Ledig, Opptatt eller Pause som ikke er oppdatert på 3 timer, regnes som usikker. */
 export function isUncertain(status: Status, updatedAt: Date, now: Date = new Date()): boolean {
   if (status === 'ikke_pa_jobb') return false;

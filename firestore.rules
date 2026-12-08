@@ -129,6 +129,43 @@ service cloud.firestore {
         allow delete: if signedIn() && (uid == request.auth.uid || isAdmin(team));
       }
 
+      // «Dagens plan» (valgt 8. des): avtaler med type, sted og tid. Ingen fritekst.
+      // Synlig for teamet («Møte til 10:00»). Bare eier lager og fjerner; ingen endring.
+      match /plan/{itemId} {
+        allow read: if isMember(team);
+        allow create: if isMember(team)
+          && itemId.matches('^[A-Za-z0-9_-]{1,40}$')
+          && request.resource.data.keys().hasOnly(['uid', 'type', 'place', 'start', 'minutes', 'repeat', 'date', 'weekday', 'createdAt'])
+          && request.resource.data.keys().hasAll(['uid', 'type', 'start', 'minutes', 'repeat', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.type in ['mote', 'poliklinikk', 'fleks', 'annet']
+          && (!('place' in request.resource.data)
+                || (request.resource.data.place is string
+                    && request.resource.data.place.matches('^[a-z0-9_]{1,24}$')))
+          && request.resource.data.start is int
+          && request.resource.data.start >= 0
+          && request.resource.data.start < 1440
+          && request.resource.data.minutes is int
+          && request.resource.data.minutes >= 15
+          && request.resource.data.minutes <= 720
+          && (request.resource.data.repeat == 'once'
+                ? (request.resource.data.date is string
+                   && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+                   && !('weekday' in request.resource.data))
+                : request.resource.data.repeat == 'weekly'
+                  ? (request.resource.data.weekday is int
+                     && request.resource.data.weekday >= 1
+                     && request.resource.data.weekday <= 7
+                     && !('date' in request.resource.data))
+                  : (request.resource.data.repeat == 'weekdays'
+                     && !('date' in request.resource.data)
+                     && !('weekday' in request.resource.data)))
+          && request.resource.data.createdAt == request.time;
+        allow update: if false;
+        allow delete: if signedIn()
+          && (resource.data.uid == request.auth.uid || isAdmin(team));
+      }
+
       // Hjelpeforespørsler («Be om hjelp»). Hurtigknapp i stedet for fritekst.
       match /requests/{requestId} {
         allow read: if isMember(team);
