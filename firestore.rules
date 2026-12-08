@@ -25,6 +25,23 @@ service cloud.firestore {
         && request.auth.uid in get(teamPath(team)).data.get('admins', []);
     }
 
+    // Nytt fritekstsvar: listen er den gamle pluss nøyaktig ett nytt svar fra meg, i mitt navn.
+    function validNewReply(team, before, after) {
+      let n = before.size();
+      return after is list
+        && n < 30
+        && after.size() == n + 1
+        && after == before.concat([after[n]])
+        && after[n] is map
+        && after[n].keys().hasOnly(['uid', 'name', 'text'])
+        && after[n].keys().hasAll(['uid', 'name', 'text'])
+        && after[n].uid == request.auth.uid
+        && after[n].name == memberName(team, request.auth.uid)
+        && after[n].text is string
+        && after[n].text.trim().size() >= 1
+        && after[n].text.size() <= 80;
+    }
+
     // Felles kontroll av et medlemsdokument: bare kjente felt, gyldige verdier og servertid.
     function validMember(d) {
       return d.keys().hasOnly(['displayName', 'status', 'place', 'updatedAt', 'workDay', 'joinedAt', 'phone', 'canTake'])
@@ -172,7 +189,10 @@ service cloud.firestore {
           // Direkte forespørsel: bare den som ble spurt kan svare.
           && (!('toUid' in resource.data) || resource.data.toUid == request.auth.uid)
           && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['state', 'helperUids', 'helperNames'])
+               .hasOnly(['state', 'helperUids', 'helperNames', 'replies'])
+          // Frivillig svar i samme skriving («Kommer om 5 min»).
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['replies'])
+                || validNewReply(team, resource.data.get('replies', []), request.resource.data.replies))
           && request.resource.data.helperUids == resource.data.helperUids.concat([request.auth.uid])
           && request.resource.data.helperNames.size() == resource.data.helperNames.size() + 1
           && request.resource.data.helperNames
@@ -181,6 +201,18 @@ service cloud.firestore {
                == memberName(team, request.auth.uid)
           && request.resource.data.state
                == (request.resource.data.helperUids.size() >= resource.data.helpersNeeded ? 'accepted' : 'open');
+
+        // Fritekstsvar (valgt 8. des): et medlem legger ett kort svar bakerst i `replies`
+        // ({ uid, name, text }, maks 80 tegn, maks 30 svar). Ingenting annet endres. Direkte
+        // forespørsel: bare den som spurte, den som ble spurt og hjelperne kan svare.
+        // Appen viser «Ikke skriv pasientinformasjon» ved feltet.
+        allow update: if isMember(team)
+          && resource.data.state in ['open', 'accepted']
+          && (!('toUid' in resource.data)
+                || request.auth.uid in [resource.data.fromUid, resource.data.toUid]
+                || request.auth.uid in resource.data.helperUids)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replies'])
+          && validNewReply(team, resource.data.get('replies', []), request.resource.data.replies);
 
         // «Avslutt»: den som spurte lukker sin egen forespørsel. Bare state endres.
         allow update: if signedIn()

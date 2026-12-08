@@ -20,9 +20,15 @@ import { reportListenError } from './connection';
 import { db } from './firebaseApp';
 import { workDayFor } from './workDay';
 
-import type { HelpRequest, RequestState } from './requestTypes';
+import {
+  MAX_REPLIES,
+  MAX_REPLY_LENGTH,
+  toReplies,
+  type HelpRequest,
+  type RequestState,
+} from './requestTypes';
 
-export type { HelpRequest, RequestState } from './requestTypes';
+export type { HelpRequest, Reply, RequestState } from './requestTypes';
 
 function toDate(value: unknown): Date | undefined {
   if (value && typeof (value as { toDate?: unknown }).toDate === 'function') {
@@ -50,6 +56,7 @@ function toRequest(snap: QueryDocumentSnapshot): HelpRequest {
     helpersNeeded: typeof d.helpersNeeded === 'number' ? d.helpersNeeded : 1,
     helperUids: Array.isArray(d.helperUids) ? d.helperUids.map(String) : [],
     helperNames: Array.isArray(d.helperNames) ? d.helperNames.map(String) : [],
+    replies: toReplies(d.replies),
   };
 }
 
@@ -126,7 +133,15 @@ export function sendRequest(
  * «Jeg kommer». Transaksjon, så det aldri blir flere hjelpere enn det trengs.
  * Gir `false` hvis nok hjelpere alt har meldt seg (eller den er avsluttet).
  */
-export async function acceptRequest(team: string, id: string, uid: string, name: string) {
+export async function acceptRequest(
+  team: string,
+  id: string,
+  uid: string,
+  name: string,
+  /** Frivillig kort svar i samme skriving, f.eks. «Kommer om 5 min». */
+  text?: string,
+) {
+  const reply = text?.trim().slice(0, MAX_REPLY_LENGTH);
   const ref = doc(db, 'teams', team, 'requests', id);
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
@@ -137,11 +152,41 @@ export async function acceptRequest(team: string, id: string, uid: string, name:
     const needed = typeof d.helpersNeeded === 'number' ? d.helpersNeeded : 1;
     if (d.state !== 'open' || uids.includes(uid) || uids.length >= needed) return false;
     const helperUids = [...uids, uid];
+    const old: unknown[] = Array.isArray(d.replies) ? d.replies : [];
     tx.update(ref, {
       helperUids,
       helperNames: [...names, name],
       state: helperUids.length >= needed ? 'accepted' : 'open',
+      ...(reply && old.length < MAX_REPLIES
+        ? { replies: [...old, { uid, name, text: reply }] }
+        : {}),
     });
+    return true;
+  });
+}
+
+/**
+ * Fritekstsvar under en forespørsel. Transaksjon, så svaret alltid legges bakerst.
+ * Gir `false` hvis forespørselen er avsluttet eller full av svar.
+ */
+export async function replyToRequest(
+  team: string,
+  id: string,
+  uid: string,
+  name: string,
+  text: string,
+) {
+  const clean = text.trim().slice(0, MAX_REPLY_LENGTH);
+  if (!clean) return false;
+  const ref = doc(db, 'teams', team, 'requests', id);
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return false;
+    const d = snap.data();
+    if (d.state === 'closed') return false;
+    const old: unknown[] = Array.isArray(d.replies) ? d.replies : [];
+    if (old.length >= MAX_REPLIES) return false;
+    tx.update(ref, { replies: [...old, { uid, name, text: clean }] });
     return true;
   });
 }

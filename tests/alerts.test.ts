@@ -17,6 +17,7 @@ const r = (id: string, fromUid: string, extra: Partial<R> = {}): R => ({
   helpersNeeded: 1,
   helperUids: [],
   helperNames: [],
+  replies: [],
   ...extra,
 });
 
@@ -120,5 +121,106 @@ describe('hvem varsles', () => {
     expect(computeAlerts(emptyMemory(), [req], 'meg', 'opptatt').alerts).toHaveLength(1);
     expect(computeAlerts(emptyMemory(), [req], 'meg', 'pause').alerts).toHaveLength(1);
     expect(computeAlerts(emptyMemory(), [req], 'meg', 'ikke_pa_jobb').alerts).toHaveLength(0);
+  });
+});
+
+describe('fritekstsvar', () => {
+  const kari = { uid: 'kari', name: 'Kari', text: 'Kommer om 5 min' };
+  it('den som spurte varsles om nye svar fra andre, ikke ved oppstart', () => {
+    const start = computeAlerts(
+      emptyMemory(),
+      [r('m', 'meg', { replies: [kari] })],
+      'meg',
+      'ledig',
+    );
+    expect(start.alerts).toEqual([]);
+    const per = { uid: 'per', name: 'Per', text: 'Jeg kan om litt' };
+    const next = computeAlerts(
+      start.memory,
+      [r('m', 'meg', { replies: [kari, per] })],
+      'meg',
+      'ledig',
+    );
+    expect(next.alerts).toEqual([
+      expect.objectContaining({ type: 'svar', name: 'Per', text: per.text }),
+    ]);
+  });
+
+  it('egne svar og svar i samtaler jeg ikke er med i gir ikke varsel', () => {
+    const start = computeAlerts(emptyMemory(), [r('a', 'anna')], 'meg', 'opptatt');
+    const mine = { uid: 'meg', name: 'Meg', text: 'Hei' };
+    const own = computeAlerts(
+      start.memory,
+      [r('a', 'anna', { replies: [mine] })],
+      'meg',
+      'opptatt',
+    );
+    expect(own.alerts).toEqual([]);
+    // Nå har jeg svart, så jeg er med: svar fra andre varsles.
+    const more = computeAlerts(
+      own.memory,
+      [r('a', 'anna', { replies: [mine, kari] })],
+      'meg',
+      'opptatt',
+    );
+    expect(more.alerts.map((a) => a.type)).toEqual(['svar']);
+    // Per er ikke med i samtalen.
+    const perStart = computeAlerts(emptyMemory(), [r('a', 'anna')], 'per', 'opptatt');
+    expect(
+      computeAlerts(perStart.memory, [r('a', 'anna', { replies: [kari] })], 'per', 'opptatt')
+        .alerts,
+    ).toEqual([]);
+  });
+
+  it('hjelperen varsles om svar fra den som spurte', () => {
+    const base = { helperUids: ['meg'], helperNames: ['Meg'], state: 'accepted' as const };
+    const start = computeAlerts(emptyMemory(), [r('a', 'anna', base)], 'meg', 'opptatt');
+    const anna = { uid: 'anna', name: 'Anna', text: 'Rom 07, takk!' };
+    const next = computeAlerts(
+      start.memory,
+      [r('a', 'anna', { ...base, replies: [anna] })],
+      'meg',
+      'opptatt',
+    );
+    expect(next.alerts).toEqual([expect.objectContaining({ type: 'svar', name: 'Anna' })]);
+  });
+
+  it('når den er tatt, varsles bare den som spurte og hjelperne', () => {
+    const accepted = { helperUids: ['kari'], helperNames: ['Kari'], state: 'accepted' as const };
+    const per = { uid: 'per', name: 'Per', text: 'Kan om 20 min' };
+    const start = computeAlerts(
+      emptyMemory(),
+      [r('a', 'anna', { ...accepted, replies: [per] })],
+      'per',
+      'ledig',
+    );
+    const anna = { uid: 'anna', name: 'Anna', text: 'Takk' };
+    const next = computeAlerts(
+      start.memory,
+      [r('a', 'anna', { ...accepted, replies: [per, anna] })],
+      'per',
+      'ledig',
+    );
+    expect(next.alerts).toEqual([]);
+  });
+
+  it('«Kommer om 5 min» gir ett varsel med teksten, ikke to', () => {
+    const start = computeAlerts(emptyMemory(), [r('m', 'meg')], 'meg', 'ledig');
+    const came = computeAlerts(
+      start.memory,
+      [
+        r('m', 'meg', {
+          helperUids: ['kari'],
+          helperNames: ['Kari'],
+          state: 'accepted',
+          replies: [kari],
+        }),
+      ],
+      'meg',
+      'ledig',
+    );
+    expect(came.alerts).toEqual([
+      expect.objectContaining({ type: 'kommer', name: 'Kari', text: 'Kommer om 5 min' }),
+    ]);
   });
 });

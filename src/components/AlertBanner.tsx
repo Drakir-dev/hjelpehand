@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Banner } from '@/lib/useHelpAlerts';
 
-const BG = { ny: '#1565C0', kommer: '#1B873F', test: '#424242' } as const;
+const BG = { ny: '#1565C0', kommer: '#1B873F', svar: '#075985', test: '#424242' } as const;
 
 export function AlertBanner({ banner, onPress }: { banner: Banner; onPress: () => void }) {
   const insets = useSafeAreaInsets();

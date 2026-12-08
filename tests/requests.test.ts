@@ -18,6 +18,7 @@ const r = (id: string, fromUid: string, min: number, extra: Partial<R> = {}): R 
   helpersNeeded: 1,
   helperUids: [],
   helperNames: [],
+  replies: [],
   ...extra,
 });
 

@@ -486,6 +486,100 @@ describe('spør direkte og varsle alle', () => {
   });
 });
 
+describe('fritekstsvar', () => {
+  const base = (extra: Record<string, unknown> = {}) => ({
+    fromUid: 'anna',
+    fromName: 'Anna',
+    place: 'treningssal',
+    kind: 'forflytning',
+    helpersNeeded: 1,
+    helperUids: [],
+    helperNames: [],
+    createdAt: serverTimestamp(),
+    workDay: '2026-12-08',
+    state: 'open',
+    ...extra,
+  });
+  const ref = (uid: string, id = 's1') => doc(db(uid), 'teams', TEAM, 'requests', id);
+  const kari = { uid: 'kari', name: 'Kari', text: 'Kommer om 5 min' };
+
+  beforeEach(async () => {
+    await join('anna', 'Anna');
+    await join('kari', 'Kari');
+    await join('per', 'Per');
+  });
+
+  it('medlemmer kan svare etter hverandre, også den som spurte og etter at den er tatt', async () => {
+    await setDoc(ref('anna'), base());
+    await assertSucceeds(updateDoc(ref('kari'), { replies: [kari] }));
+    const anna = { uid: 'anna', name: 'Anna', text: 'Takk!' };
+    await assertSucceeds(updateDoc(ref('anna'), { replies: [kari, anna] }));
+    await updateDoc(ref('per'), { helperUids: ['per'], helperNames: ['Per'], state: 'accepted' });
+    const per = { uid: 'per', name: 'Per', text: 'Jeg tar den' };
+    await assertSucceeds(updateDoc(ref('per'), { replies: [kari, anna, per] }));
+  });
+
+  it('ikke i andres navn, ikke endre eller fjerne gamle svar, ikke andre felt', async () => {
+    await setDoc(ref('anna'), base());
+    await assertFails(updateDoc(ref('per'), { replies: [kari] }));
+    await assertFails(updateDoc(ref('kari'), { replies: [{ ...kari, name: 'Sjefen' }] }));
+    await updateDoc(ref('kari'), { replies: [kari] });
+    const per = { uid: 'per', name: 'Per', text: 'Ok' };
+    await assertFails(updateDoc(ref('per'), { replies: [per] }));
+    await assertFails(updateDoc(ref('per'), { replies: [{ ...kari, text: 'Endret' }, per] }));
+    await assertFails(updateDoc(ref('per'), { replies: [kari, per, per] }));
+    await assertFails(updateDoc(ref('per'), { replies: [kari, per], kind: 'annet' }));
+    await assertSucceeds(updateDoc(ref('per'), { replies: [kari, per] }));
+  });
+
+  it('tom, for lang tekst eller ukjente felt stoppes', async () => {
+    await setDoc(ref('anna'), base());
+    await assertFails(updateDoc(ref('kari'), { replies: [{ ...kari, text: '   ' }] }));
+    await assertFails(updateDoc(ref('kari'), { replies: [{ ...kari, text: 'x'.repeat(81) }] }));
+    await assertFails(updateDoc(ref('kari'), { replies: [{ ...kari, pasient: 'nei' }] }));
+    await assertFails(updateDoc(ref('kari'), { replies: [{ uid: 'kari', name: 'Kari' }] }));
+    await assertSucceeds(updateDoc(ref('kari'), { replies: [{ ...kari, text: 'x'.repeat(80) }] }));
+  });
+
+  it('ikke på avsluttede, ikke for ikke-medlemmer, ikke ved opprettelse', async () => {
+    await setDoc(ref('anna'), base());
+    await updateDoc(ref('anna'), { state: 'closed' });
+    await assertFails(updateDoc(ref('kari'), { replies: [kari] }));
+    await setDoc(ref('anna', 's2'), base());
+    const ola = { uid: 'ola', name: 'Ola', text: 'Hei' };
+    await assertFails(updateDoc(ref('ola', 's2'), { replies: [ola] }));
+    await assertFails(setDoc(ref('anna', 's3'), base({ replies: [] })));
+  });
+
+  it('«Kommer om 5 min»: svar sammen med «Jeg kommer», men ikke i andres navn', async () => {
+    await setDoc(ref('anna'), base());
+    const come = { helperUids: ['kari'], helperNames: ['Kari'], state: 'accepted' };
+    await assertFails(updateDoc(ref('kari'), { ...come, replies: [{ ...kari, name: 'Per' }] }));
+    await assertFails(updateDoc(ref('kari'), { ...come, replies: [{ ...kari, text: '' }] }));
+    await assertSucceeds(updateDoc(ref('kari'), { ...come, replies: [kari] }));
+  });
+
+  it('direkte forespørsel: bare de involverte kan svare', async () => {
+    await setDoc(ref('anna'), base({ toUid: 'kari', toName: 'Kari' }));
+    await assertFails(
+      updateDoc(ref('per'), { replies: [{ uid: 'per', name: 'Per', text: 'Hei' }] }),
+    );
+    await assertSucceeds(updateDoc(ref('kari'), { replies: [kari] }));
+  });
+
+  it('maks 30 svar', async () => {
+    const full = Array.from({ length: 30 }, (_, i) => ({ ...kari, text: `Svar ${i}` }));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'teams', TEAM, 'requests', 's1'), {
+        ...base(),
+        createdAt: new Date(),
+        replies: full,
+      });
+    });
+    await assertFails(updateDoc(ref('kari'), { replies: [...full, kari] }));
+  });
+});
+
 describe('telefonnummer', () => {
   it('kan legge inn, endre og fjerne eget nummer', async () => {
     await join('kari');

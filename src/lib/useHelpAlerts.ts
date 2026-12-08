@@ -13,7 +13,7 @@ export type Banner = {
   id: number;
   title: string;
   detail: string;
-  tone: 'ny' | 'kommer' | 'test';
+  tone: 'ny' | 'kommer' | 'svar' | 'test';
 };
 
 const HIDE_AFTER_MS = 30_000;
@@ -57,11 +57,17 @@ export function useHelpAlerts(
         title: `${newAlertTitle(last.request)}${more}`,
         detail: describe(last.request),
       });
+    } else if (last.type === 'svar') {
+      show({
+        tone: 'svar',
+        title: `💬 ${last.name} svarte`,
+        detail: `«${last.text}» · ${describe(last.request)}`,
+      });
     } else {
       show({
         tone: 'kommer',
         title: answerTitle(last.request.kind, last.name),
-        detail: describe(last.request),
+        detail: last.text ? `«${last.text}» · ${describe(last.request)}` : describe(last.request),
       });
     }
     // describe endres ved hver visning; varsler skal bare regnes ut når dataene endres.

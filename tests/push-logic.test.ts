@@ -38,7 +38,50 @@ const req = (o: Partial<HelpRequest> = {}): HelpRequest => ({
   helpersNeeded: 1,
   helperUids: [],
   helperNames: [],
+  replies: [],
   ...o,
+});
+
+describe('planPush «svar»', () => {
+  const kari = { uid: 'kari', name: 'Kari', text: 'Kommer om 5 min' };
+  it('bare den som skrev siste svar kan sende, og de andre i samtalen varsles', () => {
+    const r = req({
+      helperUids: ['per'],
+      helperNames: ['Per'],
+      state: 'accepted',
+      replies: [kari],
+    });
+    const p = planPush('svar', r, 'kari', members, 'Treningssal', now);
+    expect(p).toMatchObject({
+      ok: true,
+      title: '💬 Kari svarte',
+      body: '«Kommer om 5 min» · Forflytning · Treningssal',
+      tag: 'svar-r1-1',
+    });
+    expect(p.ok && p.recipients.sort()).toEqual(['anna', 'per']);
+    expect(planPush('svar', r, 'anna', members, 'X', now)).toMatchObject({
+      ok: false,
+      status: 403,
+    });
+    expect(planPush('svar', req(), 'kari', members, 'X', now)).toMatchObject({ ok: false });
+  });
+  it('«kommer» tar med svaret hjelperen skrev samtidig', () => {
+    const r = req({
+      helperUids: ['kari'],
+      helperNames: ['Kari'],
+      state: 'accepted',
+      replies: [kari],
+    });
+    const p = planPush('kommer', r, 'kari', members, 'Treningssal', now);
+    expect(p).toMatchObject({ ok: true, body: '«Kommer om 5 min» · Forflytning · Treningssal' });
+  });
+  it('tidligere svarere tas med, men ikke på avsluttede', () => {
+    const ola = { uid: 'ola', name: 'Ola', text: 'Ok' };
+    const p = planPush('svar', req({ replies: [ola, kari] }), 'kari', members, 'X', now);
+    expect(p.ok && p.recipients.sort()).toEqual(['anna', 'ola']);
+    const closed = req({ replies: [kari], state: 'closed' });
+    expect(planPush('svar', closed, 'kari', members, 'X', now)).toMatchObject({ status: 409 });
+  });
 });
 
 describe('planPush «ny»', () => {
