@@ -262,7 +262,7 @@ export function HelpSection({
             HELPER_COUNTS,
             c.helpers,
             (n) => setConfirm({ ...c, helpers: n }),
-            (n) => `${n} hjelpere`,
+            (n) => (n === 1 ? '1 hjelper' : `${n} hjelpere`),
           )}
         {NOTE_KINDS.includes(c.kind) && (
           <>

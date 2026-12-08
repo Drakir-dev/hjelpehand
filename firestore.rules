@@ -151,7 +151,7 @@ service cloud.firestore {
           // «Tung pasient» trenger 2–4 hjelpere, alle andre én.
           && request.resource.data.helpersNeeded is int
           && (request.resource.data.kind == 'tung'
-                ? (request.resource.data.helpersNeeded >= 2 && request.resource.data.helpersNeeded <= 4)
+                ? (request.resource.data.helpersNeeded >= 1 && request.resource.data.helpersNeeded <= 4)
                 : request.resource.data.helpersNeeded == 1)
           && request.resource.data.helperUids == []
           && request.resource.data.helperNames == []
