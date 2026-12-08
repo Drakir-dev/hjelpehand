@@ -1,7 +1,13 @@
 // Hurtigknappene under «Be om hjelp». Ingen fritekst (aldri pasientinformasjon).
 // Nye typer må også legges inn i firestore.rules (kind-listen).
 // «Tung pasient» kan ha 2–4 hjelpere, alle andre har én.
-export type HelpKind = 'forflytning' | 'to_personsloft' | 'pasienter' | 'tung' | 'sporsmal' | 'annet';
+export type HelpKind =
+  | 'forflytning'
+  | 'to_personsloft'
+  | 'pasienter'
+  | 'tung'
+  | 'sporsmal'
+  | 'annet';
 
 export const HELP_KINDS: { id: HelpKind; navn: string }[] = [
   { id: 'forflytning', navn: 'Forflytning' },

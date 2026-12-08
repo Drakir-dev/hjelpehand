@@ -1,13 +1,6 @@
 // Alt om å bli med i, huske og forlate et team.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {
-  deleteDoc,
-  doc,
-  getDoc,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-} from 'firebase/firestore';
+import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 
 import { db } from './firebaseApp';
 import { workDayFor } from './workDay';

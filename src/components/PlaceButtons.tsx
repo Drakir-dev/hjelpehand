@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { BigButton, colors } from '@/components/ui';
+import { BigButton, colors, radius } from '@/components/ui';
 import { MAX_PLACE_NAME, isValidPlaceName, type Place } from '@/lib/places';
 
 type Props = {
@@ -46,7 +46,11 @@ export function PlaceButtons({ places, current, onSelect, onAdd }: Props) {
               accessibilityRole="button"
               accessibilityState={{ selected }}
               onPress={() => onSelect(p.id)}
-              style={({ pressed }) => [styles.chip, selected && styles.selected, pressed && styles.pressed]}>
+              style={({ pressed }) => [
+                styles.chip,
+                selected && styles.selected,
+                pressed && styles.pressed,
+              ]}>
               <Text style={[styles.text, selected && styles.selectedText]}>
                 {selected ? '✓ ' : ''}
                 {p.navn}
@@ -66,7 +70,9 @@ export function PlaceButtons({ places, current, onSelect, onAdd }: Props) {
 
       {adding && (
         <View style={styles.addBox}>
-          <Text style={styles.warning}>Ikke skriv pasientinformasjon. Bare navn på rom eller sted.</Text>
+          <Text style={styles.warning}>
+            Ikke skriv pasientinformasjon. Bare navn på rom eller sted.
+          </Text>
           <TextInput
             style={styles.input}
             value={name}
@@ -81,7 +87,12 @@ export function PlaceButtons({ places, current, onSelect, onAdd }: Props) {
           />
           <Text style={styles.hint}>Alle i teamet ser og kan velge stedet.</Text>
           {error && <Text style={styles.error}>{error}</Text>}
-          <BigButton title="Legg til og velg" onPress={save} busy={busy} disabled={name.trim().length < 2} />
+          <BigButton
+            title="Legg til og velg"
+            onPress={save}
+            busy={busy}
+            disabled={name.trim().length < 2}
+          />
           <BigButton
             title="Avbryt"
             variant="secondary"
@@ -98,30 +109,37 @@ export function PlaceButtons({ places, current, onSelect, onAdd }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 10 },
+  wrap: { gap: 12 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     minHeight: 48,
     paddingHorizontal: 16,
-    borderRadius: 24,
-    borderWidth: 2,
-    borderColor: '#B8B8B8',
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    borderColor: colors.border,
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.input,
   },
-  selected: { backgroundColor: '#1A1A1A', borderColor: '#1A1A1A' },
-  pressed: { opacity: 0.7 },
-  text: { fontSize: 17, color: '#1A1A1A', fontWeight: '600' },
+  selected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  pressed: { opacity: 0.8, transform: [{ scale: 0.97 }] },
+  text: { fontSize: 16, color: colors.text, fontWeight: '600' },
   selectedText: { color: '#FFFFFF' },
-  addChip: { borderStyle: 'dashed', borderColor: colors.primary },
+  addChip: { borderStyle: 'dashed', borderColor: colors.primary, backgroundColor: '#FFFFFF' },
   addText: { color: colors.primary },
-  addBox: { gap: 10, padding: 12, borderRadius: 12, backgroundColor: '#F5F5F5' },
-  warning: { fontSize: 16, fontWeight: '700', color: colors.text },
+  addBox: { gap: 10, padding: 14, borderRadius: radius.md, backgroundColor: colors.input },
+  warning: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.text,
+    backgroundColor: colors.warningBg,
+    padding: 10,
+    borderRadius: radius.sm,
+  },
   input: {
     minHeight: 52,
-    borderWidth: 2,
-    borderColor: colors.border,
-    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.sm,
     paddingHorizontal: 14,
     fontSize: 18,
     backgroundColor: '#FFFFFF',

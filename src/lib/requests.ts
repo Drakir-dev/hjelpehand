@@ -31,6 +31,11 @@ export type HelpRequest = {
   count?: number;
   /** Frivillig kort tekst ved «Spørsmål» og «Annet». */
   note?: string;
+  /** Direkte til én kollega («Spør»). */
+  toUid?: string;
+  toName?: string;
+  /** Varsle alle på jobb, ikke bare de som er Ledig. */
+  notifyAll?: boolean;
   createdAt: Date;
   workDay: string;
   state: RequestState;
@@ -58,6 +63,9 @@ function toRequest(snap: QueryDocumentSnapshot): HelpRequest {
     kind: String(d.kind ?? 'annet'),
     count: typeof d.count === 'number' ? d.count : undefined,
     note: typeof d.note === 'string' && d.note ? d.note : undefined,
+    toUid: typeof d.toUid === 'string' ? d.toUid : undefined,
+    toName: typeof d.toName === 'string' ? d.toName : undefined,
+    notifyAll: d.notifyAll === true,
     createdAt: toDate(d.createdAt) ?? new Date(),
     workDay: String(d.workDay ?? ''),
     state: (d.state as RequestState) ?? 'closed',
@@ -91,22 +99,33 @@ export function splitRequests(requests: HelpRequest[], myUid: string) {
     mine: byTime.filter((r) => r.fromUid === myUid && r.state !== 'closed').pop() ?? null,
     /** Andres åpne forespørsler jeg ikke har svart på, eldste først (lengst ventet øverst). */
     open: byTime.filter(
-      (r) => r.fromUid !== myUid && r.state === 'open' && !r.helperUids.includes(myUid),
+      (r) =>
+        r.fromUid !== myUid &&
+        r.state === 'open' &&
+        !r.helperUids.includes(myUid) &&
+        (!r.toUid || r.toUid === myUid),
     ),
     /** Forespørsler jeg har sagt «Jeg kommer» til, som ikke er avsluttet. */
     helping: byTime.filter((r) => r.helperUids.includes(myUid) && r.state !== 'closed'),
   };
 }
 
+export type SendOptions = {
+  kind: HelpKind;
+  count?: number;
+  helpersNeeded?: number;
+  note?: string;
+  /** Spør én bestemt kollega. */
+  to?: { uid: string; name: string };
+  notifyAll?: boolean;
+};
+
 export function sendRequest(
   team: string,
   uid: string,
   fromName: string,
   place: string,
-  kind: HelpKind,
-  count?: number,
-  helpersNeeded = 1,
-  note?: string,
+  { kind, count, helpersNeeded = 1, note, to, notifyAll }: SendOptions,
 ) {
   const cleanNote = note?.trim().slice(0, MAX_NOTE_LENGTH);
   return addDoc(requestsCol(team), {
@@ -116,6 +135,8 @@ export function sendRequest(
     kind,
     ...(kind === 'pasienter' && count ? { count } : {}),
     ...(NOTE_KINDS.includes(kind) && cleanNote ? { note: cleanNote } : {}),
+    ...(to && kind !== 'tung' ? { toUid: to.uid, toName: to.name } : {}),
+    ...(notifyAll && !to ? { notifyAll: true } : {}),
     helpersNeeded: kind === 'tung' ? helpersNeeded : 1,
     helperUids: [],
     helperNames: [],

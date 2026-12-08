@@ -1,18 +1,12 @@
 // Tydelig banner øverst på skjermen. Trykk for å lukke.
-import { Pressable, StyleSheet, Text } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Pressable, StyleSheet, Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { Banner } from "@/lib/useHelpAlerts";
+import type { Banner } from '@/lib/useHelpAlerts';
 
-const BG = { ny: "#1565C0", kommer: "#1B873F", test: "#424242" } as const;
+const BG = { ny: '#1565C0', kommer: '#1B873F', test: '#424242' } as const;
 
-export function AlertBanner({
-  banner,
-  onPress,
-}: {
-  banner: Banner;
-  onPress: () => void;
-}) {
+export function AlertBanner({ banner, onPress }: { banner: Banner; onPress: () => void }) {
   const insets = useSafeAreaInsets();
   return (
     <Pressable
@@ -23,8 +17,7 @@ export function AlertBanner({
         styles.banner,
         { backgroundColor: BG[banner.tone], top: insets.top + 8 },
         pressed && { opacity: 0.9 },
-      ]}
-    >
+      ]}>
       <Text style={styles.title}>{banner.title}</Text>
       <Text style={styles.detail}>{banner.detail}</Text>
       <Text style={styles.hint}>Trykk for å lukke</Text>
@@ -34,23 +27,23 @@ export function AlertBanner({
 
 const styles = StyleSheet.create({
   banner: {
-    position: "absolute",
+    position: 'absolute',
     left: 12,
     right: 12,
     maxWidth: 536,
-    alignSelf: "center",
+    alignSelf: 'center',
     zIndex: 10,
     elevation: 10,
     borderRadius: 16,
     padding: 16,
     gap: 4,
     minHeight: 64,
-    shadowColor: "#000",
+    shadowColor: '#000',
     shadowOpacity: 0.3,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
   },
-  title: { color: "#FFFFFF", fontSize: 21, fontWeight: "800" },
-  detail: { color: "#FFFFFF", fontSize: 17 },
-  hint: { color: "#FFFFFFCC", fontSize: 14, marginTop: 2 },
+  title: { color: '#FFFFFF', fontSize: 21, fontWeight: '800' },
+  detail: { color: '#FFFFFF', fontSize: 17 },
+  hint: { color: '#FFFFFFCC', fontSize: 14, marginTop: 2 },
 });

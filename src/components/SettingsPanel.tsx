@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { BigButton, colors } from '@/components/ui';
+import { BigButton, colors, radius, shadow } from '@/components/ui';
 import { renameMe, setMyPhone } from '@/lib/members';
 import { cleanPhone, formatPhone, isValidPhone } from '@/lib/phone';
 import { removePlace, type Place } from '@/lib/places';
@@ -152,7 +152,11 @@ export function SettingsPanel({
           <BigButton title="Avbryt" variant="secondary" onPress={() => setConfirmLeave(false)} />
         </View>
       ) : (
-        <BigButton title="Forlat teamet" variant="secondary" onPress={() => setConfirmLeave(true)} />
+        <BigButton
+          title="Forlat teamet"
+          variant="secondary"
+          onPress={() => setConfirmLeave(true)}
+        />
       )}
 
       {message && <Text style={styles.error}>{message}</Text>}
@@ -162,15 +166,15 @@ export function SettingsPanel({
 }
 
 const styles = StyleSheet.create({
-  panel: { gap: 12, padding: 16, borderRadius: 14, backgroundColor: '#F5F5F5' },
+  panel: { gap: 12, padding: 18, borderRadius: radius.lg, backgroundColor: colors.card, ...shadow },
   heading: { fontSize: 22, fontWeight: '700', color: colors.text },
   label: { fontSize: 16, fontWeight: '600', color: colors.text },
   hint: { fontSize: 15, color: colors.muted, marginTop: -6 },
   input: {
     minHeight: 52,
-    borderWidth: 2,
-    borderColor: colors.border,
-    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.sm,
     paddingHorizontal: 14,
     fontSize: 18,
     backgroundColor: '#FFFFFF',
@@ -181,15 +185,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    backgroundColor: colors.input,
+    borderRadius: radius.sm,
     paddingLeft: 14,
     minHeight: 52,
   },
   placeName: { fontSize: 17, color: colors.text, flexShrink: 1 },
   removeButton: { minHeight: 48, minWidth: 72, alignItems: 'center', justifyContent: 'center' },
   removeText: { fontSize: 16, fontWeight: '700', color: colors.danger },
-  confirm: { gap: 10, padding: 12, borderRadius: 12, backgroundColor: colors.warningBg },
+  confirm: { gap: 10, padding: 14, borderRadius: radius.md, backgroundColor: colors.warningBg },
   confirmText: { fontSize: 16, color: colors.text },
   error: { fontSize: 16, color: colors.danger },
 });

@@ -1,14 +1,14 @@
 /// <reference types="node" />
 // Automatiske tester av firestore.rules. Kjøres mot Firebase-emulatoren:
 //   npm run test:rules
-import { readFileSync } from "node:fs";
+import { readFileSync } from 'node:fs';
 
 import {
   assertFails,
   assertSucceeds,
   initializeTestEnvironment,
   type RulesTestEnvironment,
-} from "@firebase/rules-unit-testing";
+} from '@firebase/rules-unit-testing';
 import {
   collection,
   deleteDoc,
@@ -19,34 +19,31 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
-} from "firebase/firestore";
-import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
+} from 'firebase/firestore';
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 
-const TEAM = "test-elg-trapp-47";
+const TEAM = 'test-elg-trapp-47';
 
 let env: RulesTestEnvironment;
 
-function member(name = "Kari") {
+function member(name = 'Kari') {
   return {
     displayName: name,
-    status: "ikke_pa_jobb",
-    place: "annet",
+    status: 'ikke_pa_jobb',
+    place: 'annet',
     updatedAt: serverTimestamp(),
-    workDay: "2026-12-08",
+    workDay: '2026-12-08',
     joinedAt: serverTimestamp(),
   };
 }
 
 const db = (uid: string | null) =>
-  (uid
-    ? env.authenticatedContext(uid)
-    : env.unauthenticatedContext()
-  ).firestore();
+  (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore();
 
 beforeAll(async () => {
   env = await initializeTestEnvironment({
-    projectId: "demo-hjelpehand",
-    firestore: { rules: readFileSync("firestore.rules", "utf8") },
+    projectId: 'demo-hjelpehand',
+    firestore: { rules: readFileSync('firestore.rules', 'utf8') },
   });
 });
 
@@ -57,268 +54,224 @@ afterAll(async () => {
 beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (ctx) => {
-    await setDoc(doc(ctx.firestore(), "teams", TEAM), { name: "Fysio Ahus" });
+    await setDoc(doc(ctx.firestore(), 'teams', TEAM), { name: 'Fysio Ahus' });
   });
 });
 
-async function join(uid: string, name = "Kari") {
-  await setDoc(doc(db(uid), "teams", TEAM, "members", uid), member(name));
+async function join(uid: string, name = 'Kari') {
+  await setDoc(doc(db(uid), 'teams', TEAM, 'members', uid), member(name));
 }
 
-describe("team", () => {
-  it("innlogget kan hente teamet med riktig kode", async () => {
-    await assertSucceeds(getDoc(doc(db("kari"), "teams", TEAM)));
+describe('team', () => {
+  it('innlogget kan hente teamet med riktig kode', async () => {
+    await assertSucceeds(getDoc(doc(db('kari'), 'teams', TEAM)));
   });
 
-  it("ikke innlogget kan ikke hente teamet", async () => {
-    await assertFails(getDoc(doc(db(null), "teams", TEAM)));
+  it('ikke innlogget kan ikke hente teamet', async () => {
+    await assertFails(getDoc(doc(db(null), 'teams', TEAM)));
   });
 
-  it("kan ikke liste alle team", async () => {
-    await assertFails(getDocs(collection(db("kari"), "teams")));
+  it('kan ikke liste alle team', async () => {
+    await assertFails(getDocs(collection(db('kari'), 'teams')));
   });
 
-  it("kan ikke opprette eller endre team fra appen", async () => {
-    await assertFails(
-      setDoc(doc(db("kari"), "teams", "nytt-team-123"), { name: "X" }),
-    );
-    await assertFails(updateDoc(doc(db("kari"), "teams", TEAM), { name: "X" }));
+  it('kan ikke opprette eller endre team fra appen', async () => {
+    await assertFails(setDoc(doc(db('kari'), 'teams', 'nytt-team-123'), { name: 'X' }));
+    await assertFails(updateDoc(doc(db('kari'), 'teams', TEAM), { name: 'X' }));
   });
 });
 
-describe("bli med", () => {
-  it("kan bli med i et team som finnes", async () => {
-    await assertSucceeds(join("kari"));
+describe('bli med', () => {
+  it('kan bli med i et team som finnes', async () => {
+    await assertSucceeds(join('kari'));
   });
 
-  it("kan ikke bli med i et team som ikke finnes", async () => {
-    await assertFails(
-      setDoc(
-        doc(db("kari"), "teams", "feil-kode-1", "members", "kari"),
-        member(),
-      ),
-    );
+  it('kan ikke bli med i et team som ikke finnes', async () => {
+    await assertFails(setDoc(doc(db('kari'), 'teams', 'feil-kode-1', 'members', 'kari'), member()));
   });
 
-  it("kan ikke lage medlemsdokument for en annen", async () => {
-    await assertFails(
-      setDoc(doc(db("kari"), "teams", TEAM, "members", "ola"), member()),
-    );
+  it('kan ikke lage medlemsdokument for en annen', async () => {
+    await assertFails(setDoc(doc(db('kari'), 'teams', TEAM, 'members', 'ola'), member()));
   });
 
-  it("ikke innlogget kan ikke bli med", async () => {
-    await assertFails(
-      setDoc(doc(db(null), "teams", TEAM, "members", "kari"), member()),
-    );
+  it('ikke innlogget kan ikke bli med', async () => {
+    await assertFails(setDoc(doc(db(null), 'teams', TEAM, 'members', 'kari'), member()));
   });
 
-  it("navn kan ikke være tomt eller over 30 tegn", async () => {
-    const ref = doc(db("kari"), "teams", TEAM, "members", "kari");
-    await assertFails(setDoc(ref, member("   ")));
-    await assertFails(setDoc(ref, member("a".repeat(31))));
-    await assertSucceeds(setDoc(ref, member("a".repeat(30))));
+  it('navn kan ikke være tomt eller over 30 tegn', async () => {
+    const ref = doc(db('kari'), 'teams', TEAM, 'members', 'kari');
+    await assertFails(setDoc(ref, member('   ')));
+    await assertFails(setDoc(ref, member('a'.repeat(31))));
+    await assertSucceeds(setDoc(ref, member('a'.repeat(30))));
   });
 
-  it("ugyldig status, sted eller arbeidsdag stoppes", async () => {
-    const ref = doc(db("kari"), "teams", TEAM, "members", "kari");
-    await assertFails(setDoc(ref, { ...member(), status: "sover" }));
-    await assertFails(setDoc(ref, { ...member(), place: "Rom 12, seng 3" }));
-    await assertFails(setDoc(ref, { ...member(), workDay: "i dag" }));
+  it('ugyldig status, sted eller arbeidsdag stoppes', async () => {
+    const ref = doc(db('kari'), 'teams', TEAM, 'members', 'kari');
+    await assertFails(setDoc(ref, { ...member(), status: 'sover' }));
+    await assertFails(setDoc(ref, { ...member(), place: 'Rom 12, seng 3' }));
+    await assertFails(setDoc(ref, { ...member(), workDay: 'i dag' }));
   });
 
-  it("ukjente felt stoppes (f.eks. fritekst)", async () => {
-    const ref = doc(db("kari"), "teams", TEAM, "members", "kari");
-    await assertFails(setDoc(ref, { ...member(), notat: "hei" }));
+  it('ukjente felt stoppes (f.eks. fritekst)', async () => {
+    const ref = doc(db('kari'), 'teams', TEAM, 'members', 'kari');
+    await assertFails(setDoc(ref, { ...member(), notat: 'hei' }));
   });
 
-  it("tidspunkt må være servertid", async () => {
-    const ref = doc(db("kari"), "teams", TEAM, "members", "kari");
-    await assertFails(
-      setDoc(ref, { ...member(), updatedAt: new Date("2020-01-01") }),
-    );
-    await assertFails(
-      setDoc(ref, { ...member(), joinedAt: new Date("2020-01-01") }),
-    );
+  it('tidspunkt må være servertid', async () => {
+    const ref = doc(db('kari'), 'teams', TEAM, 'members', 'kari');
+    await assertFails(setDoc(ref, { ...member(), updatedAt: new Date('2020-01-01') }));
+    await assertFails(setDoc(ref, { ...member(), joinedAt: new Date('2020-01-01') }));
   });
 });
 
-describe("lese teamets data", () => {
-  it("medlem kan lese kollegaer", async () => {
-    await join("kari");
-    await join("ola", "Ola");
-    await assertSucceeds(
-      getDocs(collection(db("kari"), "teams", TEAM, "members")),
-    );
-    await assertSucceeds(
-      getDoc(doc(db("kari"), "teams", TEAM, "members", "ola")),
-    );
+describe('lese teamets data', () => {
+  it('medlem kan lese kollegaer', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    await assertSucceeds(getDocs(collection(db('kari'), 'teams', TEAM, 'members')));
+    await assertSucceeds(getDoc(doc(db('kari'), 'teams', TEAM, 'members', 'ola')));
   });
 
-  it("kan ikke lese teamet uten å være medlem", async () => {
-    await join("ola", "Ola");
-    await assertFails(
-      getDocs(collection(db("fremmed"), "teams", TEAM, "members")),
-    );
-    await assertFails(
-      getDoc(doc(db("fremmed"), "teams", TEAM, "members", "ola")),
-    );
+  it('kan ikke lese teamet uten å være medlem', async () => {
+    await join('ola', 'Ola');
+    await assertFails(getDocs(collection(db('fremmed'), 'teams', TEAM, 'members')));
+    await assertFails(getDoc(doc(db('fremmed'), 'teams', TEAM, 'members', 'ola')));
   });
 
-  it("kan alltid sjekke sitt eget dokument", async () => {
-    await assertSucceeds(
-      getDoc(doc(db("kari"), "teams", TEAM, "members", "kari")),
-    );
+  it('kan alltid sjekke sitt eget dokument', async () => {
+    await assertSucceeds(getDoc(doc(db('kari'), 'teams', TEAM, 'members', 'kari')));
   });
 });
 
-describe("endre og slette", () => {
-  it("kan endre sin egen status", async () => {
-    await join("kari");
+describe('endre og slette', () => {
+  it('kan endre sin egen status', async () => {
+    await join('kari');
     await assertSucceeds(
-      updateDoc(doc(db("kari"), "teams", TEAM, "members", "kari"), {
-        status: "ledig",
+      updateDoc(doc(db('kari'), 'teams', TEAM, 'members', 'kari'), {
+        status: 'ledig',
         updatedAt: serverTimestamp(),
       }),
     );
   });
 
-  it("kan ikke endre andres status", async () => {
-    await join("kari");
-    await join("ola", "Ola");
+  it('kan ikke endre andres status', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
     await assertFails(
-      updateDoc(doc(db("kari"), "teams", TEAM, "members", "ola"), {
-        status: "ledig",
+      updateDoc(doc(db('kari'), 'teams', TEAM, 'members', 'ola'), {
+        status: 'ledig',
         updatedAt: serverTimestamp(),
       }),
     );
   });
 
-  it("kan ikke endre når man ble med", async () => {
-    await join("kari");
+  it('kan ikke endre når man ble med', async () => {
+    await join('kari');
     await assertFails(
-      updateDoc(doc(db("kari"), "teams", TEAM, "members", "kari"), {
+      updateDoc(doc(db('kari'), 'teams', TEAM, 'members', 'kari'), {
         joinedAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       }),
     );
   });
 
-  it("kan slette seg selv, men ikke andre", async () => {
-    await join("kari");
-    await join("ola", "Ola");
-    await assertFails(
-      deleteDoc(doc(db("kari"), "teams", TEAM, "members", "ola")),
-    );
-    await assertSucceeds(
-      deleteDoc(doc(db("kari"), "teams", TEAM, "members", "kari")),
-    );
+  it('kan slette seg selv, men ikke andre', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    await assertFails(deleteDoc(doc(db('kari'), 'teams', TEAM, 'members', 'ola')));
+    await assertSucceeds(deleteDoc(doc(db('kari'), 'teams', TEAM, 'members', 'kari')));
   });
 });
 
-describe("egne steder", () => {
-  const place = (name = "Rom 12", uid = "kari") => ({
+describe('egne steder', () => {
+  const place = (name = 'Rom 12', uid = 'kari') => ({
     name,
     createdByUid: uid,
     createdAt: serverTimestamp(),
   });
 
-  it("medlem kan legge til og se et nytt sted", async () => {
-    await join("kari");
+  it('medlem kan legge til og se et nytt sted', async () => {
+    await join('kari');
+    await assertSucceeds(setDoc(doc(db('kari'), 'teams', TEAM, 'places', 'rom_12'), place()));
+    await assertSucceeds(getDocs(collection(db('kari'), 'teams', TEAM, 'places')));
+  });
+
+  it('norske bokstaver i navnet er greit', async () => {
+    await join('kari');
     await assertSucceeds(
-      setDoc(doc(db("kari"), "teams", TEAM, "places", "rom_12"), place()),
-    );
-    await assertSucceeds(
-      getDocs(collection(db("kari"), "teams", TEAM, "places")),
+      setDoc(doc(db('kari'), 'teams', TEAM, 'places', 'basseng'), place('Bassengøvelse')),
     );
   });
 
-  it("norske bokstaver i navnet er greit", async () => {
-    await join("kari");
-    await assertSucceeds(
-      setDoc(
-        doc(db("kari"), "teams", TEAM, "places", "basseng"),
-        place("Bassengøvelse"),
-      ),
-    );
-  });
-
-  it("ikke-medlem kan verken legge til eller se steder", async () => {
+  it('ikke-medlem kan verken legge til eller se steder', async () => {
     await assertFails(
-      setDoc(
-        doc(db("fremmed"), "teams", TEAM, "places", "rom_12"),
-        place("Rom 12", "fremmed"),
-      ),
+      setDoc(doc(db('fremmed'), 'teams', TEAM, 'places', 'rom_12'), place('Rom 12', 'fremmed')),
     );
+    await assertFails(getDocs(collection(db('fremmed'), 'teams', TEAM, 'places')));
+  });
+
+  it('for langt, for kort eller rare tegn stoppes', async () => {
+    await join('kari');
+    const ref = doc(db('kari'), 'teams', TEAM, 'places', 'x');
+    await assertFails(setDoc(ref, place('a'.repeat(21))));
+    await assertFails(setDoc(ref, place('a')));
+    await assertFails(setDoc(ref, place('Rom 12: Ola N. (f. 1950)')));
+  });
+
+  it('ukjente felt og falsk avsender stoppes', async () => {
+    await join('kari');
+    const ref = doc(db('kari'), 'teams', TEAM, 'places', 'rom_12');
+    await assertFails(setDoc(ref, { ...place(), notat: 'hei' }));
+    await assertFails(setDoc(ref, place('Rom 12', 'ola')));
+  });
+
+  it('steder kan ikke endres, men medlem kan fjerne dem', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    await setDoc(doc(db('kari'), 'teams', TEAM, 'places', 'rom_12'), place());
     await assertFails(
-      getDocs(collection(db("fremmed"), "teams", TEAM, "places")),
-    );
-  });
-
-  it("for langt, for kort eller rare tegn stoppes", async () => {
-    await join("kari");
-    const ref = doc(db("kari"), "teams", TEAM, "places", "x");
-    await assertFails(setDoc(ref, place("a".repeat(21))));
-    await assertFails(setDoc(ref, place("a")));
-    await assertFails(setDoc(ref, place("Rom 12: Ola N. (f. 1950)")));
-  });
-
-  it("ukjente felt og falsk avsender stoppes", async () => {
-    await join("kari");
-    const ref = doc(db("kari"), "teams", TEAM, "places", "rom_12");
-    await assertFails(setDoc(ref, { ...place(), notat: "hei" }));
-    await assertFails(setDoc(ref, place("Rom 12", "ola")));
-  });
-
-  it("steder kan ikke endres, men medlem kan fjerne dem", async () => {
-    await join("kari");
-    await join("ola", "Ola");
-    await setDoc(doc(db("kari"), "teams", TEAM, "places", "rom_12"), place());
-    await assertFails(
-      updateDoc(doc(db("ola"), "teams", TEAM, "places", "rom_12"), {
-        name: "Rom 13",
+      updateDoc(doc(db('ola'), 'teams', TEAM, 'places', 'rom_12'), {
+        name: 'Rom 13',
       }),
     );
-    await assertSucceeds(
-      deleteDoc(doc(db("ola"), "teams", TEAM, "places", "rom_12")),
-    );
+    await assertSucceeds(deleteDoc(doc(db('ola'), 'teams', TEAM, 'places', 'rom_12')));
   });
 
-  it("medlem kan velge et eget sted", async () => {
-    await join("kari");
+  it('medlem kan velge et eget sted', async () => {
+    await join('kari');
     await assertSucceeds(
-      updateDoc(doc(db("kari"), "teams", TEAM, "members", "kari"), {
-        place: "rom_12",
+      updateDoc(doc(db('kari'), 'teams', TEAM, 'members', 'kari'), {
+        place: 'rom_12',
         updatedAt: serverTimestamp(),
       }),
     );
   });
 });
 
-describe("hjelpeforespørsler", () => {
+describe('hjelpeforespørsler', () => {
   function request(fromUid: string, overrides: Record<string, unknown> = {}) {
     return {
       fromUid,
-      fromName: "Anna",
-      place: "treningssal",
-      kind: "forflytning",
+      fromName: 'Anna',
+      place: 'treningssal',
+      kind: 'forflytning',
       helpersNeeded: 1,
       helperUids: [],
       helperNames: [],
       createdAt: serverTimestamp(),
-      workDay: "2026-12-08",
-      state: "open",
+      workDay: '2026-12-08',
+      state: 'open',
       ...overrides,
     };
   }
-  const reqRef = (uid: string, id = "r1") =>
-    doc(db(uid), "teams", TEAM, "requests", id);
+  const reqRef = (uid: string, id = 'r1') => doc(db(uid), 'teams', TEAM, 'requests', id);
   /** «Jeg kommer»-endring: legger uid/navn til etter de som allerede kommer. */
   const come = (
     uid: string,
     name: string,
     before: string[] = [],
     beforeNames: string[] = [],
-    state = "accepted",
+    state = 'accepted',
   ) => ({
     helperUids: [...before, uid],
     helperNames: [...beforeNames, name],
@@ -326,265 +279,218 @@ describe("hjelpeforespørsler", () => {
   });
 
   beforeEach(async () => {
-    await join("anna", "Anna");
-    await join("kari", "Kari");
-    await join("per", "Per");
+    await join('anna', 'Anna');
+    await join('kari', 'Kari');
+    await join('per', 'Per');
   });
 
-  it("medlem kan be om hjelp, og andre medlemmer ser den", async () => {
-    await assertSucceeds(setDoc(reqRef("anna"), request("anna")));
-    await assertSucceeds(getDoc(reqRef("kari")));
-    await assertSucceeds(
-      getDocs(collection(db("kari"), "teams", TEAM, "requests")),
-    );
+  it('medlem kan be om hjelp, og andre medlemmer ser den', async () => {
+    await assertSucceeds(setDoc(reqRef('anna'), request('anna')));
+    await assertSucceeds(getDoc(reqRef('kari')));
+    await assertSucceeds(getDocs(collection(db('kari'), 'teams', TEAM, 'requests')));
   });
 
-  it("ikke-medlem kan verken sende eller se", async () => {
-    await assertFails(setDoc(reqRef("ola"), request("ola")));
-    await setDoc(reqRef("anna"), request("anna"));
-    await assertFails(getDoc(reqRef("ola")));
+  it('ikke-medlem kan verken sende eller se', async () => {
+    await assertFails(setDoc(reqRef('ola'), request('ola')));
+    await setDoc(reqRef('anna'), request('anna'));
+    await assertFails(getDoc(reqRef('ola')));
   });
 
-  it("feil type, falsk avsender, fritekst, ferdige hjelpere eller feil start stoppes", async () => {
+  it('feil type, falsk avsender, fritekst, ferdige hjelpere eller feil start stoppes', async () => {
+    await assertFails(setDoc(reqRef('anna'), request('anna', { kind: 'pasient' })));
+    await assertFails(setDoc(reqRef('anna'), request('kari')));
+    await assertFails(setDoc(reqRef('anna'), request('anna', { text: 'hei' })));
+    await assertFails(setDoc(reqRef('anna'), request('anna', { state: 'accepted' })));
     await assertFails(
-      setDoc(reqRef("anna"), request("anna", { kind: "pasient" })),
+      setDoc(reqRef('anna'), request('anna', { helperUids: ['kari'], helperNames: ['Kari'] })),
     );
-    await assertFails(setDoc(reqRef("anna"), request("kari")));
-    await assertFails(setDoc(reqRef("anna"), request("anna", { text: "hei" })));
-    await assertFails(
-      setDoc(reqRef("anna"), request("anna", { state: "accepted" })),
-    );
-    await assertFails(
-      setDoc(
-        reqRef("anna"),
-        request("anna", { helperUids: ["kari"], helperNames: ["Kari"] }),
-      ),
-    );
-    await assertFails(
-      setDoc(reqRef("anna"), request("anna", { createdAt: new Date(0) })),
-    );
+    await assertFails(setDoc(reqRef('anna'), request('anna', { createdAt: new Date(0) })));
   });
 
-  it("«Ta pasienter» krever et antall fra 1 til 10, og bare den typen har antall", async () => {
-    await assertSucceeds(
-      setDoc(reqRef("anna"), request("anna", { kind: "pasienter", count: 3 })),
+  it('«Ta pasienter» krever et antall fra 1 til 10, og bare den typen har antall', async () => {
+    await assertSucceeds(setDoc(reqRef('anna'), request('anna', { kind: 'pasienter', count: 3 })));
+    await assertFails(setDoc(reqRef('anna', 'r2'), request('anna', { kind: 'pasienter' })));
+    await assertFails(
+      setDoc(reqRef('anna', 'r3'), request('anna', { kind: 'pasienter', count: 0 })),
     );
     await assertFails(
-      setDoc(reqRef("anna", "r2"), request("anna", { kind: "pasienter" })),
+      setDoc(reqRef('anna', 'r4'), request('anna', { kind: 'pasienter', count: 11 })),
     );
     await assertFails(
-      setDoc(
-        reqRef("anna", "r3"),
-        request("anna", { kind: "pasienter", count: 0 }),
-      ),
+      setDoc(reqRef('anna', 'r5'), request('anna', { kind: 'pasienter', count: '3' })),
     );
     await assertFails(
-      setDoc(
-        reqRef("anna", "r4"),
-        request("anna", { kind: "pasienter", count: 11 }),
-      ),
-    );
-    await assertFails(
-      setDoc(
-        reqRef("anna", "r5"),
-        request("anna", { kind: "pasienter", count: "3" }),
-      ),
-    );
-    await assertFails(
-      setDoc(
-        reqRef("anna", "r6"),
-        request("anna", { kind: "forflytning", count: 2 }),
-      ),
+      setDoc(reqRef('anna', 'r6'), request('anna', { kind: 'forflytning', count: 2 })),
     );
   });
 
-  it("kort tekst bare ved «Spørsmål» og «Annet», maks 80 tegn", async () => {
+  it('kort tekst bare ved «Spørsmål» og «Annet», maks 80 tegn', async () => {
     await assertSucceeds(
       setDoc(
-        reqRef("anna"),
-        request("anna", {
-          kind: "sporsmal",
-          note: "Har noen en ekstra rullator?",
+        reqRef('anna'),
+        request('anna', {
+          kind: 'sporsmal',
+          note: 'Har noen en ekstra rullator?',
         }),
       ),
     );
     await assertSucceeds(
-      setDoc(
-        reqRef("anna", "r2"),
-        request("anna", { kind: "annet", note: "Bær utstyr" }),
-      ),
+      setDoc(reqRef('anna', 'r2'), request('anna', { kind: 'annet', note: 'Bær utstyr' })),
     );
     await assertFails(
-      setDoc(
-        reqRef("anna", "r3"),
-        request("anna", { kind: "forflytning", note: "hei" }),
-      ),
+      setDoc(reqRef('anna', 'r3'), request('anna', { kind: 'forflytning', note: 'hei' })),
     );
     await assertFails(
-      setDoc(
-        reqRef("anna", "r4"),
-        request("anna", { kind: "sporsmal", note: "x".repeat(81) }),
-      ),
+      setDoc(reqRef('anna', 'r4'), request('anna', { kind: 'sporsmal', note: 'x'.repeat(81) })),
     );
     await assertFails(
-      setDoc(
-        reqRef("anna", "r5"),
-        request("anna", { kind: "sporsmal", note: "   " }),
-      ),
+      setDoc(reqRef('anna', 'r5'), request('anna', { kind: 'sporsmal', note: '   ' })),
     );
   });
 
-  it("«Tung pasient» trenger 2–4 hjelpere, andre typer bare én", async () => {
+  it('«Tung pasient» trenger 2–4 hjelpere, andre typer bare én', async () => {
     await assertSucceeds(
-      setDoc(
-        reqRef("anna"),
-        request("anna", { kind: "tung", helpersNeeded: 3 }),
-      ),
+      setDoc(reqRef('anna'), request('anna', { kind: 'tung', helpersNeeded: 3 })),
     );
     await assertFails(
-      setDoc(
-        reqRef("anna", "r2"),
-        request("anna", { kind: "tung", helpersNeeded: 1 }),
-      ),
+      setDoc(reqRef('anna', 'r2'), request('anna', { kind: 'tung', helpersNeeded: 1 })),
     );
     await assertFails(
-      setDoc(
-        reqRef("anna", "r3"),
-        request("anna", { kind: "tung", helpersNeeded: 5 }),
-      ),
+      setDoc(reqRef('anna', 'r3'), request('anna', { kind: 'tung', helpersNeeded: 5 })),
     );
     await assertFails(
-      setDoc(
-        reqRef("anna", "r4"),
-        request("anna", { kind: "forflytning", helpersNeeded: 2 }),
-      ),
+      setDoc(reqRef('anna', 'r4'), request('anna', { kind: 'forflytning', helpersNeeded: 2 })),
     );
   });
 
-  it("«Jeg kommer»: en annen kan ta en åpen forespørsel", async () => {
-    await setDoc(reqRef("anna"), request("anna"));
-    await assertSucceeds(updateDoc(reqRef("kari"), come("kari", "Kari")));
+  it('«Jeg kommer»: en annen kan ta en åpen forespørsel', async () => {
+    await setDoc(reqRef('anna'), request('anna'));
+    await assertSucceeds(updateDoc(reqRef('kari'), come('kari', 'Kari')));
   });
 
-  it("kan ikke ta en forespørsel som allerede er tatt", async () => {
-    await setDoc(reqRef("anna"), request("anna"));
-    await updateDoc(reqRef("kari"), come("kari", "Kari"));
-    await assertFails(
-      updateDoc(reqRef("per"), come("per", "Per", ["kari"], ["Kari"])),
-    );
+  it('kan ikke ta en forespørsel som allerede er tatt', async () => {
+    await setDoc(reqRef('anna'), request('anna'));
+    await updateDoc(reqRef('kari'), come('kari', 'Kari'));
+    await assertFails(updateDoc(reqRef('per'), come('per', 'Per', ['kari'], ['Kari'])));
   });
 
-  it("tung pasient: står åpen til nok hjelpere har meldt seg", async () => {
-    await setDoc(
-      reqRef("anna"),
-      request("anna", { kind: "tung", helpersNeeded: 2 }),
-    );
-    await assertFails(updateDoc(reqRef("kari"), come("kari", "Kari")));
-    await assertSucceeds(
-      updateDoc(reqRef("kari"), come("kari", "Kari", [], [], "open")),
-    );
-    await assertFails(
-      updateDoc(
-        reqRef("kari"),
-        come("kari", "Kari", ["kari"], ["Kari"], "open"),
-      ),
-    );
-    await assertFails(
-      updateDoc(reqRef("per"), come("per", "Per", ["kari"], ["Kari"], "open")),
-    );
-    await assertSucceeds(
-      updateDoc(reqRef("per"), come("per", "Per", ["kari"], ["Kari"])),
-    );
+  it('tung pasient: står åpen til nok hjelpere har meldt seg', async () => {
+    await setDoc(reqRef('anna'), request('anna', { kind: 'tung', helpersNeeded: 2 }));
+    await assertFails(updateDoc(reqRef('kari'), come('kari', 'Kari')));
+    await assertSucceeds(updateDoc(reqRef('kari'), come('kari', 'Kari', [], [], 'open')));
+    await assertFails(updateDoc(reqRef('kari'), come('kari', 'Kari', ['kari'], ['Kari'], 'open')));
+    await assertFails(updateDoc(reqRef('per'), come('per', 'Per', ['kari'], ['Kari'], 'open')));
+    await assertSucceeds(updateDoc(reqRef('per'), come('per', 'Per', ['kari'], ['Kari'])));
   });
 
-  it("kan ikke svare i andres navn, endre andre felt, fjerne andre eller ta sin egen", async () => {
-    await setDoc(
-      reqRef("anna"),
-      request("anna", { kind: "tung", helpersNeeded: 3 }),
-    );
-    await updateDoc(reqRef("kari"), come("kari", "Kari", [], [], "open"));
+  it('kan ikke svare i andres navn, endre andre felt, fjerne andre eller ta sin egen', async () => {
+    await setDoc(reqRef('anna'), request('anna', { kind: 'tung', helpersNeeded: 3 }));
+    await updateDoc(reqRef('kari'), come('kari', 'Kari', [], [], 'open'));
+    await assertFails(updateDoc(reqRef('per'), come('ola', 'Ola', ['kari'], ['Kari'], 'open')));
     await assertFails(
-      updateDoc(reqRef("per"), come("ola", "Ola", ["kari"], ["Kari"], "open")),
-    );
-    await assertFails(
-      updateDoc(reqRef("per"), {
-        ...come("per", "Per", ["kari"], ["Kari"], "open"),
-        kind: "annet",
+      updateDoc(reqRef('per'), {
+        ...come('per', 'Per', ['kari'], ['Kari'], 'open'),
+        kind: 'annet',
       }),
     );
+    await assertFails(updateDoc(reqRef('per'), come('per', 'Per', [], [], 'open')));
+    await assertFails(updateDoc(reqRef('per'), come('per', '', ['kari'], ['Kari'], 'open')));
+    await assertFails(updateDoc(reqRef('kari'), { state: 'closed' }));
+    await assertFails(updateDoc(reqRef('anna'), come('anna', 'Anna', ['kari'], ['Kari'], 'open')));
+  });
+
+  it('den som spurte kan avslutte, både åpen og tatt', async () => {
+    await setDoc(reqRef('anna'), request('anna'));
+    await assertSucceeds(updateDoc(reqRef('anna'), { state: 'closed' }));
+    await setDoc(reqRef('anna', 'r2'), request('anna'));
+    await updateDoc(reqRef('kari', 'r2'), come('kari', 'Kari'));
+    await assertSucceeds(updateDoc(reqRef('anna', 'r2'), { state: 'closed' }));
+  });
+
+  it('kan ikke slette forespørsler', async () => {
+    await setDoc(reqRef('anna'), request('anna'));
+    await assertFails(deleteDoc(reqRef('anna')));
+  });
+});
+
+describe('spør direkte og varsle alle', () => {
+  const base = (fromUid: string, extra: Record<string, unknown> = {}) => ({
+    fromUid,
+    fromName: 'Anna',
+    place: 'treningssal',
+    kind: 'forflytning',
+    helpersNeeded: 1,
+    helperUids: [],
+    helperNames: [],
+    createdAt: serverTimestamp(),
+    workDay: '2026-12-08',
+    state: 'open',
+    ...extra,
+  });
+  const ref = (uid: string, id = 'd1') => doc(db(uid), 'teams', TEAM, 'requests', id);
+
+  beforeEach(async () => {
+    await join('anna', 'Anna');
+    await join('kari', 'Kari');
+    await join('per', 'Per');
+  });
+
+  it('kan spørre en kollega direkte, og bare hen kan svare', async () => {
+    await assertSucceeds(setDoc(ref('anna'), base('anna', { toUid: 'kari', toName: 'Kari' })));
     await assertFails(
-      updateDoc(reqRef("per"), come("per", "Per", [], [], "open")),
+      updateDoc(ref('per'), { helperUids: ['per'], helperNames: ['Per'], state: 'accepted' }),
     );
-    await assertFails(
-      updateDoc(reqRef("per"), come("per", "", ["kari"], ["Kari"], "open")),
+    await assertSucceeds(
+      updateDoc(ref('kari'), { helperUids: ['kari'], helperNames: ['Kari'], state: 'accepted' }),
     );
-    await assertFails(updateDoc(reqRef("kari"), { state: "closed" }));
+  });
+
+  it('kan ikke spørre seg selv, en som ikke er med, eller uten navn', async () => {
+    await assertFails(setDoc(ref('anna', 'a'), base('anna', { toUid: 'anna', toName: 'Anna' })));
+    await assertFails(setDoc(ref('anna', 'b'), base('anna', { toUid: 'ola', toName: 'Ola' })));
+    await assertFails(setDoc(ref('anna', 'c'), base('anna', { toUid: 'kari' })));
     await assertFails(
-      updateDoc(
-        reqRef("anna"),
-        come("anna", "Anna", ["kari"], ["Kari"], "open"),
+      setDoc(
+        ref('anna', 'd'),
+        base('anna', { kind: 'tung', helpersNeeded: 2, toUid: 'kari', toName: 'Kari' }),
       ),
     );
   });
 
-  it("den som spurte kan avslutte, både åpen og tatt", async () => {
-    await setDoc(reqRef("anna"), request("anna"));
-    await assertSucceeds(updateDoc(reqRef("anna"), { state: "closed" }));
-    await setDoc(reqRef("anna", "r2"), request("anna"));
-    await updateDoc(reqRef("kari", "r2"), come("kari", "Kari"));
-    await assertSucceeds(updateDoc(reqRef("anna", "r2"), { state: "closed" }));
-  });
-
-  it("kan ikke slette forespørsler", async () => {
-    await setDoc(reqRef("anna"), request("anna"));
-    await assertFails(deleteDoc(reqRef("anna")));
+  it('«varsle alle» er bare true', async () => {
+    await assertSucceeds(setDoc(ref('anna', 'e'), base('anna', { notifyAll: true })));
+    await assertFails(setDoc(ref('anna', 'f'), base('anna', { notifyAll: 'ja' })));
   });
 });
 
-describe("telefonnummer", () => {
-  it("kan legge inn, endre og fjerne eget nummer", async () => {
-    await join("kari");
-    const ref = doc(db("kari"), "teams", TEAM, "members", "kari");
-    await assertSucceeds(
-      updateDoc(ref, { phone: "91234567", updatedAt: serverTimestamp() }),
-    );
-    await assertSucceeds(
-      updateDoc(ref, { phone: "+4791234567", updatedAt: serverTimestamp() }),
-    );
-    await assertSucceeds(
-      updateDoc(ref, { phone: deleteField(), updatedAt: serverTimestamp() }),
-    );
+describe('telefonnummer', () => {
+  it('kan legge inn, endre og fjerne eget nummer', async () => {
+    await join('kari');
+    const ref = doc(db('kari'), 'teams', TEAM, 'members', 'kari');
+    await assertSucceeds(updateDoc(ref, { phone: '91234567', updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ref, { phone: '+4791234567', updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ref, { phone: deleteField(), updatedAt: serverTimestamp() }));
   });
 
-  it("bare siffer, 8–15 stykker", async () => {
-    await join("kari");
-    const ref = doc(db("kari"), "teams", TEAM, "members", "kari");
-    await assertFails(
-      updateDoc(ref, { phone: "1234", updatedAt: serverTimestamp() }),
-    );
-    await assertFails(
-      updateDoc(ref, { phone: "ring meg", updatedAt: serverTimestamp() }),
-    );
-    await assertFails(
-      updateDoc(ref, { phone: "912 34 567", updatedAt: serverTimestamp() }),
-    );
+  it('bare siffer, 8–15 stykker', async () => {
+    await join('kari');
+    const ref = doc(db('kari'), 'teams', TEAM, 'members', 'kari');
+    await assertFails(updateDoc(ref, { phone: '1234', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { phone: 'ring meg', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { phone: '912 34 567', updatedAt: serverTimestamp() }));
   });
 
-  it("kan ikke endre andres nummer", async () => {
-    await join("kari");
-    await join("per", "Per");
-    const ref = doc(db("per"), "teams", TEAM, "members", "kari");
-    await assertFails(
-      updateDoc(ref, { phone: "91234567", updatedAt: serverTimestamp() }),
-    );
+  it('kan ikke endre andres nummer', async () => {
+    await join('kari');
+    await join('per', 'Per');
+    const ref = doc(db('per'), 'teams', TEAM, 'members', 'kari');
+    await assertFails(updateDoc(ref, { phone: '91234567', updatedAt: serverTimestamp() }));
   });
 });
 
-describe("alt annet", () => {
-  it("ukjente samlinger er stengt", async () => {
-    await join("kari");
-    await assertFails(
-      setDoc(doc(db("kari"), "teams", TEAM, "notater", "n1"), { tekst: "x" }),
-    );
+describe('alt annet', () => {
+  it('ukjente samlinger er stengt', async () => {
+    await join('kari');
+    await assertFails(setDoc(doc(db('kari'), 'teams', TEAM, 'notater', 'n1'), { tekst: 'x' }));
   });
 });

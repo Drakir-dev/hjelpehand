@@ -59,12 +59,15 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   - displayName maks 30 tegn
   - place: id fra `src/config/places.ts` eller fra teamets egne steder (`places`-samlingen)
 - `teams/{teamCode}/requests/{id}`:
-  `{ fromUid, fromName, place, kind, count?, helpersNeeded, helperUids, helperNames, createdAt, workDay, state }`
+  `{ fromUid, fromName, place, kind, count?, note?, toUid?, toName?, notifyAll?, helpersNeeded, helperUids, helperNames, createdAt, workDay, state }`
   - kind (hurtigknapp i stedet for fritekst): `forflytning` | `to_personsloft` | `pasienter` |
     `tung` | `sporsmal` | `annet`
   - count: bare for `pasienter` (1–10): «Ta 3 pasienter» (valgt 8. des).
   - note: frivillig kort tekst (1–80 tegn) bare for `sporsmal` og `annet` (valgt 8. des).
     Feltet viser «Ikke skriv pasientinformasjon».
+  - toUid/toName: «Spør» en bestemt ledig kollega direkte (valgt 8. des). Bare den kan svare og
+    se den i «Trenger hjelp nå», og den varsles uansett status. Ikke for `tung`.
+  - notifyAll: `true` = «Varsle alle på jobb» (alle som ikke er Ikke på jobb), ellers bare Ledige.
   - helpersNeeded: 1, eller 2–4 for `tung` («Tung pasient», egen knapp, valgt 8. des).
   - helperUids/helperNames: de som har trykket «Jeg kommer», i rekkefølge.
   - state: `open` | `accepted` (nok hjelpere) | `closed`
@@ -145,8 +148,15 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   Fjernes et sted som noen står på, vises de som «Annet sted».
 
 ## Design
+- Moderne, rolig helsestil (valgt 8. des): lys gråblå bakgrunn, hvite kort med myk skygge,
+  teal hovedfarge (#0F766E), blå for hjelp (#0369A1). Alt ligger i `src/components/ui.tsx`
+  (`colors`, `radius`, `shadow`, `Card`, `SectionLabel`, `BigButton`, `Avatar`, `CallButton`).
+  Bruk disse i stedet for nye farger i hver fil.
+- Kollegalisten viser alle i teamet (også Ikke på jobb, nedtonet nederst), med initialer i
+  statusfarge, «Spør»-knapp ved de som er Ledig, og 📞 når nummer finnes.
 - Store trykkflater (minst 48 px), tydelige farger: Ledig grønn, Opptatt rød, Pause gul,
   Ikke på jobb grå. Tekst i tillegg til farge (fargeblinde).
+- Kodeformat: Prettier (`.prettierrc`: enkle anførselstegn, 100 tegn).
 - Fungerer i stående format på telefon og smalt vindu i nettleser.
 
 ## Arbeidsmåte

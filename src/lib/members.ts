@@ -4,10 +4,8 @@ import {
   deleteField,
   doc,
   onSnapshot,
-  query,
   serverTimestamp,
   updateDoc,
-  where,
   type DocumentSnapshot,
 } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
@@ -57,23 +55,29 @@ const memberRef = (team: string, uid: string) => doc(db, 'teams', team, 'members
 export function useMyMember(team: string, uid: string): Member | null | undefined {
   const [me, setMe] = useState<Member | null | undefined>(undefined);
   useEffect(
-    () => onSnapshot(memberRef(team, uid), (snap) => setMe(toMember(snap)), () => setMe(null)),
+    () =>
+      onSnapshot(
+        memberRef(team, uid),
+        (snap) => setMe(toMember(snap)),
+        () => setMe(null),
+      ),
     [team, uid],
   );
   return me;
 }
 
-/** Kollegaer med dagens arbeidsdag, live. Bare dagens hentes, så det blir få lesinger. */
-export function useTodaysMembers(team: string, today: string): Member[] {
+/** Alle i teamet, live (teamet er lite, 5–15 personer). Gammel arbeidsdag vises som Ikke på jobb. */
+export function useAllMembers(team: string): Member[] {
   const [members, setMembers] = useState<Member[]>([]);
-  useEffect(() => {
-    const q = query(collection(db, 'teams', team, 'members'), where('workDay', '==', today));
-    return onSnapshot(
-      q,
-      (snap) => setMembers(snap.docs.map(toMember).filter((m): m is Member => m !== null)),
-      () => setMembers([]),
-    );
-  }, [team, today]);
+  useEffect(
+    () =>
+      onSnapshot(
+        collection(db, 'teams', team, 'members'),
+        (snap) => setMembers(snap.docs.map(toMember).filter((m): m is Member => m !== null)),
+        () => setMembers([]),
+      ),
+    [team],
+  );
   return members;
 }
 

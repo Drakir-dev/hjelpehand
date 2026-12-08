@@ -1,5 +1,6 @@
 // Varsler mens appen er åpen: hvem skal varsles om hva. Ren logikk, testes i tests/alerts.test.ts.
 import type { HelpRequest } from './requests';
+import type { ShownStatus } from './workDay';
 
 export type Alert =
   | { type: 'ny'; request: HelpRequest }
@@ -14,17 +15,24 @@ export type AlertMemory = {
 
 export const emptyMemory = (): AlertMemory => ({ alerted: new Set(), helpersSeen: new Map() });
 
+/** Skal jeg varsles om denne (andres, åpne) forespørselen nå, gitt min status? */
+export function shouldAlertMe(r: HelpRequest, myUid: string, myStatus: ShownStatus): boolean {
+  if (r.toUid) return r.toUid === myUid;
+  if (r.notifyAll) return myStatus !== 'ikke_pa_jobb';
+  return myStatus === 'ledig';
+}
+
 /**
  * Finner nye varsler og oppdatert minne.
- * - Er jeg Ledig: varsle om andres åpne forespørsler jeg ikke er varslet om før.
- *   Er jeg ikke Ledig, huskes de ikke, så jeg varsles når jeg blir Ledig mens de står åpne.
+ * - Andres åpne forespørsler: varsle hvis `shouldAlertMe` (Ledig, «alle på jobb» eller spurt direkte).
+ *   Varsles jeg ikke nå, huskes den ikke, så jeg varsles når jeg blir Ledig mens den står åpen.
  * - Mine egne: varsle når nye hjelpere kommer til (ikke ved første titt, f.eks. ved oppstart).
  */
 export function computeAlerts(
   memory: AlertMemory,
   requests: HelpRequest[],
   myUid: string,
-  iAmFree: boolean,
+  myStatus: ShownStatus,
 ): { alerts: Alert[]; memory: AlertMemory } {
   const alerts: Alert[] = [];
   const alerted = new Set(memory.alerted);
@@ -43,7 +51,7 @@ export function computeAlerts(
       continue;
     }
     const needsMe = r.state === 'open' && !r.helperUids.includes(myUid);
-    if (needsMe && iAmFree && !alerted.has(r.id)) {
+    if (needsMe && shouldAlertMe(r, myUid, myStatus) && !alerted.has(r.id)) {
       alerts.push({ type: 'ny', request: r });
       alerted.add(r.id);
     }

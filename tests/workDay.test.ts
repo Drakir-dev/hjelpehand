@@ -84,17 +84,26 @@ describe('vist status', () => {
   const now = at('2026-12-08T12:00:00Z'); // 13.00 norsk tid
   it('fersk status vises som den er', () => {
     expect(
-      shownStatus({ status: 'ledig', workDay: '2026-12-08', updatedAt: at('2026-12-08T11:00:00Z') }, now),
+      shownStatus(
+        { status: 'ledig', workDay: '2026-12-08', updatedAt: at('2026-12-08T11:00:00Z') },
+        now,
+      ),
     ).toBe('ledig');
   });
   it('status fra en tidligere arbeidsdag vises som Ikke på jobb', () => {
     expect(
-      shownStatus({ status: 'ledig', workDay: '2026-12-07', updatedAt: at('2026-12-08T01:00:00Z') }, now),
+      shownStatus(
+        { status: 'ledig', workDay: '2026-12-07', updatedAt: at('2026-12-08T01:00:00Z') },
+        now,
+      ),
     ).toBe('ikke_pa_jobb');
   });
   it('gammel status i dag vises som usikker', () => {
     expect(
-      shownStatus({ status: 'opptatt', workDay: '2026-12-08', updatedAt: at('2026-12-08T07:00:00Z') }, now),
+      shownStatus(
+        { status: 'opptatt', workDay: '2026-12-08', updatedAt: at('2026-12-08T07:00:00Z') },
+        now,
+      ),
     ).toBe('usikker');
   });
 });
