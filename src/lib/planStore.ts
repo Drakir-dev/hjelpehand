@@ -50,6 +50,7 @@ export async function addPlanItem(team: string, uid: string, item: NewPlanItem) 
   if (item.place && item.type !== 'fleks') data.place = item.place;
   if (item.repeat === 'once') data.date = item.date;
   if (item.repeat === 'weekly') data.weekday = item.weekday;
+  if (item.clinic) data.clinic = item.clinic;
   await setDoc(ref, data);
 }
 

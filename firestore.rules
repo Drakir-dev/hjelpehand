@@ -135,7 +135,11 @@ service cloud.firestore {
         allow read: if isMember(team);
         allow create: if isMember(team)
           && itemId.matches('^[A-Za-z0-9_-]{1,40}$')
-          && request.resource.data.keys().hasOnly(['uid', 'type', 'place', 'start', 'minutes', 'repeat', 'date', 'weekday', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['uid', 'type', 'place', 'start', 'minutes', 'repeat', 'date', 'weekday', 'clinic', 'createdAt'])
+          // Poliklinikk fra fast liste i appen (src/config/clinics.ts), bare som id.
+          && (!('clinic' in request.resource.data)
+                || (request.resource.data.clinic is string
+                    && request.resource.data.clinic.matches('^[a-z0-9_]{1,24}$')))
           && request.resource.data.keys().hasAll(['uid', 'type', 'start', 'minutes', 'repeat', 'createdAt'])
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.type in ['mote', 'poliklinikk', 'fleks', 'annet']
