@@ -1,16 +1,12 @@
-import { Linking, Platform } from 'react-native';
-
-/** Testbank Fysio ligger som en egen, frittstående side (public/testbank.html). */
-export const TESTBANK_PATH = '/testbank.html';
+import { Linking } from 'react-native';
 
 /**
- * Åpner Testbank Fysio. På nett i samme vindu (også fra hjemskjerm-appen), med «← Hjelpe(h)ånd»
- * øverst for å komme tilbake. Siden lagrer og sender ingenting.
+ * Testbank Fysio utvikles i Rikards eget repo og ligger på GitHub Pages (Rikard 8. des), så
+ * teamet alltid får nyeste versjon. Den er helt adskilt fra Hjelpe(h)ånd og databasen.
  */
+export const TESTBANK_URL = 'https://drakir-dev.github.io/testbank/';
+
+/** Åpner Testbank Fysio i nettleseren (ny fane, eller nettleservindu fra hjemskjerm-appen). */
 export function openTestbank() {
-  if (Platform.OS === 'web' && typeof window !== 'undefined') {
-    window.location.assign(TESTBANK_PATH);
-  } else {
-    Linking.openURL(`https://hjelphand.web.app${TESTBANK_PATH}`);
-  }
+  Linking.openURL(TESTBANK_URL);
 }

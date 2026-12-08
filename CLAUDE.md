@@ -185,12 +185,11 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   `src/lib/calendarStore.ts`.
 
 ## Testbank Fysio (8. des)
-- Rikards egen testside (CFS, Berg, TUG, SPPB m.m. med normverdier og ferdig DIPS-tekst) ligger som
-  frittstående `public/testbank.html` på https://hjelphand.web.app/testbank.html. «🧪 Åpne Testbank»
-  under ⚙ (`src/lib/testbank.ts`) åpner den i samme vindu; «← Hjelpe(h)ånd» øverst går tilbake.
-- Siden skal **aldri** kobles til Firebase eller sende data: den håndterer alder og skårer. Hodet har en
-  Content-Security-Policy som stopper all nettverkstrafikk (også skrifter fra Google). Ny versjon fra
-  Rikard limes inn under hodet, som beholdes.
+- Rikards egen testside (CFS, Berg, TUG, SPPB m.m. med normverdier og ferdig DIPS-tekst) utvikles i
+  hans eget repo og ligger på https://drakir-dev.github.io/testbank/. «🧪 Åpne Testbank» under ⚙
+  (`src/lib/testbank.ts`) åpner den adressen, så teamet alltid får nyeste versjon.
+  `public/testbank.html` sender bare videre dit (for gamle lenker).
+- Testbanken skal **aldri** kobles til Hjelpe(h)ånd sin Firebase eller sende pasientdata.
 
 ## Arbeidsdag og nattlig nullstilling
 - `workDay` = datoen (YYYY-MM-DD) i Europe/Oslo, der klokkeslett før 03.00 norsk tid hører
