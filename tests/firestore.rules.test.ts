@@ -239,9 +239,96 @@ describe('egne steder', () => {
   });
 });
 
-describe('alt annet', () => {
-  it('forespørsler er stengt til steg 7', async () => {
-    await join('kari');
-    await assertFails(setDoc(doc(db('kari'), 'teams', TEAM, 'requests', 'r1'), { kind: 'annet' }));
+describe('hjelpeforespørsler', () => {
+  function request(fromUid: string, overrides: Record<string, unknown> = {}) {
+    return {
+      fromUid,
+      fromName: 'Anna',
+      place: 'treningssal',
+      kind: 'forflytning',
+      createdAt: serverTimestamp(),
+      workDay: '2026-12-08',
+      state: 'open',
+      ...overrides,
+    };
+  }
+  const reqRef = (uid: string, id = 'r1') => doc(db(uid), 'teams', TEAM, 'requests', id);
+  const accept = (name = 'Kari') => ({
+    state: 'accepted',
+    acceptedByUid: 'kari',
+    acceptedByName: name,
+    acceptedAt: serverTimestamp(),
+  });
+
+  beforeEach(async () => {
+    await join('anna', 'Anna');
+    await join('kari', 'Kari');
+  });
+
+  it('medlem kan be om hjelp, og andre medlemmer ser den', async () => {
+    await assertSucceeds(setDoc(reqRef('anna'), request('anna')));
+    await assertSucceeds(getDoc(reqRef('kari')));
+    await assertSucceeds(getDocs(collection(db('kari'), 'teams', TEAM, 'requests')));
+  });
+
+  it('ikke-medlem kan verken sende eller se', async () => {
+    await assertFails(setDoc(reqRef('ola'), request('ola')));
+    await setDoc(reqRef('anna'), request('anna'));
+    await assertFails(getDoc(reqRef('ola')));
+  });
+
+  it('feil type, falsk avsender, fritekst eller feil start-tilstand stoppes', async () => {
+    await assertFails(setDoc(reqRef('anna'), request('anna', { kind: 'pasient' })));
+    await assertFails(setDoc(reqRef('anna'), request('kari')));
+    await assertFails(setDoc(reqRef('anna'), request('anna', { text: 'hei' })));
+    await assertFails(setDoc(reqRef('anna'), request('anna', { state: 'accepted' })));
+    await assertFails(setDoc(reqRef('anna'), request('anna', { createdAt: new Date(0) })));
+  });
+
+  it('«Jeg kommer»: en annen kan ta en åpen forespørsel', async () => {
+    await setDoc(reqRef('anna'), request('anna'));
+    await assertSucceeds(updateDoc(reqRef('kari'), accept()));
+  });
+
+  it('kan ikke ta en forespørsel som allerede er tatt', async () => {
+    await setDoc(reqRef('anna'), request('anna'));
+    await updateDoc(reqRef('kari'), accept());
+    await join('per', 'Per');
+    await assertFails(
+      updateDoc(reqRef('per'), {
+        state: 'accepted',
+        acceptedByUid: 'per',
+        acceptedByName: 'Per',
+        acceptedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  it('kan ikke svare i andres navn, endre andre felt eller ta sin egen', async () => {
+    await setDoc(reqRef('anna'), request('anna'));
+    await assertFails(updateDoc(reqRef('kari'), { ...accept(), acceptedByUid: 'per' }));
+    await assertFails(updateDoc(reqRef('kari'), { ...accept(), kind: 'annet' }));
+    await assertFails(updateDoc(reqRef('kari'), { state: 'closed' }));
+    await assertFails(
+      updateDoc(reqRef('anna'), {
+        state: 'accepted',
+        acceptedByUid: 'anna',
+        acceptedByName: 'Anna',
+        acceptedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  it('den som spurte kan avslutte, både åpen og tatt', async () => {
+    await setDoc(reqRef('anna'), request('anna'));
+    await assertSucceeds(updateDoc(reqRef('anna'), { state: 'closed' }));
+    await setDoc(reqRef('anna', 'r2'), request('anna'));
+    await updateDoc(reqRef('kari', 'r2'), accept());
+    await assertSucceeds(updateDoc(reqRef('anna', 'r2'), { state: 'closed' }));
+  });
+
+  it('kan ikke slette forespørsler', async () => {
+    await setDoc(reqRef('anna'), request('anna'));
+    await assertFails(deleteDoc(reqRef('anna')));
   });
 });

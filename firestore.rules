@@ -35,6 +35,10 @@ service cloud.firestore {
         && d.updatedAt == request.time;
     }
 
+    function validName(n) {
+      return n is string && n.trim().size() >= 1 && n.size() <= 30;
+    }
+
     match /teams/{team} {
       // Teamet kan hentes når man kjenner koden, men aldri listes eller endres fra appen.
       allow get: if signedIn();
@@ -73,6 +77,44 @@ service cloud.firestore {
         allow update: if false;
         // Alle i teamet kan fjerne et eget sted (f.eks. skrivefeil).
         allow delete: if isMember(team);
+      }
+
+      // Hjelpeforespørsler («Be om hjelp»). Hurtigknapp i stedet for fritekst.
+      match /requests/{requestId} {
+        allow read: if isMember(team);
+
+        allow create: if isMember(team)
+          && request.resource.data.keys().hasOnly(['fromUid', 'fromName', 'place', 'kind', 'createdAt', 'workDay', 'state'])
+          && request.resource.data.keys().hasAll(['fromUid', 'fromName', 'place', 'kind', 'createdAt', 'workDay', 'state'])
+          && request.resource.data.fromUid == request.auth.uid
+          && validName(request.resource.data.fromName)
+          && request.resource.data.place is string
+          && request.resource.data.place.matches('^[a-z0-9_]{1,24}$')
+          && request.resource.data.kind in ['forflytning', 'to_personsloft', 'sporsmal', 'annet']
+          && request.resource.data.workDay is string
+          && request.resource.data.workDay.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.state == 'open';
+
+        // «Jeg kommer»: en annen i teamet tar en åpen forespørsel. Bare svarfeltene endres.
+        allow update: if isMember(team)
+          && resource.data.state == 'open'
+          && resource.data.fromUid != request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['state', 'acceptedByUid', 'acceptedByName', 'acceptedAt'])
+          && request.resource.data.state == 'accepted'
+          && request.resource.data.acceptedByUid == request.auth.uid
+          && validName(request.resource.data.acceptedByName)
+          && request.resource.data.acceptedAt == request.time;
+
+        // «Avslutt»: den som spurte lukker sin egen forespørsel. Bare state endres.
+        allow update: if signedIn()
+          && resource.data.fromUid == request.auth.uid
+          && resource.data.state in ['open', 'accepted']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state'])
+          && request.resource.data.state == 'closed';
+
+        allow delete: if false;
       }
     }
   }

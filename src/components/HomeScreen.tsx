@@ -1,9 +1,10 @@
-// Hovedskjermen: min status, mitt sted og kollegaer på jobb.
+// Hovedskjermen: hjelp, min status, mitt sted og kollegaer på jobb.
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ColleagueList } from '@/components/ColleagueList';
+import { HelpSection } from '@/components/HelpSection';
 import { PlaceButtons } from '@/components/PlaceButtons';
 import { SettingsPanel } from '@/components/SettingsPanel';
 import { StatusButtons } from '@/components/StatusButtons';
@@ -16,6 +17,7 @@ import {
   useTodaysMembers,
 } from '@/lib/members';
 import { addPlace, useTeamPlaces } from '@/lib/places';
+import { useTodaysRequests } from '@/lib/requests';
 import type { Membership } from '@/lib/team';
 import { useNow } from '@/lib/useNow';
 import { needsDailyReset, shownStatus, workDayFor, type Status } from '@/lib/workDay';
@@ -29,6 +31,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   const me = useMyMember(team, uid);
   const members = useTodaysMembers(team, today);
   const places = useTeamPlaces(team);
+  const requests = useTodaysRequests(team, today);
   const [showSettings, setShowSettings] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -97,6 +100,16 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
         )}
 
         {error && <Text style={styles.error}>{error}</Text>}
+
+        <HelpSection
+          team={team}
+          uid={uid}
+          me={me}
+          members={members}
+          requests={requests}
+          places={places}
+          now={now}
+        />
 
         <Text style={styles.section}>Min status</Text>
         {myShown === 'usikker' && (
