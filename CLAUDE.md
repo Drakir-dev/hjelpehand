@@ -93,6 +93,7 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 ## Glemt status
 - Er status Ledig, Opptatt eller Pause og `updatedAt` eldre enn 3 timer, vises personen som
   «Usikker (sist oppdatert kl. HH:MM)» i grått, og regnes ikke som Ledig.
+- Selv får man «Er du fortsatt Ledig?» med en «Ja»-knapp i toppen (skriver samme status på nytt).
 
 ## Hjelpeforespørsler
 - «Be om hjelp» viser seks store hurtigknapper (Forflytning, To-personsløft, Ta pasienter,
@@ -106,6 +107,12 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   (iPhone-nettlesere kan ikke vibrere, og lyd virker først etter at man har trykket i appen.)
 - «Jeg kommer» kjøres som Firestore-transaksjon: legger meg til i hjelperlisten. Når listen er
   full (`helpersNeeded`), blir state `accepted`. Aldri flere hjelpere enn det trengs.
+- «Jeg kommer» setter meg Opptatt (valgt 8. des). Hjelpekortet har «Ferdig – sett meg Ledig».
+  Avslutter den som spurte mens jeg fortsatt er Opptatt, spør appen «Ferdig med å hjelpe?»
+  (Ferdig / Nei, fortsatt opptatt). Dette huskes bare lokalt på enheten (`src/lib/helpMemory.ts`,
+  med tester), og glemmes når jeg selv bytter status.
+- Er ingen andre Ledig, er «Varsle alle på jobb» valgt på forhånd.
+- Er jeg Opptatt, vises «Trenger hjelp nå» dempet («Svar bare hvis du kan gå nå»).
 - Den som spurte får banner + vibrasjon når noen svarer, og kan «Avslutte» (`closed`) når som helst.
 - Ingen automatisk lukking utover nattlig nullstilling.
 - Ikke varsle deg selv om egen forespørsel.
@@ -203,6 +210,8 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - Kollegalisten viser alle i teamet (også Ikke på jobb, nedtonet nederst), med faner
   Alle / Ledige / Min post (samme post uansett rom), sted til høyre, initialer i
   statusfarge, «Spør»-knapp ved de som er Ledig, og 📞 når nummer finnes.
+- Tilgjengelighet: bruk `aria-checked`/`aria-selected`/`aria-expanded`, ikke `accessibilityState`
+  (react-native-web viser ikke `accessibilityState` til skjermlesere).
 - Store trykkflater (minst 48 px), tydelige farger: Ledig grønn, Opptatt rød, Pause gul,
   Ikke på jobb grå. Tekst i tillegg til farge (fargeblinde).
 - Kodeformat: Prettier (`.prettierrc`: enkle anførselstegn, 100 tegn).

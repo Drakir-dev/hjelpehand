@@ -59,7 +59,7 @@ export function TopBar({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Sted: ${placeText}. Trykk for å bytte sted.`}
-            accessibilityState={{ expanded: placeOpen }}
+            aria-expanded={placeOpen}
             onPress={onPlace}
             style={({ pressed }) => [
               styles.place,
@@ -76,7 +76,7 @@ export function TopBar({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Innstillinger"
-            accessibilityState={{ expanded: settingsOpen }}
+            aria-expanded={settingsOpen}
             onPress={onSettings}
             style={({ pressed }) => [
               styles.gear,
@@ -105,7 +105,7 @@ export function TopBar({
               key={s}
               accessibilityRole="radio"
               accessibilityLabel={info.label}
-              accessibilityState={{ selected, checked: selected }}
+              aria-checked={selected}
               onPress={() => onStatus(s)}
               style={({ pressed }) => [
                 styles.seg,

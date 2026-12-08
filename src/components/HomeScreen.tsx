@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -23,6 +24,7 @@ import { resetForNewDay, setMyPlace, setMyStatus, useMyMember, useAllMembers } f
 import { addPlace, useTeamPlaces } from '@/lib/places';
 import { useTodaysRequests, type HelpRequest } from '@/lib/requests';
 import { helpKindName } from '@/config/helpKinds';
+import { STATUS_INFO } from '@/config/statuses';
 import { placeNameFrom } from '@/lib/places';
 import { clearListenError, useConnectionProblem } from '@/lib/connection';
 import { useHelpAlerts } from '@/lib/useHelpAlerts';
@@ -128,9 +130,17 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
             }}
             onStatus={(st) => write(() => setMyStatus(team, uid, st))}>
             {myShown === 'usikker' && (
-              <Text style={styles.stale}>
-                Statusen din er over 3 timer gammel. Trykk riktig status over.
-              </Text>
+              <View style={styles.staleRow}>
+                <Text style={styles.stale}>
+                  Er du fortsatt {STATUS_INFO[me.status].label}? Ellers trykk riktig over.
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => write(() => setMyStatus(team, uid, me.status))}
+                  style={({ pressed }) => [styles.staleYes, pressed && { opacity: 0.8 }]}>
+                  <Text style={styles.staleYesText}>Ja</Text>
+                </Pressable>
+              </View>
             )}
           </TopBar>
         </View>
@@ -188,6 +198,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
             onStart={() => write(() => setMyStatus(team, uid, 'ledig'))}
             onSetPlace={(p) => setMyPlace(team, uid, p)}
             onAddPlace={(name) => addPlace(team, uid, name, places)}
+            onSetStatus={(st) => setMyStatus(team, uid, st)}
           />
 
           <Card style={styles.listCard}>
@@ -236,12 +247,17 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
-  stale: {
-    color: '#FEF3C7',
-    fontSize: 15,
-    fontWeight: '700',
-    textAlign: 'center',
+  staleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  stale: { flex: 1, color: '#FEF3C7', fontSize: 16, fontWeight: '700' },
+  staleYes: {
+    minWidth: 72,
+    minHeight: 48,
+    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+  staleYesText: { color: colors.brand, fontSize: 18, fontWeight: '800' },
   listCard: { gap: 8 },
   listTitle: { fontSize: 20, fontWeight: '800', color: colors.text },
   error: { fontSize: 16, color: colors.danger },

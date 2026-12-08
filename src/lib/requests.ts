@@ -81,6 +81,8 @@ export function splitRequests(requests: HelpRequest[], myUid: string) {
     ),
     /** Forespørsler jeg har sagt «Jeg kommer» til, som ikke er avsluttet. */
     helping: byTime.filter((r) => r.helperUids.includes(myUid) && r.state !== 'closed'),
+    /** Alle forespørsler i dag jeg har sagt «Jeg kommer» til, også avsluttede. */
+    helped: byTime.filter((r) => r.helperUids.includes(myUid)),
   };
 }
 

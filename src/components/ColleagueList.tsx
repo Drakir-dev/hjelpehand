@@ -63,7 +63,7 @@ export function ColleagueList({ members, tab, onTab, myPlace, places, myUid, now
             <Pressable
               key={t.id}
               accessibilityRole="tab"
-              accessibilityState={{ selected: on }}
+              aria-selected={on}
               onPress={() => onTab(t.id)}
               style={({ pressed }) => [
                 styles.tab,
