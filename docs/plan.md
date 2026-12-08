@@ -431,4 +431,7 @@ appen i uke to.
 - «Dagens plan» (8. des): møter, poliklinikk og fleks med påminnelse og statusforslag, synlig for
   teamet. Del 1 bygget (varsler når appen er åpen). Del 2 bygget: påminnelse på låst skjerm
   (varseltjenesten hvert 5. minutt, egen lesenøkkel `FIRESTORE_LESER`, se OPPDATERING.md).
+- Teamkalender (idé 8. des, etter bilde av teamets papirkalender; ikke bestemt, vent til etter
+  minitesten): felles hendelser for hele teamet (f.eks. Julelunsj 12:00, med påminnelse til alle)
+  og «Borte i dag / hele uka» (ferie, kurs) ved navnet. Ingen navn fra papirkalenderen lagres.
 - Android-APK som ekte app, hvis noen foretrekker det fremfor hjemskjerm-lenken.
