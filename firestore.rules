@@ -143,8 +143,11 @@ service cloud.firestore {
         allow read: if isMember(team);
         allow create, update: if isMember(team)
           && uid == request.auth.uid
-          && request.resource.data.keys().hasOnly(['endpoint', 'p256dh', 'auth', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['endpoint', 'p256dh', 'auth', 'updatedAt', 'chat'])
           && request.resource.data.keys().hasAll(['endpoint', 'p256dh', 'auth', 'updatedAt'])
+          // Varsel fra teamchatten (valgt 8. des): alltid / viktig (standard) / jobb / aldri.
+          && (!('chat' in request.resource.data)
+                || request.resource.data.chat in ['alltid', 'viktig', 'jobb', 'aldri'])
           && request.resource.data.endpoint is string
           && request.resource.data.endpoint.matches('^https://.{10,900}$')
           && request.resource.data.p256dh is string

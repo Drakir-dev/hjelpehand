@@ -1,0 +1,134 @@
+// Varsel om nye meldinger i teamchatten (ren logikk, testes i tests/chat-push.test.ts).
+// Hver mottaker velger selv i chatten (🔔), lagret som `chat` i pushSubs:
+// - alltid: alle meldinger, hele døgnet
+// - viktig (standard): fravær, syk, vaktbytte og «kommer sent» alltid; vanlige meldinger bare på jobb
+// - jobb: alt, men bare når jeg er på jobb (ikke Borte / Ikke på jobb)
+// - aldri: ingen varsler fra chatten
+import { absenceName, absenceWhen, dayLabel, type Absence } from '../../src/lib/chat';
+import { shownStatus, workDayFor } from '../../src/lib/workDay';
+import type { PushMember } from './logic';
+
+import { toChatPref, type ChatPref } from '../../src/lib/chatPref';
+
+export { toChatPref, type ChatPref };
+
+/** Meldingen slik tjenesten leser den fra Firestore. */
+export type ChatPushMsg = {
+  id: string;
+  uid: string;
+  name: string;
+  at: Date;
+  text?: string;
+  kind?: string;
+  day?: string;
+  sub?: string;
+};
+
+const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
+
+/** En melding fra Firestore REST (fsFields-verdier; `at` er Date). */
+export function toChatMsgPush(raw: unknown): ChatPushMsg | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const id = str(r.id);
+  const uid = str(r.uid);
+  const name = str(r.name);
+  if (!id || !uid || !name || !(r.at instanceof Date)) return null;
+  return {
+    id,
+    uid,
+    name,
+    at: r.at,
+    text: str(r.text),
+    kind: str(r.kind),
+    day: str(r.day),
+    sub: str(r.sub),
+  };
+}
+
+/** Et fravær fra Firestore REST. */
+export function toChatAbsence(id: string, f: Record<string, unknown>): Absence | null {
+  const uid = str(f.uid);
+  const name = str(f.name);
+  const from = str(f.from);
+  const to = str(f.to);
+  if (!uid || !name || !from || !to || (f.kind !== 'syk' && f.kind !== 'fravaer')) return null;
+  if (!(f.createdAt instanceof Date)) return null;
+  return { id, uid, name, kind: f.kind, sub: str(f.sub), from, to, at: f.createdAt };
+}
+
+export type ChatItem = { type: 'msg'; msg: ChatPushMsg } | { type: 'abs'; abs: Absence };
+
+/** Varsel må bes om rett etter sending (hindrer gjentatt mas). */
+export const CHAT_MAX_AGE_MS = 3 * 60 * 1000;
+
+const short = (s: string, n = 120) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+
+/** Viktig = fravær, syk, vaktbytte og «kommer sent». */
+export const isImportant = (i: ChatItem) => i.type === 'abs' || !!i.msg.kind;
+
+export function chatText(i: ChatItem, now: Date): { title: string; body: string; tag: string } {
+  const today = workDayFor(now);
+  if (i.type === 'abs') {
+    const a = i.abs;
+    return a.kind === 'syk'
+      ? { title: `🤒 ${a.name} er syk`, body: absenceWhen(a, today), tag: `chat-a-${a.id}` }
+      : {
+          title: `🌴 ${a.name}: ${absenceName(a)}`,
+          body: absenceWhen(a, today),
+          tag: `chat-a-${a.id}`,
+        };
+  }
+  const m = i.msg;
+  const tag = `chat-${m.id}`;
+  if (m.kind === 'bytte') {
+    return {
+      title: `🔁 ${m.name} vil bytte vakt`,
+      body: `${m.day ? dayLabel(m.day, today) : ''}${m.text ? ` · ${short(m.text)}` : ''}`,
+      tag,
+    };
+  }
+  if (m.kind === 'sent') {
+    return {
+      title: `⏰ ${m.name} kommer sent`,
+      body: `${m.day ? dayLabel(m.day, today) : ''}, ca. ${m.sub ?? ''}`,
+      tag,
+    };
+  }
+  return { title: `💬 ${m.name}`, body: short(m.text ?? ''), tag };
+}
+
+export type ChatPlan =
+  | { ok: false; status: number; reason: string }
+  | { ok: true; recipients: string[]; title: string; body: string; tag: string };
+
+/**
+ * Hvem skal ha varsel. Bare den som skrev, rett etter sending, kan be om det.
+ * `prefs`: valget til hver som har slått på varsler (uid → valg).
+ */
+export function planChatPush(
+  i: ChatItem,
+  callerUid: string,
+  members: PushMember[],
+  prefs: Map<string, ChatPref>,
+  now: Date,
+): ChatPlan {
+  const owner = i.type === 'msg' ? i.msg.uid : i.abs.uid;
+  const at = i.type === 'msg' ? i.msg.at : i.abs.at;
+  if (owner !== callerUid) return { ok: false, status: 403, reason: 'ikke din' };
+  if (Math.abs(now.getTime() - at.getTime()) > CHAT_MAX_AGE_MS) {
+    return { ok: false, status: 409, reason: 'for gammel' };
+  }
+  const important = isImportant(i);
+  const recipients = members
+    .filter((m) => m.uid !== callerUid && prefs.has(m.uid))
+    .filter((m) => {
+      const pref = prefs.get(m.uid)!;
+      if (pref === 'aldri') return false;
+      if (pref === 'alltid') return true;
+      if (pref === 'viktig' && important) return true;
+      return shownStatus(m, now) !== 'ikke_pa_jobb';
+    })
+    .map((m) => m.uid);
+  return { ok: true, recipients, ...chatText(i, now) };
+}
