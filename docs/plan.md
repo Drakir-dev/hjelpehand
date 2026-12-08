@@ -222,7 +222,7 @@ Lag Velkommen-skjermen og teamoppsettet slik CLAUDE.md beskriver.
 
 **Test:** Feil kode gir feilmelding. Riktig kode tar deg videre. Lukk og åpne appen: du kommer rett inn.
 
-### Steg 4: Arbeidsdag
+### Steg 4: Arbeidsdag (ferdig)
 
 ```text
 Lag arbeidsdag-logikken slik CLAUDE.md beskriver, før vi bygger hovedskjermen.

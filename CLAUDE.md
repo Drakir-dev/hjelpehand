@@ -58,8 +58,8 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   - state: `open` | `accepted` | `closed`
 
 ## Arbeidsdag og nattlig nullstilling
-- `workDay` = datoen (YYYY-MM-DD) i Europe/Oslo for tidspunktet nå minus 3 timer.
-  Dagen skifter altså kl. 03.00 norsk tid.
+- `workDay` = datoen (YYYY-MM-DD) i Europe/Oslo, der klokkeslett før 03.00 norsk tid hører
+  til dagen før. Regnes fra norsk klokke (ikke «nå minus 3 timer»), så sommertid blir riktig.
 - Medlem med annen `workDay` enn dagens vises som Ikke på jobb.
 - Forespørsler med annen `workDay` enn dagens vises ikke.
 - Når appen starter eller kommer tilbake i forgrunnen og egen `workDay` er gammel:

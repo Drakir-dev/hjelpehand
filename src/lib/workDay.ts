@@ -1,18 +1,76 @@
-// Arbeidsdag: datoen (YYYY-MM-DD) i Europe/Oslo for tidspunktet minus 3 timer.
-// Dagen skifter altså kl. 03.00 norsk tid. Se CLAUDE.md («Arbeidsdag»).
-// Steg 4 utvider denne filen (usikker status) og testene.
+// All logikk for arbeidsdag og «usikker» status. Se CLAUDE.md («Arbeidsdag» og «Glemt status»).
+//
+// Arbeidsdag: datoen (YYYY-MM-DD) i Europe/Oslo, der dagen skifter kl. 03.00 norsk tid.
+// Tidspunkter før 03.00 hører til dagen før. Regnes ut fra norsk klokke, så overgang til
+// og fra sommertid håndteres riktig.
 
-const DAY_SHIFT_HOURS = 3;
+export const DAY_SHIFT_HOUR = 3;
+export const UNCERTAIN_AFTER_MS = 3 * 60 * 60 * 1000;
 
-const osloDate = new Intl.DateTimeFormat('en-CA', {
+export type Status = 'ledig' | 'opptatt' | 'pause' | 'ikke_pa_jobb';
+/** Det som vises: lagret status, eller «usikker» når den er gammel. */
+export type ShownStatus = Status | 'usikker';
+
+const osloParts = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Europe/Oslo',
   year: 'numeric',
   month: '2-digit',
   day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
 });
+
+function oslo(date: Date) {
+  const parts: Record<string, string> = {};
+  for (const p of osloParts.formatToParts(date)) parts[p.type] = p.value;
+  return {
+    year: Number(parts.year),
+    month: Number(parts.month),
+    day: Number(parts.day),
+    hour: Number(parts.hour) % 24,
+    minute: Number(parts.minute),
+  };
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
 
 /** Arbeidsdagen for et tidspunkt (standard: nå), som 'YYYY-MM-DD'. */
 export function workDayFor(date: Date = new Date()): string {
-  const shifted = new Date(date.getTime() - DAY_SHIFT_HOURS * 60 * 60 * 1000);
-  return osloDate.format(shifted);
+  const t = oslo(date);
+  // Kalenderregning uten tidssone: trekk fra én dag hvis klokken er før 03.00.
+  const d = new Date(Date.UTC(t.year, t.month - 1, t.day));
+  if (t.hour < DAY_SHIFT_HOUR) d.setUTCDate(d.getUTCDate() - 1);
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+}
+
+/** Klokkeslett i norsk tid, «HH:MM». */
+export function osloClock(date: Date): string {
+  const t = oslo(date);
+  return `${pad(t.hour)}:${pad(t.minute)}`;
+}
+
+/** Ledig, Opptatt eller Pause som ikke er oppdatert på 3 timer, regnes som usikker. */
+export function isUncertain(status: Status, updatedAt: Date, now: Date = new Date()): boolean {
+  if (status === 'ikke_pa_jobb') return false;
+  return now.getTime() - updatedAt.getTime() > UNCERTAIN_AFTER_MS;
+}
+
+/**
+ * Statusen som skal vises for et medlem:
+ * - annen arbeidsdag enn i dag → Ikke på jobb (nattlig nullstilling)
+ * - gammel Ledig/Opptatt/Pause → Usikker
+ */
+export function shownStatus(
+  member: { status: Status; workDay: string; updatedAt: Date },
+  now: Date = new Date(),
+): ShownStatus {
+  if (member.workDay !== workDayFor(now)) return 'ikke_pa_jobb';
+  if (isUncertain(member.status, member.updatedAt, now)) return 'usikker';
+  return member.status;
+}
+
+/** Sant når egen lagrede arbeidsdag er gammel, og appen skal skrive Ikke på jobb + ny dag. */
+export function needsDailyReset(myWorkDay: string, now: Date = new Date()): boolean {
+  return myWorkDay !== workDayFor(now);
 }
