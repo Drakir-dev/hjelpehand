@@ -632,6 +632,8 @@ describe('dagens plan', () => {
     await assertFails(setDoc(planRef('anna', 'j'), item('anna', { start: 1440 })));
     await assertFails(setDoc(planRef('anna', 'k'), item('anna', { minutes: 5 })));
     await assertFails(setDoc(planRef('anna', 'l'), item('anna', { place: 'Rom 1!' })));
+    await assertSucceeds(setDoc(planRef('anna', 'm'), item('anna', { clinic: 'orttek' })));
+    await assertFails(setDoc(planRef('anna', 'n'), item('anna', { clinic: 'Pasient Ola' })));
   });
 });
 

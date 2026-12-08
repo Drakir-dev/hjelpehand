@@ -39,6 +39,9 @@ describe('tid og tekst', () => {
     expect(weekdayOf('2026-12-13')).toBe(7);
     expect(repeatText({ repeat: 'weekly', weekday: 2 })).toBe('Hver tirsdag');
     expect(busyText(item())).toBe('Møte til 10:00');
+    expect(busyText(item({ type: 'poliklinikk', clinic: 'orttek', minutes: 390 }))).toBe(
+      'ORTTEK til 15:30',
+    );
     expect(statusFor('fleks')).toBe('ikke_pa_jobb');
     expect(statusFor('poliklinikk')).toBe('opptatt');
   });

@@ -91,7 +91,7 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
     spørren, den spurte og hjelperne. «Jeg kommer» kan ta med ett svar i samme skriving.
   - state: `open` | `accepted` (nok hjelpere) | `closed`
 - `teams/{teamCode}/plan/{id}` («Dagens plan», valgt 8. des):
-  `{ uid, type, place?, start, minutes, repeat, date?, weekday?, createdAt }`
+  `{ uid, type, place?, start, minutes, repeat, date?, weekday?, clinic?, createdAt }`
   - type: `mote` | `poliklinikk` | `fleks` | `annet`. Ingen fritekst. place mangler for fleks.
   - start: minutter etter midnatt norsk tid, minutes: 15–720.
   - repeat: `once` (+ `date` = arbeidsdag) | `weekly` (+ `weekday` 1=man … 7=søn) | `weekdays`.
@@ -106,6 +106,10 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   kommer «Ferdig – sett meg Ledig» etter slutt (i 30 min). Huskes lokalt per dag
   (`usePlanMemory` i `planStore.ts`).
 - Kollegalisten viser «📅 Møte til 10:00» mens en avtale pågår.
+- **Poliklinikker fra arbeidsplanen (8. des):** faste valg øverst i «Min plan»
+  (`src/config/clinics.ts`: navn, tid, ukedager, sted; aldri hvem). Ett trykk legger dem inn
+  som ukentlige avtaler (`clinic`-felt = id), og flere dager kan velges bort. Vises som
+  «ORTTEK til 15:00». Endres ved å rette lista. Ort-ger møte er tolket som 08:45–10:15.
 - Logikk i `src/lib/plan.ts` (`planEvents`, `activeItem`, med tester).
 - Del 2 (ikke bygget): påminnelse på låst skjerm via varseltjenesten (trenger egen lesetilgang).
 - Ikke Outlook-synk: krever IKT-godkjenning, og kalendere kan ha pasientinfo.

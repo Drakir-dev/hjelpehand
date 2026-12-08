@@ -67,7 +67,8 @@ Ikke skriv pasientinformasjon.
 **Ledig kapasitet:** trykk **🙋 Jeg kan ta pasienter** og velg antall. Da står «Kan ta 2 pas.» ved
 navnet ditt. Vil du si fra med en gang, trykk **Varsle alle på jobb**. Fjern det når du er full.
 
-**📅 Min plan:** trykk 📅 øverst for å legge inn møter, poliklinikk og fleks (type, klokkeslett,
+**📅 Min plan:** trykk 📅 øverst. Poliklinikkene fra arbeidsplanen ligger klare: trykk din og
+**Legg inn**, så kommer den hver uke. Andre møter, poliklinikk og fleks legger du inn selv (type, klokkeslett,
 hvor lenge, hvilke dager, sted). Du får påminnelse 10 min før, og når det starter foreslår appen
 «Sett meg Opptatt på Møterom». Kollegene ser «Møte til 10:00» ved navnet ditt.
 

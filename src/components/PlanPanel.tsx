@@ -16,12 +16,14 @@ import {
   expiredItems,
   occursOn,
   repeatText,
+  itemName,
   typeName,
   weekdayOf,
   type PlanItem,
   type PlanType,
   type Repeat,
 } from '@/lib/plan';
+import { CLINICS, toMinutes, type Clinic } from '@/config/clinics';
 import { addPlanItem, removePlanItem } from '@/lib/planStore';
 import { placeNameFrom, type Place } from '@/lib/places';
 
@@ -58,6 +60,8 @@ export function PlanPanel({
   onClose,
 }: Props) {
   const [draft, setDraft] = useState<Draft | null>(null);
+  /** Poliklinikk fra arbeidsplanen som er åpnet for å velge dager. */
+  const [clinicPick, setClinicPick] = useState<{ clinic: Clinic; days: number[] } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const weekday = weekdayOf(today);
@@ -93,7 +97,7 @@ export function PlanPanel({
       <View key={i.id} style={styles.item}>
         <View style={styles.flex}>
           <Text style={styles.itemTime}>
-            {clock(i.start)}–{clock(i.start + i.minutes)} {typeName(i.type)}
+            {clock(i.start)}–{clock(i.start + i.minutes)} {itemName(i)}
           </Text>
           <Text style={styles.itemSub}>
             {[i.place ? placeNameFrom(places, i.place) : null, repeatText(i)]
@@ -103,12 +107,116 @@ export function PlanPanel({
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Fjern ${typeName(i.type)} ${clock(i.start)}`}
+          accessibilityLabel={`Fjern ${itemName(i)} ${clock(i.start)}`}
           disabled={busy === i.id}
           onPress={() => run(i.id, () => removePlanItem(team, i.id))}
           style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}>
           <Text style={styles.linkText}>{busy === i.id ? '…' : 'Fjern'}</Text>
         </Pressable>
+      </View>
+    );
+  }
+
+  /** Dager (1–5) jeg allerede har denne poliklinikken i planen. */
+  const clinicDays = (c: Clinic) =>
+    items.filter((i) => i.clinic === c.id && i.repeat === 'weekly').map((i) => i.weekday ?? 0);
+  const SHORT_DAYS = ['man', 'tir', 'ons', 'tor', 'fre', 'lør', 'søn'];
+
+  function clinicRow(c: Clinic) {
+    const have = clinicDays(c);
+    const open = clinicPick?.clinic.id === c.id;
+    const missing = c.days.filter((d) => !have.includes(d));
+    const all = missing.length === 0;
+    return (
+      <View key={c.id} style={[styles.clinic, open && styles.clinicOpen]}>
+        <Pressable
+          accessibilityRole="button"
+          aria-expanded={open}
+          disabled={all}
+          onPress={() => setClinicPick(open ? null : { clinic: c, days: missing })}
+          style={({ pressed }) => [styles.clinicHead, pressed && styles.pressed]}>
+          <View style={styles.flex}>
+            <Text style={styles.itemTime}>{c.navn}</Text>
+            <Text style={styles.itemSub}>
+              {c.days.map((d) => SHORT_DAYS[d - 1]).join(', ')} · {c.start}–{c.end} ·{' '}
+              {placeNameFrom(places, c.place)}
+            </Text>
+          </View>
+          <Text style={[styles.clinicAction, all && styles.clinicDone]}>
+            {all ? '✓ Lagt inn' : open ? 'Lukk' : '+ Legg til'}
+          </Text>
+        </Pressable>
+        {open && clinicPick && (
+          <View style={styles.form}>
+            {c.days.length > 1 && (
+              <>
+                <Text style={styles.step}>Hvilke dager har du den?</Text>
+                <View style={styles.chips}>
+                  {missing.map((d) => {
+                    const on = clinicPick.days.includes(d);
+                    return (
+                      <Pressable
+                        key={d}
+                        accessibilityRole="checkbox"
+                        aria-checked={on}
+                        onPress={() =>
+                          setClinicPick({
+                            clinic: c,
+                            days: on
+                              ? clinicPick.days.filter((x) => x !== d)
+                              : [...clinicPick.days, d],
+                          })
+                        }
+                        style={({ pressed }) => [
+                          styles.chip,
+                          on && styles.chipOn,
+                          pressed && styles.pressed,
+                        ]}>
+                        <Text style={[styles.chipText, on && styles.chipTextOn]}>
+                          {WEEKDAY_NAMES[d - 1]}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </>
+            )}
+            <BigButton
+              title={
+                clinicPick.days.length === 0
+                  ? 'Velg minst én dag'
+                  : `Legg inn ${c.navn} hver ${clinicPick.days
+                      .slice()
+                      .sort()
+                      .map((d) => WEEKDAY_NAMES[d - 1])
+                      .join(', ')
+                      .replace(/, ([^,]*)$/, ' og $1')}`
+              }
+              disabled={clinicPick.days.length === 0}
+              busy={busy === `klinikk-${c.id}`}
+              onPress={async () => {
+                const days = clinicPick.days;
+                const start = toMinutes(c.start);
+                const ok = await run(`klinikk-${c.id}`, () =>
+                  Promise.all(
+                    days.map((weekday) =>
+                      addPlanItem(team, uid, {
+                        type: c.type,
+                        place: c.place,
+                        start,
+                        minutes: toMinutes(c.end) - start,
+                        repeat: 'weekly',
+                        weekday,
+                        clinic: c.id,
+                      }),
+                    ),
+                  ),
+                );
+                if (ok) setClinicPick(null);
+              }}
+            />
+          </View>
+        )}
       </View>
     );
   }
@@ -266,19 +374,24 @@ export function PlanPanel({
       {draft ? (
         form(draft)
       ) : (
-        <BigButton
-          title="+ Legg til i planen"
-          onPress={() =>
-            setDraft({
-              type: null,
-              place: myPlace,
-              hour: null,
-              quarter: 0,
-              minutes: 60,
-              repeat: 'once',
-            })
-          }
-        />
+        <>
+          <SectionLabel>Poliklinikker og faste møter</SectionLabel>
+          <Text style={styles.help}>Trykk den du har, så legges den inn hver uke.</Text>
+          {CLINICS.map(clinicRow)}
+          <BigButton
+            title="+ Legg til noe annet"
+            onPress={() =>
+              setDraft({
+                type: null,
+                place: myPlace,
+                hour: null,
+                quarter: 0,
+                minutes: 60,
+                repeat: 'once',
+              })
+            }
+          />
+        </>
       )}
 
       <SectionLabel>I dag</SectionLabel>
@@ -314,6 +427,18 @@ const styles = StyleSheet.create({
   center: { alignSelf: 'center' },
   link: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 },
   linkText: { fontSize: 16, fontWeight: '700', color: colors.primary },
+  clinic: {
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    gap: 8,
+  },
+  clinicOpen: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  clinicHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
+  clinicAction: { fontSize: 16, fontWeight: '800', color: colors.primary },
+  clinicDone: { color: '#166534' },
   item: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,6 +1,8 @@
 // «Dagens plan» (valgt 8. des): faste og enkeltstående avtaler (møte, poliklinikk, fleks) med
 // påminnelse før start og forslag om status. Ren logikk uten database, testes i tests/plan.test.ts.
 // Ingen fritekst: bare type, sted og tid, så pasientinformasjon ikke kan havne her.
+import { clinicName } from '../config/clinics';
+
 import type { Status } from './workDay';
 
 export type PlanType = 'mote' | 'poliklinikk' | 'fleks' | 'annet';
@@ -21,6 +23,8 @@ export type PlanItem = {
   date?: string;
   /** «Hver tirsdag»: 1 = mandag … 7 = søndag. */
   weekday?: number;
+  /** Poliklinikk fra arbeidsplanen (src/config/clinics.ts), f.eks. «orttek». */
+  clinic?: string;
 };
 
 export const PLAN_TYPES: { id: PlanType; navn: string; emoji: string }[] = [
@@ -50,6 +54,10 @@ export const WEEKDAY_NAMES = [
 ];
 
 export const typeName = (t: PlanType) => PLAN_TYPES.find((x) => x.id === t)?.navn ?? 'Avtale';
+
+/** Navnet som vises: poliklinikkens navn («ORTTEK») eller typen («Møte»). */
+export const itemName = (i: Pick<PlanItem, 'type' | 'clinic'>) =>
+  clinicName(i.clinic) ?? typeName(i.type);
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -102,7 +110,7 @@ export function activeItem(items: PlanItem[], workDay: string, nowMin: number): 
 
 /** Det kollegene ser ved navnet: «Møte til 10:00». */
 export function busyText(item: PlanItem): string {
-  return `${typeName(item.type)} til ${clock(item.start + item.minutes)}`;
+  return `${itemName(item)} til ${clock(item.start + item.minutes)}`;
 }
 
 /** Statusen appen foreslår når avtalen starter. Fleks = Borte. */
@@ -179,5 +187,6 @@ export function toPlanItem(id: string, d: Record<string, unknown>): PlanItem | n
     repeat,
     date: typeof d.date === 'string' ? d.date : undefined,
     weekday: typeof d.weekday === 'number' ? d.weekday : undefined,
+    clinic: typeof d.clinic === 'string' ? d.clinic : undefined,
   };
 }

@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BigButton, colors, radius, shadow } from '@/components/ui';
-import { clock, planEvents, statusFor, typeName, type PlanEvent, type PlanItem } from '@/lib/plan';
+import { clock, itemName, planEvents, statusFor, type PlanEvent, type PlanItem } from '@/lib/plan';
 import { usePlanMemory } from '@/lib/planStore';
 import type { Banner } from '@/lib/useHelpAlerts';
 import { osloMinutes, type Status } from '@/lib/workDay';
@@ -42,7 +42,7 @@ export function PlanPrompt({
   const handled = new Set(mem.handled);
   const events = planEvents(items, today, osloMinutes(now), handled, new Set(mem.accepted));
   const what = (i: PlanItem) =>
-    `${typeName(i.type)} ${clock(i.start)}–${clock(i.start + i.minutes)}${i.place ? ` · ${placeName(i.place)}` : ''}`;
+    `${itemName(i)} ${clock(i.start)}–${clock(i.start + i.minutes)}${i.place ? ` · ${placeName(i.place)}` : ''}`;
 
   // Banner + lyd én gang: 10 min før og når det starter.
   const bannerKey = events
@@ -56,8 +56,8 @@ export function PlanPrompt({
       tone: 'plan',
       title:
         first.kind === 'snart'
-          ? `📅 ${typeName(first.item.type)} om ${first.item.start - osloMinutes(now)} min`
-          : `📅 ${typeName(first.item.type)} nå`,
+          ? `📅 ${itemName(first.item)} om ${first.item.start - osloMinutes(now)} min`
+          : `📅 ${itemName(first.item)} nå`,
       detail: what(first.item),
     });
     const keys = bannerKey.split('|').map((k) => `${k}:varsel`);
@@ -100,8 +100,8 @@ export function PlanPrompt({
       <Text style={styles.label}>{start ? 'FRA PLANEN DIN' : 'FERDIG?'}</Text>
       <Text style={styles.big}>
         {start
-          ? `${typeName(item.type)} nå`
-          : `${typeName(item.type)} var ferdig kl. ${clock(item.start + item.minutes)}`}
+          ? `${itemName(item)} nå`
+          : `${itemName(item)} var ferdig kl. ${clock(item.start + item.minutes)}`}
       </Text>
       <Text style={styles.detail}>{what(item)}</Text>
       <BigButton title={yesText} onPress={() => answer(true)} />
