@@ -70,6 +70,25 @@ Uten den virker appen som før, bare uten varsler på låst skjerm.
 Får jobben «varsler» rødt kryss med beskjed om flere kontoer: legg også inn
 `CLOUDFLARE_ACCOUNT_ID` (står til høyre på forsiden i Cloudflare under «Account ID»).
 
+### Påminnelser fra «Dagens plan» på låst skjerm (ca. 5 minutter)
+
+Påminnelsene («Møte om 10 min», «ORTTEK nå») sendes av den samme tjenesten hvert 5. minutt
+mellom 06 og 20. Siden ingen trykker på noe da, trenger tjenesten sin egen nøkkel som **bare kan
+lese** databasen. Den kan ikke endre eller slette noe.
+
+1. Åpne https://console.cloud.google.com/iam-admin/serviceaccounts?project=hjelphand
+2. Trykk **+ Opprett tjenestekonto**. Navn: `plan-leser`. Trykk **Opprett og fortsett**.
+3. Rolle: skriv **Cloud Datastore Viewer** i søkefeltet og velg den (bare denne ene). **Ferdig**.
+4. Trykk på `plan-leser` → fanen **Nøkler** → **Legg til nøkkel** → **Opprett ny nøkkel** →
+   **JSON** → **Opprett**. En fil lastes ned.
+5. Åpne filen med Notisblokk, merk alt (Ctrl+A) og kopier (Ctrl+C).
+6. Åpne https://github.com/Drakir-dev/hjelpehand/settings/secrets/actions → **New repository
+   secret**. Name: `FIRESTORE_LESER`. Lim inn. **Add secret**.
+7. Slett den nedlastede filen (og tøm papirkurven).
+8. Gå til **Actions** → «Publiser appen» → **Run workflow**. Når den er grønn, er påminnelsene på.
+
+Uten denne nøkkelen virker alt annet som før; påminnelsene kommer da bare mens appen er åpen.
+
 ## For hånd fra PC (gammel måte, virker fortsatt)
 
 ### Første gang (én gang per PC)

@@ -11,3 +11,8 @@ VAPID_SUBJECT = "https://hjelphand.web.app"
 
 # VAPID_PUBLIC_KEY og VAPID_PRIVATE_KEY er hemmeligheter i Cloudflare.
 # De lages av scripts/vapid-keys.mjs første gang tjenesten publiseres.
+
+# Påminnelser fra «Dagens plan»: hvert 5. minutt (koden hopper over natten, 20:00–06:00).
+# Leser med tjenestekontoen i hemmeligheten FIRESTORE_READER (bare lesetilgang).
+[triggers]
+crons = ["*/5 * * * *"]

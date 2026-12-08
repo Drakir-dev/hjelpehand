@@ -429,5 +429,6 @@ appen i uke to.
 
 - ~~Kort fritekst på forespørsel~~: bygget 8. des som «💬 Svar» (første tilbakemelding fra testen).
 - «Dagens plan» (8. des): møter, poliklinikk og fleks med påminnelse og statusforslag, synlig for
-  teamet. Del 1 bygget (varsler når appen er åpen). Del 2: påminnelse på låst skjerm.
+  teamet. Del 1 bygget (varsler når appen er åpen). Del 2 bygget: påminnelse på låst skjerm
+  (varseltjenesten hvert 5. minutt, egen lesenøkkel `FIRESTORE_LESER`, se OPPDATERING.md).
 - Android-APK som ekte app, hvis noen foretrekker det fremfor hjemskjerm-lenken.
