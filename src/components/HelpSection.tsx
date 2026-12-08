@@ -30,6 +30,7 @@ import {
   type HelpRequest,
 } from '@/lib/requests';
 import { notifyPush } from '@/lib/push';
+import { privacyProblem } from '@/lib/privacy';
 import { ago } from '@/lib/time';
 import { shownStatus } from '@/lib/workDay';
 
@@ -384,7 +385,8 @@ export function HelpSection({
     const needsCount = (c.kind === 'pasienter' || c.kind === 'kapasitet') && !c.count;
     const offer = c.kind === 'kapasitet';
     const needsHelpers = c.kind === 'tung' && !c.helpers;
-    const ready = !needsCount && !needsHelpers;
+    const noteProblem = NOTE_KINDS.includes(c.kind) ? privacyProblem(c.note) : null;
+    const ready = !needsCount && !needsHelpers && !noteProblem;
     const placeText = placeName(c.place);
     return (
       <View style={[styles.card, styles.cardChoose]}>
@@ -433,7 +435,9 @@ export function HelpSection({
           )}
         {NOTE_KINDS.includes(c.kind) && (
           <>
-            <Text style={styles.warning}>Ikke skriv pasientinformasjon.</Text>
+            <Text style={styles.warning} aria-live="polite">
+              {noteProblem ?? 'Ikke skriv pasientinformasjon.'}
+            </Text>
             <TextInput
               style={styles.input}
               value={c.note}
@@ -463,9 +467,11 @@ export function HelpSection({
             {busy === 'send'
               ? 'Sender …'
               : !ready
-                ? needsCount
-                  ? 'Velg antall først'
-                  : 'Velg antall hjelpere først'
+                ? noteProblem
+                  ? 'Ta bort tallet først'
+                  : needsCount
+                    ? 'Velg antall først'
+                    : 'Velg antall hjelpere først'
                 : c.place === NO_PLACE || offer
                   ? 'Send'
                   : `Send – ${placeText}`}

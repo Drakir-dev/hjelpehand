@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { colors, radius } from '@/components/ui';
+import { privacyProblem } from '@/lib/privacy';
 import { MAX_REPLY_LENGTH, type Reply } from '@/lib/requestTypes';
 
 export type QuickChoice = { label: string; onPress: () => void };
@@ -20,7 +21,8 @@ type Props = {
 export function Replies({ replies, myUid, onSend, busy, quick = [] }: Props) {
   const [writing, setWriting] = useState(false);
   const [text, setText] = useState('');
-  const ready = text.trim().length > 0 && !busy;
+  const problem = privacyProblem(text);
+  const ready = text.trim().length > 0 && !busy && !problem;
 
   async function send() {
     if (!ready) return;
@@ -45,12 +47,14 @@ export function Replies({ replies, myUid, onSend, busy, quick = [] }: Props) {
 
       {writing ? (
         <View style={styles.box}>
-          <Text style={styles.warning}>Ikke skriv pasientinformasjon.</Text>
+          <Text style={styles.warning} aria-live="polite">
+            {problem ?? 'Ikke skriv pasientinformasjon.'}
+          </Text>
           <TextInput
             style={styles.input}
             value={text}
             onChangeText={setText}
-            placeholder="Kort svar"
+            placeholder="F.eks. Kommer etter lunsj"
             accessibilityLabel="Kort svar"
             maxLength={MAX_REPLY_LENGTH}
             autoFocus

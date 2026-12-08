@@ -5,6 +5,7 @@
 // - Fravær og «Syk i dag» ligger i `teams/{team}/absences/{id}` (datakilde for teamkalenderen)
 //   og slettes når datoen er passert. De vises i chatten sammen med meldingene.
 import { weekdayOf } from './plan';
+import { privacyProblem } from './privacy';
 
 export const MAX_TEXT = 200;
 export const MAX_PER_MONTH = 2000;
@@ -112,9 +113,7 @@ export function textProblem(text: string): string | null {
   const t = text.trim();
   if (!t) return 'Skriv en melding først.';
   if (t.length > MAX_TEXT) return `Maks ${MAX_TEXT} tegn.`;
-  if (/\d{6}\s?\d{5}/.test(t))
-    return 'Dette ligner et fødselsnummer. Ikke skriv pasientinformasjon.';
-  return null;
+  return privacyProblem(t);
 }
 
 /** Ett innslag i chatten: en melding eller et fravær, sortert på tid. */

@@ -359,6 +359,13 @@ describe('hjelpeforespørsler', () => {
     await assertFails(
       setDoc(reqRef('anna', 'r5'), request('anna', { kind: 'sporsmal', note: '   ' })),
     );
+    // Noe som ligner et fødselsnummer stoppes, også med mellomrom eller på ny linje.
+    await assertFails(
+      setDoc(reqRef('anna', 'r6'), request('anna', { kind: 'annet', note: 'pas 01019912345' })),
+    );
+    await assertFails(
+      setDoc(reqRef('anna', 'r7'), request('anna', { kind: 'annet', note: 'hei\n010199 12345' })),
+    );
   });
 
   it('tilbudet «Kan ta X pasienter» har et antall, og kan gis til én bestemt', async () => {
@@ -541,6 +548,7 @@ describe('fritekstsvar', () => {
     await assertFails(updateDoc(ref('kari'), { replies: [{ ...kari, text: 'x'.repeat(81) }] }));
     await assertFails(updateDoc(ref('kari'), { replies: [{ ...kari, pasient: 'nei' }] }));
     await assertFails(updateDoc(ref('kari'), { replies: [{ uid: 'kari', name: 'Kari' }] }));
+    await assertFails(updateDoc(ref('kari'), { replies: [{ ...kari, text: 'Tar 010199 12345' }] }));
     await assertSucceeds(updateDoc(ref('kari'), { replies: [{ ...kari, text: 'x'.repeat(80) }] }));
   });
 
@@ -820,6 +828,7 @@ describe('teamchat', () => {
     await join('kari');
     await assertFails(send('kari', msg('kari', 'Kari', { text: 'x'.repeat(201) })));
     await assertFails(send('kari', msg('kari', 'Kari', { text: '  ' })));
+    await assertFails(send('kari', msg('kari', 'Kari', { text: 'Sjekk 01019912345' })));
     await assertFails(send('kari', msg('kari', 'Kari', { pasient: 'nei' })));
     await assertFails(
       setDoc(
