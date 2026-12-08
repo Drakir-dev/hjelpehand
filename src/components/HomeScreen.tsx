@@ -140,12 +140,12 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
         <View style={styles.summary}>
           <View style={styles.summaryItem}>
             <Text style={styles.summaryNumber}>{freeNow}</Text>
-            <Text style={styles.summaryLabel}>ledige</Text>
+            <Text style={styles.summaryLabel}>kolleger ledige</Text>
           </View>
           <View style={styles.summaryDivider} />
           <View style={styles.summaryItem}>
             <Text style={styles.summaryNumber}>{onDuty}</Text>
-            <Text style={styles.summaryLabel}>på jobb</Text>
+            <Text style={styles.summaryLabel}>kolleger på jobb</Text>
           </View>
         </View>
 
@@ -291,7 +291,12 @@ const styles = StyleSheet.create({
   },
   summaryItem: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   summaryNumber: { color: '#FFFFFF', fontSize: 28, fontWeight: '800' },
-  summaryLabel: { color: 'rgba(255,255,255,0.85)', fontSize: 15, fontWeight: '600' },
+  summaryLabel: {
+    color: 'rgba(255,255,255,0.85)',
+    fontSize: 15,
+    fontWeight: '600',
+    flexShrink: 1,
+  },
   summaryDivider: {
     width: 1,
     alignSelf: 'stretch',
