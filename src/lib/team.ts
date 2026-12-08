@@ -18,20 +18,36 @@ export function isValidTeamCodeFormat(code: string): boolean {
   return /^[a-z0-9-]{6,60}$/.test(code);
 }
 
-/** Navnet på teamet, eller null hvis koden ikke finnes. */
-export async function fetchTeamName(code: string): Promise<string | null> {
+type TeamInfo = { name: string; admins: string[] };
+
+/** Navn og admin-liste for teamet, eller null hvis koden ikke finnes. */
+async function fetchTeam(code: string): Promise<TeamInfo | null> {
   if (!isValidTeamCodeFormat(code)) return null;
   try {
     const snap = await getDoc(doc(db, 'teams', code));
     if (!snap.exists()) return null;
-    const name = snap.data().name;
-    return typeof name === 'string' ? name : 'Teamet';
+    const data = snap.data();
+    const admins = Array.isArray(data.admins)
+      ? data.admins.filter((a) => typeof a === 'string')
+      : [];
+    return { name: typeof data.name === 'string' ? data.name : 'Teamet', admins };
   } catch {
     return null;
   }
 }
 
-export type Membership = { teamCode: string; teamName: string; displayName: string };
+/** Navnet på teamet, eller null hvis koden ikke finnes. */
+export async function fetchTeamName(code: string): Promise<string | null> {
+  return (await fetchTeam(code))?.name ?? null;
+}
+
+export type Membership = {
+  teamCode: string;
+  teamName: string;
+  displayName: string;
+  /** Står i `admins` i team-dokumentet: kan fjerne kolleger under ⚙. */
+  isAdmin: boolean;
+};
 
 /** Oppretter (eller fornyer) mitt medlemsdokument og husker teamet på denne enheten. */
 export async function joinTeam(uid: string, code: string, rawName: string): Promise<void> {
@@ -62,19 +78,24 @@ export async function loadMembership(uid: string): Promise<Membership | null> {
   const code = await AsyncStorage.getItem(STORAGE_KEY);
   if (!code) return null;
   try {
-    const [memberSnap, teamName] = await Promise.all([
+    const [memberSnap, teamInfo] = await Promise.all([
       getDoc(doc(db, 'teams', code, 'members', uid)),
-      fetchTeamName(code),
+      fetchTeam(code),
     ]);
-    if (!memberSnap.exists() || teamName === null) {
+    if (!memberSnap.exists() || teamInfo === null) {
       await AsyncStorage.removeItem(STORAGE_KEY);
       return null;
     }
     const displayName = memberSnap.data().displayName;
-    return { teamCode: code, teamName, displayName: String(displayName ?? '') };
+    return {
+      teamCode: code,
+      teamName: teamInfo.name,
+      displayName: String(displayName ?? ''),
+      isAdmin: teamInfo.admins.includes(uid),
+    };
   } catch {
     // Uten nett: la brukeren være i teamet, så vi ikke kaster dem ut ved et uhell.
-    return { teamCode: code, teamName: 'Teamet', displayName: '' };
+    return { teamCode: code, teamName: 'Teamet', displayName: '', isAdmin: false };
   }
 }
 
@@ -84,4 +105,10 @@ export async function leaveTeam(uid: string, code: string): Promise<void> {
   await deleteDoc(doc(db, 'teams', code, 'pushSubs', uid)).catch(() => {});
   await deleteDoc(doc(db, 'teams', code, 'members', uid));
   await AsyncStorage.removeItem(STORAGE_KEY);
+}
+
+/** Admin fjerner en kollega fra teamet (gammel bruker eller falskt medlem). */
+export async function removeMember(code: string, memberUid: string): Promise<void> {
+  await deleteDoc(doc(db, 'teams', code, 'pushSubs', memberUid)).catch(() => {});
+  await deleteDoc(doc(db, 'teams', code, 'members', memberUid));
 }

@@ -547,3 +547,47 @@ describe('varselabonnement (web push)', () => {
     await assertSucceeds(deleteDoc(subRef('kari', 'kari')));
   });
 });
+
+describe('admin rydder bort kolleger', () => {
+  async function makeAdmin(uid: string) {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'teams', TEAM), { name: 'Fysio Ahus', admins: [uid] });
+    });
+  }
+  async function addSub(uid: string) {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'teams', TEAM, 'pushSubs', uid), {
+        endpoint: 'https://push.example.com/abc',
+      });
+    });
+  }
+
+  it('admin kan fjerne et annet medlem og abonnementet deres', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    await addSub('ola');
+    await makeAdmin('kari');
+    await assertSucceeds(deleteDoc(doc(db('kari'), 'teams', TEAM, 'pushSubs', 'ola')));
+    await assertSucceeds(deleteDoc(doc(db('kari'), 'teams', TEAM, 'members', 'ola')));
+  });
+
+  it('vanlige medlemmer kan ikke fjerne andre', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    await addSub('kari');
+    await makeAdmin('kari');
+    await assertFails(deleteDoc(doc(db('ola'), 'teams', TEAM, 'members', 'kari')));
+    await assertFails(deleteDoc(doc(db('ola'), 'teams', TEAM, 'pushSubs', 'kari')));
+  });
+
+  it('admin som ikke er medlem kan ikke fjerne noen', async () => {
+    await join('ola', 'Ola');
+    await makeAdmin('kari');
+    await assertFails(deleteDoc(doc(db('kari'), 'teams', TEAM, 'members', 'ola')));
+  });
+
+  it('ingen kan gjøre seg selv til admin', async () => {
+    await join('kari');
+    await assertFails(updateDoc(doc(db('kari'), 'teams', TEAM), { admins: ['kari'] }));
+  });
+});

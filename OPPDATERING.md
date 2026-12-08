@@ -105,6 +105,15 @@ npm run deploy:rules
 
 (Alternativt: lim innholdet inn under Firestore → Rules i Firebase-konsollen og trykk Publish.)
 
+## Gjør deg selv til admin (kan fjerne kolleger)
+1. Åpne appen, trykk ⚙ og rull helt ned. Kopier teksten etter «Din bruker-ID:».
+2. Gå til console.firebase.google.com → prosjektet hjelphand → Firestore Database → Data.
+3. Klikk `teams` → teamkoden din → «+ Add field».
+4. Field: `admins`, Type: `array`. Legg inn én verdi av typen `string`: bruker-ID-en din. Lagre.
+5. Lukk appen helt og åpne den igjen. Under ⚙ står nå «Fjern kolleger (admin)».
+
+Bruker-ID-en hører til nettleseren/hjemskjerm-appen. Bruker du både mobil og PC, legg inn begge.
+
 ## Hvis noe går galt
 
 - «Not logged in» eller «Failed to authenticate»: kjør `npx firebase login` igjen.
