@@ -378,6 +378,10 @@ varsler på låst skjerm, uten betalte tjenester og uten Cloud Functions.
 Kolleger som ikke har brukt appen på 14 dager skjules. Admin (bruker-ID i `admins` i team-dokumentet,
 satt for hånd i Firebase-konsollen) kan fjerne kolleger under ⚙. Se CLAUDE.md («Personvern»).
 
+### Poster og rom (valgt 8. des, ferdig)
+Postene S105, S205, S305 og S401 (Poliklinikk) er faste steder. Etter at man har trykket en post,
+kan man trykke romnummer 01–20 (frivillig). Vises som «S205 · rom 07». Se CLAUDE.md («Steder»).
+
 ## Testperioden og åpne spørsmål
 
 Testen varer to uker med ett team, og den regnes som vellykket hvis de fleste fortsatt bruker

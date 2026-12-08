@@ -4,7 +4,7 @@ import { shouldAlertMe } from '../../src/lib/alerts';
 import type { HelpRequest } from '../../src/lib/requestTypes';
 import { shownStatus, type Status } from '../../src/lib/workDay';
 import { helpKindName, type HelpKind } from '../../src/config/helpKinds';
-import { PLACES } from '../../src/config/places';
+import { PLACES, roomText, splitRoom } from '../../src/config/places';
 
 // ---------- Firestore REST: les verdier ----------
 
@@ -145,7 +145,10 @@ export function planPush(
 
 /** Navn på et fast sted, eller null (da må tjenesten slå opp teamets egne steder). */
 export function fixedPlaceName(id: string): string | null {
-  return PLACES.find((p) => p.id === id)?.navn ?? null;
+  const { base, room } = splitRoom(id);
+  const name = PLACES.find((p) => p.id === base)?.navn;
+  if (!name) return null;
+  return room === null ? name : `${name} · ${roomText(room)}`;
 }
 
 /** Leser brukerens uid fra innloggingsbeviset (JWT). Kalles først etter at Firestore har godtatt det. */

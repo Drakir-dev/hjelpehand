@@ -1,9 +1,33 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../src/lib/firebaseApp', () => ({ db: {} }));
-vi.mock('@/config/places', () => ({ PLACES: [] }));
+vi.mock('@/config/places', async () => await import('../src/config/places'));
 
-const { isValidPlaceName, placeIdFromName } = await import('../src/lib/places');
+const { isValidPlaceName, placeIdFromName, placeNameFrom } = await import('../src/lib/places');
+const { splitRoom, withRoom } = await import('../src/config/places');
+
+describe('rom på posten', () => {
+  const places = [
+    { id: 's205', navn: 'S205', custom: false, rom: 20 },
+    { id: 'kontor', navn: 'Kontor', custom: false },
+  ];
+  it('lagrer rom i stedets id', () => {
+    expect(withRoom('s205', 7)).toBe('s205_r07');
+    expect(withRoom('s205', null)).toBe('s205');
+    expect(splitRoom('s205_r07')).toEqual({ base: 's205', room: 7 });
+    expect(splitRoom('s205')).toEqual({ base: 's205', room: null });
+  });
+  it('godtar bare rom 01–20 på steder med rom', () => {
+    expect(splitRoom('s205_r21').room).toBeNull();
+    expect(splitRoom('s205_r00').room).toBeNull();
+    expect(splitRoom('kontor_r03')).toEqual({ base: 'kontor_r03', room: null });
+  });
+  it('viser «S205 · rom 07»', () => {
+    expect(placeNameFrom(places, 's205_r07')).toBe('S205 · rom 07');
+    expect(placeNameFrom(places, 's205')).toBe('S205');
+    expect(placeNameFrom(places, 'sengepost')).toBe('Annet sted');
+  });
+});
 
 describe('placeIdFromName', () => {
   it('lager korte id-er', () => {
