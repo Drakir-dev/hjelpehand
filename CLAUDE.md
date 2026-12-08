@@ -59,6 +59,8 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   Teamkoden skal være lang og vanskelig å gjette (f.eks. tre ord + tall: `bla-elg-trapp-47`).
   Kollegaer får en **invitasjonslenke** med koden i (`<nettadresse>/?team=<kode>`) og skriver
   bare navnet sitt. Feltet for teamkode vises bare når appen åpnes uten lenke.
+  «📤 Del invitasjonslenke» under ⚙ deler lenken (telefonens delemeny) eller kopierer den
+  (`src/lib/invite.ts`, valgt 8. des).
   `place` valideres i reglene bare som form (`^[a-z0-9_]{1,24}$`), så `places.ts` kan endres fritt.
 - `teams/{teamCode}/members/{uid}`: `{ displayName, status, place, updatedAt, workDay, joinedAt, phone?, canTake? }`
   - canTake: «Kan ta X pasienter» (1–6), merke i kollegalisten. Fjernes ved nattlig nullstilling.

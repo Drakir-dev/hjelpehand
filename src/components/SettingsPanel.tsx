@@ -7,10 +7,12 @@ import { BigButton, colors, radius, shadow } from '@/components/ui';
 import { renameMe, setMyPhone, type Member } from '@/lib/members';
 import { cleanPhone, formatPhone, isValidPhone } from '@/lib/phone';
 import { removePlace, type Place } from '@/lib/places';
+import { shareInvite } from '@/lib/invite';
 import { MAX_NAME_LENGTH, leaveTeam } from '@/lib/team';
 
 type Props = {
   team: string;
+  teamName: string;
   uid: string;
   currentName: string;
   currentPhone?: string;
@@ -26,6 +28,7 @@ type Props = {
 
 export function SettingsPanel({
   team,
+  teamName,
   uid,
   currentName,
   currentPhone,
@@ -43,6 +46,7 @@ export function SettingsPanel({
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [inviteMsg, setInviteMsg] = useState<string | null>(null);
 
   const nameChanged = name.trim().length > 0 && name.trim() !== currentName;
 
@@ -92,9 +96,26 @@ export function SettingsPanel({
     }
   }
 
+  async function invite() {
+    setInviteMsg(null);
+    try {
+      const r = await shareInvite(team, teamName);
+      if (r === 'kopiert') setInviteMsg('Lenken er kopiert. Lim den inn i en SMS eller e-post.');
+    } catch {
+      setInviteMsg(`Kunne ikke dele. Lenken er: https://hjelphand.web.app/?team=${team}`);
+    }
+  }
+
   return (
     <View style={styles.panel}>
       <Text style={styles.heading}>Innstillinger</Text>
+
+      <Text style={styles.label}>Inviter kolleger</Text>
+      <Text style={styles.hint}>
+        Send lenken bare til teamet. Den som åpner den, skriver bare navnet sitt.
+      </Text>
+      <BigButton title="📤 Del invitasjonslenke" onPress={invite} />
+      {inviteMsg && <Text style={styles.hint}>{inviteMsg}</Text>}
 
       <Text style={styles.label}>Navnet ditt</Text>
       <TextInput
