@@ -45,6 +45,9 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 ## Datamodell (Firestore, startpunkt)
 - `teams/{teamCode}`: `{ name }`. Opprettes manuelt. Kan leses med get, aldri listes.
   Teamkoden skal være lang og vanskelig å gjette (f.eks. tre ord + tall: `bla-elg-trapp-47`).
+  Kollegaer får en **invitasjonslenke** med koden i (`<nettadresse>/?team=<kode>`) og skriver
+  bare navnet sitt. Feltet for teamkode vises bare når appen åpnes uten lenke.
+  `place` valideres i reglene bare som form (`^[a-z_]{1,20}$`), så `places.ts` kan endres fritt.
 - `teams/{teamCode}/members/{uid}`: `{ displayName, status, place, updatedAt, workDay, joinedAt }`
   - status: `ledig` | `opptatt` | `pause` | `ikke_pa_jobb`
   - displayName maks 30 tegn
@@ -93,7 +96,10 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   `acceptedByUid`, `acceptedByName`, `acceptedAt` (bruk `diff().affectedKeys()`).
   Avsender kan sette `closed`, og bare endre `state`.
 - Reglene testes automatisk (emulator + `@firebase/rules-unit-testing`) fra første gang de skrives.
-- Reglene ligger i `firestore.rules` i repoet og deployes med Firebase-tillegget eller CLI.
+- Reglene ligger i `firestore.rules` i repoet og deployes med Firebase-tillegget eller CLI
+  (eller limes inn under Firestore → Regler i konsollen).
+- Kjør regeltestene med `npm run test:rules` (krever Java), andre tester med `npm test`.
+- Firebase-prosjekt-ID er `hjelphand` (uten e).
 
 ## Gratisgrenser
 - Spark kan aldri gi regning, men går kvoten tom stopper appen til kvoten nullstilles

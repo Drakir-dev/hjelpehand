@@ -1,0 +1,190 @@
+/// <reference types="node" />
+// Automatiske tester av firestore.rules. Kjøres mot Firebase-emulatoren:
+//   npm run test:rules
+import { readFileSync } from 'node:fs';
+
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+  type RulesTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+
+const TEAM = 'test-elg-trapp-47';
+
+let env: RulesTestEnvironment;
+
+function member(name = 'Kari') {
+  return {
+    displayName: name,
+    status: 'ikke_pa_jobb',
+    place: 'annet',
+    updatedAt: serverTimestamp(),
+    workDay: '2026-12-08',
+    joinedAt: serverTimestamp(),
+  };
+}
+
+const db = (uid: string | null) =>
+  (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore();
+
+beforeAll(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-hjelpehand',
+    firestore: { rules: readFileSync('firestore.rules', 'utf8') },
+  });
+});
+
+afterAll(async () => {
+  await env.cleanup();
+});
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'teams', TEAM), { name: 'Fysio Ahus' });
+  });
+});
+
+async function join(uid: string, name = 'Kari') {
+  await setDoc(doc(db(uid), 'teams', TEAM, 'members', uid), member(name));
+}
+
+describe('team', () => {
+  it('innlogget kan hente teamet med riktig kode', async () => {
+    await assertSucceeds(getDoc(doc(db('kari'), 'teams', TEAM)));
+  });
+
+  it('ikke innlogget kan ikke hente teamet', async () => {
+    await assertFails(getDoc(doc(db(null), 'teams', TEAM)));
+  });
+
+  it('kan ikke liste alle team', async () => {
+    await assertFails(getDocs(collection(db('kari'), 'teams')));
+  });
+
+  it('kan ikke opprette eller endre team fra appen', async () => {
+    await assertFails(setDoc(doc(db('kari'), 'teams', 'nytt-team-123'), { name: 'X' }));
+    await assertFails(updateDoc(doc(db('kari'), 'teams', TEAM), { name: 'X' }));
+  });
+});
+
+describe('bli med', () => {
+  it('kan bli med i et team som finnes', async () => {
+    await assertSucceeds(join('kari'));
+  });
+
+  it('kan ikke bli med i et team som ikke finnes', async () => {
+    await assertFails(setDoc(doc(db('kari'), 'teams', 'feil-kode-1', 'members', 'kari'), member()));
+  });
+
+  it('kan ikke lage medlemsdokument for en annen', async () => {
+    await assertFails(setDoc(doc(db('kari'), 'teams', TEAM, 'members', 'ola'), member()));
+  });
+
+  it('ikke innlogget kan ikke bli med', async () => {
+    await assertFails(setDoc(doc(db(null), 'teams', TEAM, 'members', 'kari'), member()));
+  });
+
+  it('navn kan ikke være tomt eller over 30 tegn', async () => {
+    const ref = doc(db('kari'), 'teams', TEAM, 'members', 'kari');
+    await assertFails(setDoc(ref, member('   ')));
+    await assertFails(setDoc(ref, member('a'.repeat(31))));
+    await assertSucceeds(setDoc(ref, member('a'.repeat(30))));
+  });
+
+  it('ugyldig status, sted eller arbeidsdag stoppes', async () => {
+    const ref = doc(db('kari'), 'teams', TEAM, 'members', 'kari');
+    await assertFails(setDoc(ref, { ...member(), status: 'sover' }));
+    await assertFails(setDoc(ref, { ...member(), place: 'Rom 12, seng 3' }));
+    await assertFails(setDoc(ref, { ...member(), workDay: 'i dag' }));
+  });
+
+  it('ukjente felt stoppes (f.eks. fritekst)', async () => {
+    const ref = doc(db('kari'), 'teams', TEAM, 'members', 'kari');
+    await assertFails(setDoc(ref, { ...member(), notat: 'hei' }));
+  });
+
+  it('tidspunkt må være servertid', async () => {
+    const ref = doc(db('kari'), 'teams', TEAM, 'members', 'kari');
+    await assertFails(setDoc(ref, { ...member(), updatedAt: new Date('2020-01-01') }));
+    await assertFails(setDoc(ref, { ...member(), joinedAt: new Date('2020-01-01') }));
+  });
+});
+
+describe('lese teamets data', () => {
+  it('medlem kan lese kollegaer', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    await assertSucceeds(getDocs(collection(db('kari'), 'teams', TEAM, 'members')));
+    await assertSucceeds(getDoc(doc(db('kari'), 'teams', TEAM, 'members', 'ola')));
+  });
+
+  it('kan ikke lese teamet uten å være medlem', async () => {
+    await join('ola', 'Ola');
+    await assertFails(getDocs(collection(db('fremmed'), 'teams', TEAM, 'members')));
+    await assertFails(getDoc(doc(db('fremmed'), 'teams', TEAM, 'members', 'ola')));
+  });
+
+  it('kan alltid sjekke sitt eget dokument', async () => {
+    await assertSucceeds(getDoc(doc(db('kari'), 'teams', TEAM, 'members', 'kari')));
+  });
+});
+
+describe('endre og slette', () => {
+  it('kan endre sin egen status', async () => {
+    await join('kari');
+    await assertSucceeds(
+      updateDoc(doc(db('kari'), 'teams', TEAM, 'members', 'kari'), {
+        status: 'ledig',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  it('kan ikke endre andres status', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    await assertFails(
+      updateDoc(doc(db('kari'), 'teams', TEAM, 'members', 'ola'), {
+        status: 'ledig',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  it('kan ikke endre når man ble med', async () => {
+    await join('kari');
+    await assertFails(
+      updateDoc(doc(db('kari'), 'teams', TEAM, 'members', 'kari'), {
+        joinedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  it('kan slette seg selv, men ikke andre', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    await assertFails(deleteDoc(doc(db('kari'), 'teams', TEAM, 'members', 'ola')));
+    await assertSucceeds(deleteDoc(doc(db('kari'), 'teams', TEAM, 'members', 'kari')));
+  });
+});
+
+describe('alt annet', () => {
+  it('forespørsler er stengt til steg 7', async () => {
+    await join('kari');
+    await assertFails(setDoc(doc(db('kari'), 'teams', TEAM, 'requests', 'r1'), { kind: 'annet' }));
+  });
+});

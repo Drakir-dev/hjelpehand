@@ -16,7 +16,7 @@ med ett helt team (5 til 15 personer), og målet er å finne ut om teamet faktis
 | Expo Go | Bare for Rikard mens appen bygges. Kollegaer kan ikke åpne den i Expo Go (Expo endret reglene i 2026). |
 | iPhone-app | Egen iPhone-app krever betalt Apple-konto (ca. 1100 kr/år), så iPhone-brukerne bruker nettlenken. |
 | Database | Firebase gratisplan (Spark). Ingen betaling, ingen Cloud Functions. |
-| Innlogging | Felles, lang teamkode + fritt valgt visningsnavn. Ingen passord eller e-post. |
+| Innlogging | Invitasjonslenke med lang teamkode inni + fritt valgt visningsnavn. Kollegaer skriver bare navnet. Ingen passord eller e-post. |
 | Statuser | Ledig, Opptatt, Pause, Ikke på jobb. Ikke oppdatert på 3 timer vises som «Usikker». |
 | Hva man gjør | Status + sted fra liste. Ingen fritekst i første test. |
 | Steder | Treningssal, Sengepost, Intensiv, Poliklinikk, Kontor, Møterom, Lunsj, Annet. Ligger i én fil som er lett å endre. |
@@ -71,7 +71,7 @@ Appen har bare tre skjermer, og det meste skjer på hovedskjermen med ett trykk.
 
 ### Skjermer
 
-1. **Velkommen** (bare første gang): skriv teamkode og visningsnavn, trykk «Bli med». Teksten «Skriv aldri pasientinformasjon i appen» står tydelig her, sammen med «Ikke bruk privat nettlesing» og en kort forklaring på hvordan man legger appen på hjemskjermen.
+1. **Velkommen** (bare første gang): åpne invitasjonslenken, skriv navnet ditt og trykk «Bli med». (Uten lenke kan man skrive teamkoden selv.) Teksten «Skriv aldri pasientinformasjon i appen» står tydelig her, sammen med «Ikke bruk privat nettlesing» og en kort forklaring på hvordan man legger appen på hjemskjermen.
 2. **Hovedskjerm**, ovenfra og ned:
    - Din status som fire store fargede knapper: Ledig (grønn), Opptatt (rød), Pause (gul), Ikke på jobb (grå).
    - Sted som rad med knapper.
@@ -136,8 +136,8 @@ gir hver telefon eller nettleser en tilfeldig ID. Alle data slettes når testen 
 
 ### Sikkerhet og personvern
 
-- Sikkerhetsreglene i Firebase gjør at bare de som har skrevet riktig teamkode kan lese teamets data.
-- Nettlenken er åpen for alle, så teamkoden er den eneste låsen. Derfor må den være lang. Lekker den, lager du et nytt team-dokument med ny kode og gir teamet den.
+- Sikkerhetsreglene i Firebase gjør at bare de som har fått riktig teamkode (via lenken) kan lese teamets data.
+- Nettlenken er åpen for alle, så teamkoden er den eneste låsen. Derfor må den være lang. Lekker den, lager du et nytt team-dokument med ny kode og sender ny lenke. Lenken behandles som en nøkkel: del den bare med teamet.
 - Hver person kan bare endre sitt eget medlemsdokument. «Jeg kommer» kan bare settes på en åpen forespørsel, bare én gang, og kan ikke endre noe annet i forespørselen.
 - Reglene testes automatisk hver gang de endres.
 - Ingen fritekst betyr at pasientinformasjon nesten ikke kan havne i appen ved et uhell.
@@ -198,7 +198,9 @@ registrere en web-app i prosjektet og hente konfigurasjonen.
 
 **Test:** Startsiden viser «Innlogget: ja». Lukk og åpne appen: ID-en skal være den samme.
 
-### Steg 3: Velkommen-skjerm, team og sikkerhetsregler med tester
+### Steg 3: Velkommen-skjerm, team og sikkerhetsregler med tester (ferdig)
+
+Gjort 8. des med invitasjonslenke (`?team=<kode>`) i stedet for å skrive koden.
 
 ```text
 Lag Velkommen-skjermen og teamoppsettet slik CLAUDE.md beskriver.
