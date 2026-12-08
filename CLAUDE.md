@@ -25,6 +25,8 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   meldinger i teamchatten (maks 200 tegn, stopper noe som ligner fødselsnummer) og navn på
   arrangement i teamkalenderen (maks 40 tegn). «Noen må ta pasienter» har bare et antall, aldri hvem.
   Legges fritekst til senere, skal feltet vise «Ikke skriv pasientinformasjon».
+  Alle fritekstfelt (svar, notat, chat, arrangement) stopper noe som ligner fødselsnummer, både i
+  appen (`src/lib/privacy.ts`) og i reglene (`noIdNumber`) (UX-gjennomgang 8. des).
 - Gratis: Firebase Spark-plan. Ingen betalte tjenester. (Spark har ikke Cloud Functions
   eller planlagte jobber.) Varsler på låst skjerm sendes derfor av en liten gratis
   Cloudflare Worker (`push/`, valgt 8. des).

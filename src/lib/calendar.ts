@@ -6,6 +6,7 @@
 // Gamle hendelser og fravær slettes når datoen er passert.
 import { absenceName, addDays, dayLabel, type Absence, type ChatMsg } from './chat';
 import { clock, weekdayOf } from './plan';
+import { privacyProblem } from './privacy';
 
 export const MAX_TITLE = 40;
 
@@ -89,9 +90,7 @@ export function titleProblem(title: string): string | null {
   const t = title.trim();
   if (t.length < 2) return 'Velg eller skriv hva det gjelder.';
   if (t.length > MAX_TITLE) return `Maks ${MAX_TITLE} tegn.`;
-  if (/\d{6}\s?\d{5}/.test(t))
-    return 'Dette ligner et fødselsnummer. Ikke skriv pasientinformasjon.';
-  return null;
+  return privacyProblem(t);
 }
 
 /** «12:00–13:00», «12:00» eller «Hele dagen». */
