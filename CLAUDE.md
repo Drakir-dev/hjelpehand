@@ -110,6 +110,8 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   (`src/config/clinics.ts`: navn, tid, ukedager, sted; aldri hvem). Ett trykk legger dem inn
   som ukentlige avtaler (`clinic`-felt = id), og flere dager kan velges bort. Vises som
   «ORTTEK til 15:00». Endres ved å rette lista. Ort-ger møte er tolket som 08:45–10:15.
+  Faste teammøter øverst (8. des): Fagmøte man 14:00–15:00, Sektormøte tir og Seksjonsmøte ons
+  12:30–13:15, alle på Møterom (gjettet).
 - Logikk i `src/lib/plan.ts` (`planEvents`, `activeItem`, med tester).
 - **Del 2 (8. des): påminnelse på låst skjerm.** Varseltjenesten kjøres hvert 5. minutt (cron i
   `push/wrangler.toml`, gjør ingenting 20–06). Den leser med en egen tjenestekonto som bare kan lese
