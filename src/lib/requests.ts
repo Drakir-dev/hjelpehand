@@ -14,7 +14,7 @@ import {
 } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
-import type { HelpKind } from '@/config/helpKinds';
+import { MAX_NOTE_LENGTH, NOTE_KINDS, type HelpKind } from '../config/helpKinds';
 
 import { db } from './firebaseApp';
 import { workDayFor } from './workDay';
@@ -29,6 +29,8 @@ export type HelpRequest = {
   kind: string;
   /** Antall pasienter for «Ta pasienter». */
   count?: number;
+  /** Frivillig kort tekst ved «Spørsmål» og «Annet». */
+  note?: string;
   createdAt: Date;
   workDay: string;
   state: RequestState;
@@ -55,6 +57,7 @@ function toRequest(snap: QueryDocumentSnapshot): HelpRequest {
     place: String(d.place ?? 'annet'),
     kind: String(d.kind ?? 'annet'),
     count: typeof d.count === 'number' ? d.count : undefined,
+    note: typeof d.note === 'string' && d.note ? d.note : undefined,
     createdAt: toDate(d.createdAt) ?? new Date(),
     workDay: String(d.workDay ?? ''),
     state: (d.state as RequestState) ?? 'closed',
@@ -103,13 +106,16 @@ export function sendRequest(
   kind: HelpKind,
   count?: number,
   helpersNeeded = 1,
+  note?: string,
 ) {
+  const cleanNote = note?.trim().slice(0, MAX_NOTE_LENGTH);
   return addDoc(requestsCol(team), {
     fromUid: uid,
     fromName,
     place,
     kind,
     ...(kind === 'pasienter' && count ? { count } : {}),
+    ...(NOTE_KINDS.includes(kind) && cleanNote ? { note: cleanNote } : {}),
     helpersNeeded: kind === 'tung' ? helpersNeeded : 1,
     helperUids: [],
     helperNames: [],

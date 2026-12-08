@@ -20,8 +20,8 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 
 ## Faste rammer (endres bare hvis Rikard ber om det)
 - ENKELT OG RASKT: færrest mulig trykk, store knapper.
-- ALDRI pasientinformasjon. Eneste fritekstfelt er visningsnavn, navn på nytt sted og
-  (frivillig) eget telefonnummer. «Ta pasienter» har bare et antall, aldri hvem.
+- ALDRI pasientinformasjon. Eneste fritekstfelt er visningsnavn, navn på nytt sted,
+  (frivillig) eget telefonnummer og (frivillig) kort tekst ved «Spørsmål»/«Annet». «Ta pasienter» har bare et antall, aldri hvem.
   Legges fritekst til senere, skal feltet vise «Ikke skriv pasientinformasjon».
 - Gratis: Firebase Spark-plan. Ingen betalte tjenester. (Spark har ikke Cloud Functions
   eller planlagte jobber.)
@@ -63,6 +63,8 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   - kind (hurtigknapp i stedet for fritekst): `forflytning` | `to_personsloft` | `pasienter` |
     `tung` | `sporsmal` | `annet`
   - count: bare for `pasienter` (1–10): «Ta 3 pasienter» (valgt 8. des).
+  - note: frivillig kort tekst (1–80 tegn) bare for `sporsmal` og `annet` (valgt 8. des).
+    Feltet viser «Ikke skriv pasientinformasjon».
   - helpersNeeded: 1, eller 2–4 for `tung` («Tung pasient», egen knapp, valgt 8. des).
   - helperUids/helperNames: de som har trykket «Jeg kommer», i rekkefølge.
   - state: `open` | `accepted` (nok hjelpere) | `closed`
@@ -84,7 +86,7 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 ## Hjelpeforespørsler
 - «Be om hjelp» viser seks store hurtigknapper (Forflytning, To-personsløft, Ta pasienter,
   Tung pasient, Spørsmål, Annet). Ett trykk sender. «Ta pasienter» spør om antall (1–6),
-  «Tung pasient» om antall hjelpere (2–4). Mitt sted følger med automatisk.
+  «Tung pasient» om antall hjelpere (2–4), «Spørsmål» og «Annet» gir et frivillig tekstfelt. Mitt sted følger med automatisk.
 - Alle på jobb ser åpne forespørsler. Varsel (lyd + vibrasjon der det støttes + banner) bare
   til dem med status Ledig.
 - En knapp «Test varsel» lar hver person sjekke lyd og banner på sin egen telefon.
