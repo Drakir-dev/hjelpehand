@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar, CallButton, colors } from '@/components/ui';
+import { splitRoom } from '@/config/places';
 import { STATUS_INFO } from '@/config/statuses';
 import type { Member } from '@/lib/members';
 import { placeNameFrom, type Place } from '@/lib/places';
@@ -15,8 +16,15 @@ const SORT: Record<ShownStatus, number> = {
   ikke_pa_jobb: 4,
 };
 
+export type ColleagueTab = 'alle' | 'ledige' | 'post';
+
 type Props = {
   members: Member[];
+  /** Fanene øverst i listen (design F): Alle / Ledige / Min post. */
+  tab: ColleagueTab;
+  onTab: (t: ColleagueTab) => void;
+  /** Mitt sted, for «Min post» (samme post, uansett rom). */
+  myPlace: string;
   places: Place[];
   myUid: string;
   now: Date;
@@ -25,22 +33,59 @@ type Props = {
 };
 
 /** Alle i teamet. De som er på jobb først (Ledig øverst), Ikke på jobb nederst og nedtonet. */
-export function ColleagueList({ members, places, myUid, now, onAsk }: Props) {
+export function ColleagueList({ members, tab, onTab, myPlace, places, myUid, now, onAsk }: Props) {
   const today = workDayFor(now);
-  const rows = members
+  const myPost = splitRoom(myPlace).base;
+  const all = members
     .filter((m) => m.uid !== myUid)
     .map((m) => ({ m, shown: shownStatus(m, now) }))
     .sort(
       (a, b) =>
         SORT[a.shown] - SORT[b.shown] || a.m.displayName.localeCompare(b.m.displayName, 'nb'),
     );
-
-  if (rows.length === 0) {
-    return <Text style={styles.empty}>Ingen andre i teamet ennå. Del invitasjonslenken.</Text>;
-  }
+  const free = all.filter((r) => r.shown === 'ledig');
+  const post = all.filter(
+    (r) => r.shown !== 'ikke_pa_jobb' && splitRoom(r.m.place).base === myPost,
+  );
+  const rows = tab === 'ledige' ? free : tab === 'post' ? post : all;
+  const tabs: { id: ColleagueTab; label: string }[] = [
+    { id: 'alle', label: `Alle (${all.length})` },
+    { id: 'ledige', label: `Ledige (${free.length})` },
+    { id: 'post', label: 'Min post' },
+  ];
 
   return (
     <View style={styles.list}>
+      <View style={styles.tabs} accessibilityRole="tablist">
+        {tabs.map((t) => {
+          const on = tab === t.id;
+          return (
+            <Pressable
+              key={t.id}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              onPress={() => onTab(t.id)}
+              style={({ pressed }) => [
+                styles.tab,
+                on && styles.tabOn,
+                pressed && { opacity: 0.8 },
+              ]}>
+              <Text style={[styles.tabText, on && styles.tabTextOn]} numberOfLines={1}>
+                {t.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {rows.length === 0 && (
+        <Text style={styles.empty}>
+          {all.length === 0
+            ? 'Ingen andre i teamet ennå. Del invitasjonslenken.'
+            : tab === 'ledige'
+              ? 'Ingen er ledige akkurat nå.'
+              : 'Ingen andre på jobb på din post nå.'}
+        </Text>
+      )}
       {rows.map(({ m, shown }, i) => {
         const info = STATUS_INFO[shown];
         const uncertain = shown === 'usikker';
@@ -65,14 +110,15 @@ export function ColleagueList({ members, places, myUid, now, onAsk }: Props) {
                     {info.label}
                   </Text>
                   {isNew && <Text style={styles.newBadge}>Ny i dag</Text>}
-                  {!away && (
-                    <Text style={styles.detail} numberOfLines={1}>
-                      {placeNameFrom(places, m.place)} · {ago(m.updatedAt, now)}
-                    </Text>
-                  )}
+                  {!away && <Text style={styles.detail}>{ago(m.updatedAt, now)}</Text>}
                 </View>
               )}
             </View>
+            {!away && !uncertain && (
+              <Text style={styles.where} numberOfLines={2}>
+                {placeNameFrom(places, m.place)}
+              </Text>
+            )}
             <View style={styles.actions}>
               {shown === 'ledig' && onAsk && (
                 <Pressable
@@ -93,8 +139,34 @@ export function ColleagueList({ members, places, myUid, now, onAsk }: Props) {
 }
 
 const styles = StyleSheet.create({
-  list: {},
-  empty: { fontSize: 16, color: colors.muted, paddingVertical: 4 },
+  list: { gap: 4 },
+  empty: { fontSize: 16, color: colors.muted, paddingVertical: 8 },
+  tabs: {
+    flexDirection: 'row',
+    gap: 4,
+    padding: 4,
+    borderRadius: 999,
+    backgroundColor: '#F1F5F9',
+    marginBottom: 4,
+  },
+  tab: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  tabOn: { backgroundColor: '#FFFFFF', boxShadow: '0 1px 4px rgba(15,23,42,0.12)' },
+  tabText: { fontSize: 15, fontWeight: '700', color: '#475569' },
+  tabTextOn: { color: colors.primary },
+  where: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#334155',
+    textAlign: 'right',
+    maxWidth: 110,
+  },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, minHeight: 64 },
   divider: { borderTopWidth: 1, borderTopColor: colors.border },
   away: { opacity: 0.55 },
@@ -121,7 +193,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     overflow: 'hidden',
   },
-  detail: { fontSize: 14, color: colors.muted, flexShrink: 1 },
+  detail: { fontSize: 15, color: colors.muted, flexShrink: 1 },
   greyText: { color: '#94A3B8' },
   newBadge: {
     fontSize: 12,
