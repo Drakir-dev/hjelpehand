@@ -120,6 +120,8 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   Andre kan bare legge seg selv til bakerst i `helperUids`/`helperNames` mens den er `open`,
   og bare endre de feltene + `state` (bruk `diff().affectedKeys()`).
   Avsender kan sette `closed`, og bare endre `state`.
+- Navn kan ikke forfalskes: `fromName`, `toName` og nytt navn i `helperNames` må være lik
+  `displayName` i medlemsdokumentet (`memberName()` i reglene).
 - Reglene testes automatisk (emulator + `@firebase/rules-unit-testing`) fra første gang de skrives.
 - Reglene ligger i `firestore.rules` i repoet og deployes med Firebase-tillegget eller CLI
   (eller limes inn under Firestore → Regler i konsollen).
@@ -130,6 +132,10 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - Spark kan aldri gi regning, men går kvoten tom stopper appen til kvoten nullstilles
   (rundt midnatt Stillehavstid, ca. kl. 09 norsk tid).
 - Skriv aldri til Firestore i en løkke eller for hvert tastetrykk. Lytt bare på det som vises.
+- Kontakt med serveren (`src/lib/connection.ts`, `ConnectionBanner`): alle lyttere sender feil til
+  `reportListenError` (aldri «tom liste» eller «forlatt teamet» ved feil). Medlemslisten melder
+  `fromCache`, og nettleserens online/offline følges. Uten nett vises en gul melding etter noen
+  sekunder; ved feil eller brukt kvote («resource-exhausted») en knapp «Last inn på nytt».
 
 ## Personvern
 - Bruk er frivillig, og kallenavn er greit.

@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AlertBanner } from '@/components/AlertBanner';
 import { ColleagueList } from '@/components/ColleagueList';
+import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { HelpSection } from '@/components/HelpSection';
 import { PlaceButtons } from '@/components/PlaceButtons';
 import { SettingsPanel } from '@/components/SettingsPanel';
@@ -23,6 +24,7 @@ import { addPlace, useTeamPlaces } from '@/lib/places';
 import { useTodaysRequests, type HelpRequest } from '@/lib/requests';
 import { helpKindName } from '@/config/helpKinds';
 import { placeNameFrom } from '@/lib/places';
+import { clearListenError, useConnectionProblem } from '@/lib/connection';
 import { useHelpAlerts } from '@/lib/useHelpAlerts';
 import type { Membership } from '@/lib/team';
 import { useNow } from '@/lib/useNow';
@@ -46,6 +48,10 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
     `${helpKindName(r.kind, r.count, r.helpersNeeded)} · ${placeNameFrom(places, r.place)}`;
   const alerts = useHelpAlerts(requests, uid, myShownStatus, describeRequest);
   const [error, setError] = useState<string | null>(null);
+  const problem = useConnectionProblem();
+
+  // Gammel feil fra forrige gang (f.eks. etter «Forlat teamet») skal ikke henge igjen.
+  useEffect(() => clearListenError(), []);
 
   // Medlemsdokumentet er borte (forlatt på en annen enhet): tilbake til Velkommen.
   useEffect(() => {
@@ -73,7 +79,11 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   if (!me) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        {problem && problem !== 'uten_nett' ? (
+          <ConnectionBanner problem={problem} onReload={onLeft} />
+        ) : (
+          <ActivityIndicator size="large" color={colors.primary} />
+        )}
       </View>
     );
   }
@@ -134,6 +144,8 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
             <Text style={styles.summaryLabel}>på jobb</Text>
           </View>
         </View>
+
+        <ConnectionBanner problem={problem} onReload={onLeft} />
 
         {showSettings && (
           <SettingsPanel
@@ -214,6 +226,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   center: {
     flex: 1,
+    padding: 24,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.background,

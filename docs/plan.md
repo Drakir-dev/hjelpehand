@@ -333,7 +333,13 @@ forespørslene? Var appen åpen? Er svaret stort sett nei, gjør steg 10 før st
 - «Varsle alle på jobb» i «Be om hjelp» varsler alle på jobb uansett status.
 - Krever at reglene publiseres på nytt.
 
-### Steg 9: Pynt og sikkerhetssjekk
+### Steg 9: Pynt og sikkerhetssjekk (ferdig)
+
+Levert 8. des: navn i forespørsler må stemme med medlemsdokumentet (ingen kan sende, svare
+eller spørre i en annens navn), tydelig melding uten nett, egen melding når gratiskvoten er
+brukt opp, «Ingen trenger hjelp nå», og en feil der appen kunne hoppe til Velkommen-skjermen
+ved nettfeil er rettet.
+
 
 ```text
 Gå gjennom hele appen før hele teamet skal teste.

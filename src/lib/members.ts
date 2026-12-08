@@ -10,6 +10,7 @@ import {
 } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
+import { reportFromCache, reportListenError } from './connection';
 import { db } from './firebaseApp';
 import { MAX_NAME_LENGTH } from './team';
 import { workDayFor, type Status } from './workDay';
@@ -59,7 +60,8 @@ export function useMyMember(team: string, uid: string): Member | null | undefine
       onSnapshot(
         memberRef(team, uid),
         (snap) => setMe(toMember(snap)),
-        () => setMe(null),
+        // Feil betyr ikke at jeg har forlatt teamet: vis feilmelding, ikke Velkommen.
+        reportListenError,
       ),
     [team, uid],
   );
@@ -73,8 +75,13 @@ export function useAllMembers(team: string): Member[] {
     () =>
       onSnapshot(
         collection(db, 'teams', team, 'members'),
-        (snap) => setMembers(snap.docs.map(toMember).filter((m): m is Member => m !== null)),
-        () => setMembers([]),
+        // Metadata sier fra når vi mister eller får kontakt med serveren (koster ingen lesing).
+        { includeMetadataChanges: true },
+        (snap) => {
+          reportFromCache(snap.metadata.fromCache);
+          setMembers(snap.docs.map(toMember).filter((m): m is Member => m !== null));
+        },
+        reportListenError,
       ),
     [team],
   );
