@@ -20,7 +20,7 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 
 ## Faste rammer (endres bare hvis Rikard ber om det)
 - ENKELT OG RASKT: færrest mulig trykk, store knapper.
-- ALDRI pasientinformasjon. Første versjon har ingen fritekstfelt utenom visningsnavn.
+- ALDRI pasientinformasjon. Eneste fritekstfelt er visningsnavn og navn på nytt sted.
   Legges fritekst til senere, skal feltet vise «Ikke skriv pasientinformasjon».
 - Gratis: Firebase Spark-plan. Ingen betalte tjenester. (Spark har ikke Cloud Functions
   eller planlagte jobber.)
@@ -50,11 +50,11 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   Teamkoden skal være lang og vanskelig å gjette (f.eks. tre ord + tall: `bla-elg-trapp-47`).
   Kollegaer får en **invitasjonslenke** med koden i (`<nettadresse>/?team=<kode>`) og skriver
   bare navnet sitt. Feltet for teamkode vises bare når appen åpnes uten lenke.
-  `place` valideres i reglene bare som form (`^[a-z_]{1,20}$`), så `places.ts` kan endres fritt.
+  `place` valideres i reglene bare som form (`^[a-z0-9_]{1,24}$`), så `places.ts` kan endres fritt.
 - `teams/{teamCode}/members/{uid}`: `{ displayName, status, place, updatedAt, workDay, joinedAt }`
   - status: `ledig` | `opptatt` | `pause` | `ikke_pa_jobb`
   - displayName maks 30 tegn
-  - place: en verdi fra `src/config/places.ts`
+  - place: id fra `src/config/places.ts` eller fra teamets egne steder (`places`-samlingen)
 - `teams/{teamCode}/requests/{id}`:
   `{ fromUid, fromName, place, kind, createdAt, workDay, state, acceptedByUid, acceptedByName, acceptedAt }`
   - kind (hurtigknapp i stedet for fritekst): `forflytning` | `to_personsloft` | `sporsmal` | `annet`
@@ -116,8 +116,14 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - Nye medlemmer merkes «Ny i dag» i kollegalisten, så falske medlemmer blir lagt merke til.
 
 ## Steder
-- Liste i `src/config/places.ts`, enkel å redigere (Rikard legger til og fjerner selv):
+- Faste steder i `src/config/places.ts`, enkel å redigere:
   Treningssal, Sengepost, Intensiv, Poliklinikk, Kontor, Møterom, Lunsj, Annet.
+- **Egne steder (valgt 8. des):** alle i teamet kan legge til steder med «+ Nytt sted» under
+  «Hvor er du?», og fjerne dem i ⚙ Innstillinger. Lagres i `teams/{teamCode}/places/{id}`:
+  `{ name, createdByUid, createdAt }`. id lages fra navnet (`placeIdFromName` i `src/lib/places.ts`).
+  Navnet er 2–20 tegn: bokstaver, tall, mellomrom, punktum og bindestrek. Feltet viser
+  «Ikke skriv pasientinformasjon». Reglene: bare medlemmer kan lese, lage og slette; ingen endring.
+  Fjernes et sted som noen står på, vises de som «Annet sted».
 
 ## Design
 - Store trykkflater (minst 48 px), tydelige farger: Ledig grønn, Opptatt rød, Pause gul,

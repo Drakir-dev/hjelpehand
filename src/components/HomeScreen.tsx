@@ -15,6 +15,7 @@ import {
   useMyMember,
   useTodaysMembers,
 } from '@/lib/members';
+import { addPlace, useTeamPlaces } from '@/lib/places';
 import type { Membership } from '@/lib/team';
 import { useNow } from '@/lib/useNow';
 import { needsDailyReset, shownStatus, workDayFor, type Status } from '@/lib/workDay';
@@ -27,6 +28,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   const today = workDayFor(now);
   const me = useMyMember(team, uid);
   const members = useTodaysMembers(team, today);
+  const places = useTeamPlaces(team);
   const [showSettings, setShowSettings] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -88,6 +90,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
             team={team}
             uid={uid}
             currentName={me.displayName}
+            places={places}
             onClose={() => setShowSettings(false)}
             onLeft={onLeft}
           />
@@ -105,10 +108,18 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
         />
 
         <Text style={styles.section}>Hvor er du?</Text>
-        <PlaceButtons current={me.place} onSelect={(p) => write(() => setMyPlace(team, uid, p))} />
+        <PlaceButtons
+          places={places}
+          current={me.place}
+          onSelect={(p) => write(() => setMyPlace(team, uid, p))}
+          onAdd={async (name) => {
+            const id = await addPlace(team, uid, name, places);
+            await setMyPlace(team, uid, id);
+          }}
+        />
 
         <Text style={styles.section}>Kollegaer på jobb</Text>
-        <ColleagueList members={members} myUid={uid} now={now} />
+        <ColleagueList members={members} places={places} myUid={uid} now={now} />
       </ScrollView>
     </SafeAreaView>
   );

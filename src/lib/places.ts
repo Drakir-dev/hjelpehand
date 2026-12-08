@@ -1,0 +1,86 @@
+// Egne steder som teamet legger til selv («+ Nytt sted»), i tillegg til de faste i
+// src/config/places.ts.
+import {
+  collection,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  serverTimestamp,
+  setDoc,
+} from 'firebase/firestore';
+import { useEffect, useState } from 'react';
+
+import { PLACES } from '@/config/places';
+
+import { db } from './firebaseApp';
+
+export const MAX_PLACE_NAME = 20;
+export type Place = { id: string; navn: string; custom: boolean };
+
+/** Lager en id av navnet: «Rom 12» → «rom_12», «Bassengøvelse» → «bassengovelse». */
+export function placeIdFromName(name: string): string {
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/æ/g, 'ae')
+    .replace(/[øö]/g, 'o')
+    .replace(/[åä]/g, 'a')
+    .replace(/[éè]/g, 'e')
+    .replace(/ü/g, 'u')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 24);
+}
+
+/** Tillatte tegn: bokstaver (også æøå), tall, mellomrom, punktum og bindestrek. 2–20 tegn. */
+export function isValidPlaceName(name: string): boolean {
+  return /^[A-Za-zÆØÅæøåÉéÜüÖöÄä0-9 .-]{2,20}$/.test(name.trim());
+}
+
+/** Faste steder først, så teamets egne i alfabetisk rekkefølge. Live. */
+export function useTeamPlaces(team: string): Place[] {
+  const [custom, setCustom] = useState<Place[]>([]);
+  useEffect(
+    () =>
+      onSnapshot(
+        collection(db, 'teams', team, 'places'),
+        (snap) =>
+          setCustom(
+            snap.docs
+              .map((d) => ({ id: d.id, navn: String(d.data().name ?? d.id), custom: true }))
+              .sort((a, b) => a.navn.localeCompare(b.navn, 'nb')),
+          ),
+        () => setCustom([]),
+      ),
+    [team],
+  );
+  const fixed: Place[] = PLACES.map((p) => ({ id: p.id, navn: p.navn, custom: false }));
+  const fixedIds = new Set(fixed.map((p) => p.id));
+  return [...fixed, ...custom.filter((p) => !fixedIds.has(p.id))];
+}
+
+/** Legger til et sted (eller finner et som finnes fra før) og gir tilbake id-en. */
+export async function addPlace(
+  team: string,
+  uid: string,
+  rawName: string,
+  existing: Place[],
+): Promise<string> {
+  const name = rawName.trim().replace(/\s+/g, ' ');
+  const id = placeIdFromName(name);
+  if (existing.some((p) => p.id === id)) return id;
+  await setDoc(doc(db, 'teams', team, 'places', id), {
+    name,
+    createdByUid: uid,
+    createdAt: serverTimestamp(),
+  });
+  return id;
+}
+
+export function removePlace(team: string, id: string) {
+  return deleteDoc(doc(db, 'teams', team, 'places', id));
+}
+
+export function placeNameFrom(places: Place[], id: string): string {
+  return places.find((p) => p.id === id)?.navn ?? 'Annet sted';
+}

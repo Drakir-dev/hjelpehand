@@ -182,6 +182,63 @@ describe('endre og slette', () => {
   });
 });
 
+describe('egne steder', () => {
+  const place = (name = 'Rom 12', uid = 'kari') => ({
+    name,
+    createdByUid: uid,
+    createdAt: serverTimestamp(),
+  });
+
+  it('medlem kan legge til og se et nytt sted', async () => {
+    await join('kari');
+    await assertSucceeds(setDoc(doc(db('kari'), 'teams', TEAM, 'places', 'rom_12'), place()));
+    await assertSucceeds(getDocs(collection(db('kari'), 'teams', TEAM, 'places')));
+  });
+
+  it('norske bokstaver i navnet er greit', async () => {
+    await join('kari');
+    await assertSucceeds(setDoc(doc(db('kari'), 'teams', TEAM, 'places', 'basseng'), place('Bassengøvelse')));
+  });
+
+  it('ikke-medlem kan verken legge til eller se steder', async () => {
+    await assertFails(setDoc(doc(db('fremmed'), 'teams', TEAM, 'places', 'rom_12'), place('Rom 12', 'fremmed')));
+    await assertFails(getDocs(collection(db('fremmed'), 'teams', TEAM, 'places')));
+  });
+
+  it('for langt, for kort eller rare tegn stoppes', async () => {
+    await join('kari');
+    const ref = doc(db('kari'), 'teams', TEAM, 'places', 'x');
+    await assertFails(setDoc(ref, place('a'.repeat(21))));
+    await assertFails(setDoc(ref, place('a')));
+    await assertFails(setDoc(ref, place('Rom 12: Ola N. (f. 1950)')));
+  });
+
+  it('ukjente felt og falsk avsender stoppes', async () => {
+    await join('kari');
+    const ref = doc(db('kari'), 'teams', TEAM, 'places', 'rom_12');
+    await assertFails(setDoc(ref, { ...place(), notat: 'hei' }));
+    await assertFails(setDoc(ref, place('Rom 12', 'ola')));
+  });
+
+  it('steder kan ikke endres, men medlem kan fjerne dem', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    await setDoc(doc(db('kari'), 'teams', TEAM, 'places', 'rom_12'), place());
+    await assertFails(updateDoc(doc(db('ola'), 'teams', TEAM, 'places', 'rom_12'), { name: 'Rom 13' }));
+    await assertSucceeds(deleteDoc(doc(db('ola'), 'teams', TEAM, 'places', 'rom_12')));
+  });
+
+  it('medlem kan velge et eget sted', async () => {
+    await join('kari');
+    await assertSucceeds(
+      updateDoc(doc(db('kari'), 'teams', TEAM, 'members', 'kari'), {
+        place: 'rom_12',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  });
+});
+
 describe('alt annet', () => {
   it('forespørsler er stengt til steg 7', async () => {
     await join('kari');

@@ -26,10 +26,10 @@ service cloud.firestore {
         && d.displayName.trim().size() >= 1
         && d.displayName.size() <= 30
         && d.status in ['ledig', 'opptatt', 'pause', 'ikke_pa_jobb']
-        // Stedene ligger i src/config/places.ts. Reglene sjekker bare formen, så listen
-        // kan endres uten å endre reglene.
+        // Faste steder ligger i src/config/places.ts, egne steder i places-samlingen.
+        // Reglene sjekker bare formen, så listene kan endres uten å endre reglene.
         && d.place is string
-        && d.place.matches('^[a-z_]{1,20}$')
+        && d.place.matches('^[a-z0-9_]{1,24}$')
         && d.workDay is string
         && d.workDay.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && d.updatedAt == request.time;
@@ -57,6 +57,22 @@ service cloud.firestore {
           && request.resource.data.joinedAt == resource.data.joinedAt;
 
         allow delete: if signedIn() && uid == request.auth.uid;
+      }
+
+      // Egne steder som teamet legger til selv («+ Nytt sted»). Kort navn, ingen andre felt.
+      match /places/{placeId} {
+        allow read: if isMember(team);
+        allow create: if isMember(team)
+          && placeId.matches('^[a-z0-9_]{1,24}$')
+          && request.resource.data.keys().hasOnly(['name', 'createdByUid', 'createdAt'])
+          && request.resource.data.keys().hasAll(['name', 'createdByUid', 'createdAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.matches('^[A-Za-zÆØÅæøåÉéÜüÖöÄä0-9 .\\-]{2,20}$')
+          && request.resource.data.createdByUid == request.auth.uid
+          && request.resource.data.createdAt == request.time;
+        allow update: if false;
+        // Alle i teamet kan fjerne et eget sted (f.eks. skrivefeil).
+        allow delete: if isMember(team);
       }
     }
   }

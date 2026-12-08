@@ -1,19 +1,22 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { BigButton, colors } from '@/components/ui';
 import { renameMe } from '@/lib/members';
+import { removePlace, type Place } from '@/lib/places';
 import { MAX_NAME_LENGTH, leaveTeam } from '@/lib/team';
 
 type Props = {
   team: string;
   uid: string;
   currentName: string;
+  places: Place[];
   onClose: () => void;
   onLeft: () => void;
 };
 
-export function SettingsPanel({ team, uid, currentName, onClose, onLeft }: Props) {
+export function SettingsPanel({ team, uid, currentName, places, onClose, onLeft }: Props) {
+  const customPlaces = places.filter((p) => p.custom);
   const [name, setName] = useState(currentName);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -61,6 +64,25 @@ export function SettingsPanel({ team, uid, currentName, onClose, onLeft }: Props
       />
       <BigButton title="Lagre navn" onPress={saveName} disabled={!nameChanged} busy={busy} />
 
+      {customPlaces.length > 0 && (
+        <View style={styles.places}>
+          <Text style={styles.label}>Steder teamet har lagt til</Text>
+          {customPlaces.map((p) => (
+            <View key={p.id} style={styles.placeRow}>
+              <Text style={styles.placeName}>{p.navn}</Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() =>
+                  removePlace(team, p.id).catch(() => setMessage('Kunne ikke fjerne stedet.'))
+                }
+                style={({ pressed }) => [styles.removeButton, pressed && { opacity: 0.6 }]}>
+                <Text style={styles.removeText}>Fjern</Text>
+              </Pressable>
+            </View>
+          ))}
+        </View>
+      )}
+
       {confirmLeave ? (
         <View style={styles.confirm}>
           <Text style={styles.confirmText}>
@@ -93,6 +115,19 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     color: colors.text,
   },
+  places: { gap: 8 },
+  placeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    paddingLeft: 14,
+    minHeight: 52,
+  },
+  placeName: { fontSize: 17, color: colors.text, flexShrink: 1 },
+  removeButton: { minHeight: 48, minWidth: 72, alignItems: 'center', justifyContent: 'center' },
+  removeText: { fontSize: 16, fontWeight: '700', color: colors.danger },
   confirm: { gap: 10, padding: 12, borderRadius: 12, backgroundColor: colors.warningBg },
   confirmText: { fontSize: 16, color: colors.text },
   error: { fontSize: 16, color: colors.danger },
