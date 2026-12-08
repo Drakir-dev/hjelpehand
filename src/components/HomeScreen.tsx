@@ -174,6 +174,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
           {showSettings && (
             <SettingsPanel
               team={team}
+              teamName={membership.teamName}
               uid={uid}
               currentName={me.displayName}
               currentPhone={me.phone}
