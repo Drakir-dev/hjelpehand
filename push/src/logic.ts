@@ -1,7 +1,7 @@
 // Ren logikk for varseltjenesten (ingen nett, ingen krypto). Testes i tests/push-logic.test.ts.
 // Bruker de samme reglene som appen: hvem som skal varsles (alerts.ts) og arbeidsdag (workDay.ts).
-import { shouldAlertMe } from '../../src/lib/alerts';
-import type { HelpRequest } from '../../src/lib/requestTypes';
+import { inConversation, shouldAlertMe } from '../../src/lib/alerts';
+import { toReplies, type HelpRequest } from '../../src/lib/requestTypes';
 import { shownStatus, type Status } from '../../src/lib/workDay';
 import {
   answerTitle,
@@ -68,6 +68,7 @@ export function toRequest(d: FsDoc): HelpRequest {
     helpersNeeded: typeof f.helpersNeeded === 'number' ? f.helpersNeeded : 1,
     helperUids: strings(f.helperUids),
     helperNames: strings(f.helperNames),
+    replies: toReplies(f.replies),
   };
 }
 
@@ -94,7 +95,7 @@ export function toSub(d: FsDoc): PushSub | null {
 
 // ---------- Hvem skal ha varsel, og hva står i det ----------
 
-export type PushEvent = 'ny' | 'kommer';
+export type PushEvent = 'ny' | 'kommer' | 'svar';
 
 /** Ny forespørsel må sendes rett etter at den ble laget (hindrer gjentatt mas). */
 export const NEW_REQUEST_MAX_AGE_MS = 3 * 60 * 1000;
@@ -108,6 +109,8 @@ export type Plan =
  * - «ny»: bare den som laget forespørselen, mens den er åpen og fersk. Samme mottakere som
  *   varselet i åpen app (Ledig, «alle på jobb» eller den som ble spurt direkte).
  * - «kommer»: bare en som står i hjelperlisten. Mottaker er den som spurte.
+ * - «svar»: bare den som skrev siste fritekstsvar. Mottakere er de andre i samtalen
+ *   (`inConversation`: den som spurte, hjelpere, den som ble spurt og tidligere svarere).
  */
 export function planPush(
   event: PushEvent,
@@ -136,14 +139,33 @@ export function planPush(
       tag: `ny-${r.id}`,
     };
   }
+  if (event === 'svar') {
+    const n = r.replies.length;
+    const last = r.replies[n - 1];
+    if (!last || last.uid !== callerUid)
+      return { ok: false, status: 403, reason: 'ikke ditt svar' };
+    if (r.state === 'closed') return { ok: false, status: 409, reason: 'avsluttet' };
+    const recipients = members
+      .map((m) => m.uid)
+      .filter((uid) => uid !== callerUid && inConversation(r, uid, n - 1));
+    return {
+      ok: true,
+      recipients,
+      title: `💬 ${last.name} svarte`,
+      body: `«${last.text}» · ${what}`,
+      tag: `svar-${r.id}-${n}`,
+    };
+  }
   const i = r.helperUids.indexOf(callerUid);
   if (i < 0) return { ok: false, status: 403, reason: 'ikke hjelper' };
   if (r.state === 'closed') return { ok: false, status: 409, reason: 'avsluttet' };
+  // Skrev hjelperen et svar samtidig («Kommer om 5 min»), står det først i teksten.
+  const said = r.replies.filter((x) => x.uid === callerUid).pop()?.text;
   return {
     ok: true,
     recipients: [r.fromUid],
     title: answerTitle(r.kind, r.helperNames[i] ?? 'Noen'),
-    body: what,
+    body: said ? `«${said}» · ${what}` : what,
     tag: `kommer-${r.id}-${callerUid}`,
   };
 }

@@ -4,16 +4,39 @@ import type { ShownStatus } from './workDay';
 
 export type Alert =
   | { type: 'ny'; request: HelpRequest }
-  | { type: 'kommer'; request: HelpRequest; name: string };
+  | { type: 'kommer'; request: HelpRequest; name: string; text?: string }
+  | { type: 'svar'; request: HelpRequest; name: string; text: string };
 
 export type AlertMemory = {
   /** Forespørsler jeg allerede er varslet om. */
   alerted: ReadonlySet<string>;
   /** Antall hjelpere sist jeg så på mine egne forespørsler. */
   helpersSeen: ReadonlyMap<string, number>;
+  /** Antall svar sist jeg så på hver forespørsel. */
+  repliesSeen: ReadonlyMap<string, number>;
 };
 
-export const emptyMemory = (): AlertMemory => ({ alerted: new Set(), helpersSeen: new Map() });
+export const emptyMemory = (): AlertMemory => ({
+  alerted: new Set(),
+  helpersSeen: new Map(),
+  repliesSeen: new Map(),
+});
+
+/**
+ * Er jeg med i samtalen under forespørselen? Da får jeg varsel om nye svar:
+ * den som spurte og hjelperne, og mens den er åpen også den som ble spurt direkte og de som
+ * har svart før.
+ */
+export function inConversation(
+  r: HelpRequest,
+  uid: string,
+  replyCount = r.replies.length,
+): boolean {
+  if (r.fromUid === uid || r.helperUids.includes(uid)) return true;
+  // Når nok hjelpere er på vei, ser bare den som spurte og hjelperne forespørselen.
+  if (r.state !== 'open') return false;
+  return r.toUid === uid || r.replies.slice(0, replyCount).some((x) => x.uid === uid);
+}
 
 /** Skal jeg varsles om denne (andres, åpne) forespørselen nå, gitt min status? */
 export function shouldAlertMe(r: HelpRequest, myUid: string, myStatus: ShownStatus): boolean {
@@ -27,6 +50,7 @@ export function shouldAlertMe(r: HelpRequest, myUid: string, myStatus: ShownStat
  * - Andres åpne forespørsler: varsle hvis `shouldAlertMe` (Ledig, «alle på jobb» eller spurt direkte).
  *   Varsles jeg ikke nå, huskes den ikke, så jeg varsles når jeg blir Ledig mens den står åpen.
  * - Mine egne: varsle når nye hjelpere kommer til (ikke ved første titt, f.eks. ved oppstart).
+ * - Nye fritekstsvar fra andre, når jeg er med i samtalen (`inConversation`). Ikke ved første titt.
  */
 export function computeAlerts(
   memory: AlertMemory,
@@ -37,24 +61,43 @@ export function computeAlerts(
   const alerts: Alert[] = [];
   const alerted = new Set(memory.alerted);
   const helpersSeen = new Map(memory.helpersSeen);
+  const repliesSeen = new Map(memory.repliesSeen);
 
   for (const r of requests) {
-    if (r.fromUid === myUid) {
-      if (r.state === 'closed') continue;
+    // Nye hjelpere på min forespørsel (svar de skrev samtidig, følger med i samme varsel).
+    const cameNow = new Map<string, Alert & { type: 'kommer' }>();
+    if (r.fromUid === myUid && r.state !== 'closed') {
       const before = helpersSeen.get(r.id);
       if (before !== undefined) {
         for (let i = before; i < r.helperNames.length; i++) {
-          alerts.push({ type: 'kommer', request: r, name: r.helperNames[i] });
+          const a = { type: 'kommer' as const, request: r, name: r.helperNames[i] };
+          alerts.push(a);
+          cameNow.set(r.helperUids[i], a);
         }
       }
       helpersSeen.set(r.id, r.helperNames.length);
-      continue;
     }
+
+    const seen = repliesSeen.get(r.id);
+    if (seen !== undefined && r.state !== 'closed') {
+      for (let i = seen; i < r.replies.length; i++) {
+        const x = r.replies[i];
+        const came = cameNow.get(x.uid);
+        if (came && came.text === undefined) {
+          came.text = x.text;
+        } else if (x.uid !== myUid && inConversation(r, myUid, i)) {
+          alerts.push({ type: 'svar', request: r, name: x.name, text: x.text });
+        }
+      }
+    }
+    repliesSeen.set(r.id, r.replies.length);
+
+    if (r.fromUid === myUid) continue;
     const needsMe = r.state === 'open' && !r.helperUids.includes(myUid);
     if (needsMe && shouldAlertMe(r, myUid, myStatus) && !alerted.has(r.id)) {
       alerts.push({ type: 'ny', request: r });
       alerted.add(r.id);
     }
   }
-  return { alerts, memory: { alerted, helpersSeen } };
+  return { alerts, memory: { alerted, helpersSeen, repliesSeen } };
 }

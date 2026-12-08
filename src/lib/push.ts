@@ -1,6 +1,6 @@
 // Varsler på låst skjerm (web push). Finnes bare i nettversjonen (push.web.ts).
 // I Expo Go gjør disse ingenting.
-export type PushEvent = 'ny' | 'kommer';
+export type PushEvent = 'ny' | 'kommer' | 'svar';
 
 /**
  * - unavailable: varseltjenesten er ikke satt opp, eller nettleseren støtter det ikke

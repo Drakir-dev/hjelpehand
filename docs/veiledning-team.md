@@ -57,8 +57,12 @@ Sjekk stedet på den store knappen («Send – S205 · rom 07»). Feil sted? Try
 under. Trykk **Send**. Er ingen ledige, varsles alle på jobb automatisk.
 Du ser når noen kommer, og trykker **Avslutt** når du er ferdig.
 
-**Hjelpe andre:** «Trenger hjelp nå» vises øverst. Trykk **Jeg kommer**. Da blir du Opptatt.
-Når du er ferdig, trykk **Ferdig – sett meg Ledig**.
+**Hjelpe andre:** «Trenger hjelp nå» vises øverst. Trykk **Jeg kommer** (eller **Kommer om 5 min** /
+**Kommer om 10 min**). Da blir du Opptatt. Når du er ferdig, trykk **Ferdig – sett meg Ledig**.
+
+**Svare med tekst:** trykk **💬 Svar** på en forespørsel og skriv kort (maks 80 tegn), for eksempel
+«Kan om 20 min hvis ingen andre». Svaret vises under forespørselen, og den som spurte får varsel.
+Ikke skriv pasientinformasjon.
 
 **Ledig kapasitet:** trykk **🙋 Jeg kan ta pasienter** og velg antall. Da står «Kan ta 2 pas.» ved
 navnet ditt. Vil du si fra med en gang, trykk **Varsle alle på jobb**. Fjern det når du er full.

@@ -75,7 +75,7 @@ async function notify(req: Request, env: Env, headers: Record<string, string>) {
   const team = String(input.team ?? '');
   const id = String(input.id ?? '');
   const event = input.event as PushEvent;
-  if (!TEAM_RE.test(team) || !ID_RE.test(id) || (event !== 'ny' && event !== 'kommer')) {
+  if (!TEAM_RE.test(team) || !ID_RE.test(id) || !['ny', 'kommer', 'svar'].includes(event)) {
     return json({ error: 'ugyldig' }, 400, headers);
   }
 

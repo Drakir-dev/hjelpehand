@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { HelpIcon } from '@/components/icons';
 import { PlaceButtons } from '@/components/PlaceButtons';
+import { Replies } from '@/components/Replies';
 import { BigButton, CallButton, colors, radius, shadow } from '@/components/ui';
 import {
   HELPER_COUNTS,
@@ -23,6 +24,7 @@ import {
   acceptRequest,
   closeRequest,
   helpersText,
+  replyToRequest,
   sendRequest,
   splitRequests,
   type HelpRequest,
@@ -32,6 +34,9 @@ import { ago } from '@/lib/time';
 import { shownStatus } from '@/lib/workDay';
 
 const HELP_BLUE = colors.help;
+
+/** Hurtigvalg under «Jeg kommer»: kommer + kort svar i ett trykk (valgt 8. des). */
+const QUICK_COME = ['Kommer om 5 min', 'Kommer om 10 min'];
 
 /** Valgt hjelpetype som venter på «Send – sted» (stedet bekreftes før sending, valgt 8. des). */
 type Confirm = {
@@ -162,9 +167,9 @@ export function HelpSection({
     setNotifyAll(!askTarget && !anyoneFree);
   }
 
-  function accept(r: HelpRequest) {
+  function accept(r: HelpRequest, text?: string) {
     run(r.id, async () => {
-      const ok = await acceptRequest(team, r.id, uid, me.displayName);
+      const ok = await acceptRequest(team, r.id, uid, me.displayName, text);
       if (!ok) {
         setNotice(
           r.kind === 'kapasitet'
@@ -180,6 +185,39 @@ export function HelpSection({
       if (me.status !== 'opptatt') await onSetStatus('opptatt');
       updateMemory((m) => markBusy(m, r.id, Date.now()));
     });
+  }
+
+  /** «💬 Svar»: kort fritekst under forespørselen. Gir true når det er lagret. */
+  async function sendReply(r: HelpRequest, text: string) {
+    setBusy(`svar-${r.id}`);
+    setNotice(null);
+    try {
+      const ok = await replyToRequest(team, r.id, uid, me.displayName, text);
+      if (!ok) {
+        setNotice(`Kunne ikke svare: ${r.fromName} har avsluttet forespørselen.`);
+        return false;
+      }
+      notifyPush(team, r.id, 'svar');
+      return true;
+    } catch {
+      setNotice('Kunne ikke lagre. Sjekk at du er på nett og prøv igjen.');
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /** Svarlisten og «💬 Svar» (evt. med hurtigvalg) under et kort. */
+  function replies(r: HelpRequest, quick?: { label: string; onPress: () => void }[]) {
+    return (
+      <Replies
+        replies={r.replies}
+        myUid={uid}
+        busy={busy === `svar-${r.id}` || busy === r.id}
+        onSend={(text) => sendReply(r, text)}
+        quick={quick}
+      />
+    );
   }
 
   /** «Ferdig – sett meg Ledig»: skjul kortet og bli Ledig. */
@@ -237,6 +275,7 @@ export function HelpSection({
           </Text>
         )}
         {helperCalls(r)}
+        {replies(r)}
         <BigButton
           title="Avslutt"
           variant="secondary"
@@ -541,6 +580,7 @@ export function HelpSection({
                 <CallButton phone={fromPhone} label={`Ring ${r.fromName}`} />
               </View>
             )}
+            {replies(r)}
             <BigButton
               title={r.kind === 'kapasitet' ? 'Skjul' : 'Ferdig – sett meg Ledig'}
               variant="secondary"
@@ -625,6 +665,10 @@ export function HelpSection({
               busy={busy === r.id}
               onPress={() => accept(r)}
             />
+            {replies(
+              r,
+              offer ? [] : QUICK_COME.map((label) => ({ label, onPress: () => accept(r, label) })),
+            )}
           </View>
         );
       })}

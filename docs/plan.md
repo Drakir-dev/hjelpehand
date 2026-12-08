@@ -22,7 +22,7 @@ med ett helt team (5 til 15 personer), og målet er å finne ut om teamet faktis
 | Steder | Treningssal, Sengepost, Intensiv, Poliklinikk, Kontor, Møterom, Lunsj, Annet (i én fil som er lett å endre). I tillegg kan alle i teamet legge til egne steder med «+ Nytt sted» og fjerne dem i ⚙ (valgt 8. des). |
 | Be om hjelp | Ett trykk på en hurtigknapp: Forflytning, To-personsløft, Spørsmål eller Annet. |
 | Hvem ser forespørselen | Alle som er på jobb ser den i listen. Varsel går til dem som er Ledig. |
-| Svar | Første «Jeg kommer» lukker forespørselen, og den som spurte får beskjed. |
+| Svar | Første «Jeg kommer» lukker forespørselen, og den som spurte får beskjed. «Kommer om 5/10 min» gjør det samme med et kort svar. «💬 Svar» lar alle skrive et kort svar (maks 80 tegn) uten å love å komme (valgt 8. des). |
 | Ubesvart forespørsel | Står til den som spurte avslutter den. Ryddes uansett ved nattlig nullstilling. |
 | Varsler i første test | Lyd og banner når appen er åpen (vibrasjon på Android). «Test varsel»-knapp. Ekte push avgjøres etter minitesten. |
 | Nullstilling | Alle settes til Ikke på jobb kl. 03.00 hver natt. |
@@ -129,7 +129,7 @@ Firebase lagrer bare dette, alt under teamkoden:
 |---|---|
 | Team | Navn på teamet |
 | Medlem | Visningsnavn, status, sted, tidspunkt, arbeidsdag, når du ble med |
-| Forespørsel | Hvem som spurte, sted, type hjelp (fra fast liste), tidspunkt, om noen kommer og hvem |
+| Forespørsel | Hvem som spurte, sted, type hjelp (fra fast liste), tidspunkt, om noen kommer og hvem, korte svar (frivillig, maks 80 tegn) |
 
 Ingen fritekst, e-post, telefonnummer eller posisjon fra GPS. Innloggingen er anonym: Firebase
 gir hver telefon eller nettleser en tilfeldig ID. Alle data slettes når testen er ferdig.
@@ -427,5 +427,5 @@ appen i uke to.
 
 ### Idéliste (fyll på fritt)
 
-- Kort fritekst på status eller forespørsel, hvis teamet savner det (med «Ikke skriv pasientinformasjon»).
+- ~~Kort fritekst på forespørsel~~: bygget 8. des som «💬 Svar» (første tilbakemelding fra testen).
 - Android-APK som ekte app, hvis noen foretrekker det fremfor hjemskjerm-lenken.

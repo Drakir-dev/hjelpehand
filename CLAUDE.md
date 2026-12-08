@@ -21,7 +21,7 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 ## Faste rammer (endres bare hvis Rikard ber om det)
 - ENKELT OG RASKT: færrest mulig trykk, store knapper.
 - ALDRI pasientinformasjon. Eneste fritekstfelt er visningsnavn, navn på nytt sted,
-  (frivillig) eget telefonnummer og (frivillig) kort tekst ved «Spørsmål»/«Annet». «Noen må ta pasienter» har bare et antall, aldri hvem.
+  (frivillig) eget telefonnummer, (frivillig) kort tekst ved «Spørsmål»/«Annet» og korte svar («💬 Svar»). «Noen må ta pasienter» har bare et antall, aldri hvem.
   Legges fritekst til senere, skal feltet vise «Ikke skriv pasientinformasjon».
 - Gratis: Firebase Spark-plan. Ingen betalte tjenester. (Spark har ikke Cloud Functions
   eller planlagte jobber.) Varsler på låst skjerm sendes derfor av en liten gratis
@@ -70,7 +70,7 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   - displayName maks 30 tegn
   - place: id fra `src/config/places.ts` eller fra teamets egne steder (`places`-samlingen)
 - `teams/{teamCode}/requests/{id}`:
-  `{ fromUid, fromName, place, kind, count?, note?, toUid?, toName?, notifyAll?, helpersNeeded, helperUids, helperNames, createdAt, workDay, state }`
+  `{ fromUid, fromName, place, kind, count?, note?, toUid?, toName?, notifyAll?, helpersNeeded, helperUids, helperNames, replies?, createdAt, workDay, state }`
   - kind (hurtigknapp i stedet for fritekst): `forflytning` | `to_personsloft` | `pasienter` |
     `tung` | `sporsmal` | `annet` | `kapasitet` (tilbud «Kan ta X pasienter», ikke en hjelpeknapp)
   - count: bare for `pasienter` og `kapasitet` (1–10): «Trenger at noen tar 3 pasienter» (valgt 8. des).
@@ -83,6 +83,10 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
     (`to_personsloft`) er slått sammen med «Tungt løft» (1 hjelper), men er fortsatt lov i reglene
     for gamle forespørsler.
   - helperUids/helperNames: de som har trykket «Jeg kommer», i rekkefølge.
+  - replies: fritekstsvar `[{ uid, name, text }]` (valgt 8. des, «begge deler»), maks 30 svar à 80 tegn.
+    Lages ikke ved opprettelse. Et medlem kan bare legge ett svar bakerst, i eget navn
+    (`validNewReply` i reglene), mens forespørselen er open/accepted. Direkte forespørsel: bare
+    spørren, den spurte og hjelperne. «Jeg kommer» kan ta med ett svar i samme skriving.
   - state: `open` | `accepted` (nok hjelpere) | `closed`
 
 ## Arbeidsdag og nattlig nullstilling
@@ -128,6 +132,13 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - Er jeg Opptatt, vises «Trenger hjelp nå» dempet («Svar bare hvis du kan gå nå»).
 - Den som spurte får banner + vibrasjon når noen svarer, og kan «Avslutte» (`closed`) når som helst.
 - Ingen automatisk lukking utover nattlig nullstilling.
+- **Fritekstsvar (valgt 8. des, «begge deler»):** under «Jeg kommer» står hurtigvalgene
+  «Kommer om 5 min» / «Kommer om 10 min» (kommer + svar i én transaksjon) og «💬 Svar», som åpner et
+  kort felt (maks 80, «Ikke skriv pasientinformasjon») uten å love å komme. Svarene vises på alle
+  kortene (`src/components/Replies.tsx`). Varsel om nye svar går til de som er med i samtalen
+  (`inConversation` i alerts.ts: spørren og hjelperne, og mens den er åpen også den spurte og
+  tidligere svarere). Push-hendelsen `svar` sendes bare av den som skrev siste svar; «kommer»-varselet
+  tar med svaret hjelperen skrev samtidig.
 - Ikke varsle deg selv om egen forespørsel.
 - **Varsler på låst skjerm (steg 10, valgt 8. des): web push.**
   - Appen: `public/sw.js` (service worker viser varselet), `src/lib/push.web.ts` (abonnement,
