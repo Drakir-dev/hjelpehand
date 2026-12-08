@@ -11,7 +11,9 @@ import {
   PLAN_QUARTERS,
   PLAN_TYPES,
   WEEKDAY_NAMES,
+  addDays,
   clock,
+  dateText,
   durationText,
   expiredItems,
   occursOn,
@@ -47,7 +49,12 @@ type Draft = {
   quarter: number;
   minutes: number;
   repeat: Repeat;
+  /** Dagen avtalen gjelder (engangs) eller ukedagen hentes fra (hver uke). */
+  date: string;
 };
+
+/** Hvor langt frem man kan legge inn en engangsavtale. */
+const DAYS_AHEAD = 14;
 
 export function PlanPanel({
   team,
@@ -60,11 +67,12 @@ export function PlanPanel({
   onClose,
 }: Props) {
   const [draft, setDraft] = useState<Draft | null>(null);
+  /** «+ Legg til aktivitet» er åpnet (maler og egen avtale vises). */
+  const [adding, setAdding] = useState(false);
   /** Poliklinikk fra arbeidsplanen som er åpnet for å velge dager. */
   const [clinicPick, setClinicPick] = useState<{ clinic: Clinic; days: number[] } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const weekday = weekdayOf(today);
 
   // Rydd bort gamle «Bare i dag»-avtaler når planen åpnes (noen få slettinger, aldri i løkke).
   useEffect(() => {
@@ -74,6 +82,9 @@ export function PlanPanel({
   }, []);
 
   const todays = items.filter((i) => occursOn(i, today)).sort((a, b) => a.start - b.start);
+  const later = items
+    .filter((i) => i.repeat === 'once' && (i.date ?? '') > today)
+    .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || a.start - b.start);
   const repeating = items
     .filter((i) => i.repeat !== 'once' && !occursOn(i, today))
     .sort((a, b) => (a.weekday ?? 0) - (b.weekday ?? 0) || a.start - b.start);
@@ -101,7 +112,10 @@ export function PlanPanel({
             {clock(i.start)}–{clock(i.start + i.minutes)} {itemName(i)}
           </Text>
           <Text style={styles.itemSub}>
-            {[i.place ? placeNameFrom(places, i.place) : null, repeatText(i)]
+            {[
+              i.place ? placeNameFrom(places, i.place) : null,
+              i.repeat === 'once' ? dateText(i.date ?? today, today) : repeatText(i),
+            ]
               .filter(Boolean)
               .join(' · ')}
           </Text>
@@ -263,11 +277,14 @@ export function PlanPanel({
           start,
           minutes: d.minutes,
           repeat: d.repeat,
-          date: d.repeat === 'once' ? today : undefined,
-          weekday: d.repeat === 'weekly' ? weekday : undefined,
+          date: d.repeat === 'once' ? d.date : undefined,
+          weekday: d.repeat === 'weekly' ? weekdayOf(d.date) : undefined,
         }),
       );
-      if (ok) setDraft(null);
+      if (ok) {
+        setDraft(null);
+        setAdding(false);
+      }
     }
     return (
       <View style={styles.form}>
@@ -297,11 +314,20 @@ export function PlanPanel({
           (minutes) => set({ minutes }),
         )}
 
-        <Text style={styles.step}>Når?</Text>
+        <Text style={styles.step}>Hvilken dag?</Text>
+        {chips(
+          Array.from({ length: DAYS_AHEAD }, (_, n) => addDays(today, n)).map((day) => ({
+            id: day,
+            label: dateText(day, today),
+          })),
+          d.date,
+          (date) => set({ date }),
+        )}
+        <Text style={styles.step}>Gjentas?</Text>
         {chips<Repeat>(
           [
-            { id: 'once', label: 'Bare i dag' },
-            { id: 'weekly', label: `Hver ${WEEKDAY_NAMES[weekday - 1]}` },
+            { id: 'once', label: 'Bare denne dagen' },
+            { id: 'weekly', label: `Hver ${WEEKDAY_NAMES[weekdayOf(d.date) - 1]}` },
             { id: 'weekdays', label: 'Hver hverdag' },
           ],
           d.repeat,
@@ -373,36 +399,17 @@ export function PlanPanel({
 
       {error && <Text style={styles.error}>{error}</Text>}
 
-      {draft ? (
-        form(draft)
-      ) : (
-        <>
-          <Text style={styles.help}>Trykk den du har, så legges den inn hver uke.</Text>
-          <SectionLabel>Faste møter</SectionLabel>
-          {CLINICS.filter((c) => c.type === 'mote').map(clinicRow)}
-          <SectionLabel>Poliklinikker</SectionLabel>
-          {CLINICS.filter((c) => c.type !== 'mote').map(clinicRow)}
-          <BigButton
-            title="+ Legg til noe annet"
-            onPress={() =>
-              setDraft({
-                type: null,
-                place: myPlace,
-                hour: null,
-                quarter: 0,
-                minutes: 60,
-                repeat: 'once',
-              })
-            }
-          />
-        </>
-      )}
-
       <SectionLabel>I dag</SectionLabel>
       {todays.length === 0 ? (
         <Text style={styles.empty}>Ingenting i planen i dag.</Text>
       ) : (
         todays.map(row)
+      )}
+      {later.length > 0 && (
+        <View style={styles.group}>
+          <SectionLabel>Senere</SectionLabel>
+          {later.map(row)}
+        </View>
       )}
       {REPEAT_GROUPS.map((g) => {
         const list = repeating.filter((i) => g.types.includes(i.type));
@@ -413,6 +420,43 @@ export function PlanPanel({
           </View>
         ) : null;
       })}
+
+      {draft ? (
+        form(draft)
+      ) : adding ? (
+        <>
+          <SectionLabel>Legg til aktivitet</SectionLabel>
+          <BigButton
+            title="+ Lag egen avtale"
+            onPress={() =>
+              setDraft({
+                type: null,
+                place: myPlace,
+                hour: null,
+                quarter: 0,
+                minutes: 60,
+                repeat: 'once',
+                date: today,
+              })
+            }
+          />
+          <Text style={styles.help}>
+            Eller trykk et fast møte eller en poliklinikk, så legges den inn hver uke.
+          </Text>
+          <SectionLabel>Faste møter</SectionLabel>
+          {CLINICS.filter((c) => c.type === 'mote').map(clinicRow)}
+          <SectionLabel>Poliklinikker</SectionLabel>
+          {CLINICS.filter((c) => c.type !== 'mote').map(clinicRow)}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setAdding(false)}
+            style={({ pressed }) => [styles.link, styles.center, pressed && { opacity: 0.6 }]}>
+            <Text style={styles.linkText}>Ferdig</Text>
+          </Pressable>
+        </>
+      ) : (
+        <BigButton title="+ Legg til aktivitet" onPress={() => setAdding(true)} />
+      )}
     </View>
   );
 }

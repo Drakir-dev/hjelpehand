@@ -101,7 +101,9 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - Ligger i bakgrunnen: 📅 i toppen åpner «Min plan» (`PlanPanel.tsx`), med tallet på dagens
   avtaler. Faste valg i to grupper, «Faste møter» og «Poliklinikker», og lagte avtaler har et
   fargemerke for typen; faste avtaler andre dager står under «Møter / Poliklinikker / Fleks og
-  annet andre dager» (tilbakemelding 8. des). Legg til: type → klokkeslett (time + kvarter) → varighet → Bare i dag / Hver [ukedag] /
+  annet andre dager» (tilbakemelding 8. des). Dagens avtaler står øverst, så «Senere»
+  (engangsavtaler fremover); malene og «Lag egen avtale» ligger bak «+ Legg til aktivitet».
+  Engangsavtaler kan legges på en av de neste 14 dagene (`addDays`/`dateText` i plan.ts). Legg til: type → klokkeslett (time + kvarter) → varighet → Bare i dag / Hver [ukedag] /
   Hver hverdag → sted (ikke for fleks). Gamle «Bare i dag» slettes når panelet åpnes.
 - Varslene er det viktigste (Rikard): `PlanPrompt.tsx` viser banner + lyd 10 min før og ved start,
   og et kort «Sett meg Opptatt på Møterom» / «Nei takk» (fleks: «Sett meg Borte»). Sa man ja,
@@ -269,8 +271,10 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - Hjelp: «Trenger hjelp nå»-kort øverst, så «Be om hjelp» med hjelpetypene som fliser to i bredden.
   Er man Ikke på jobb, vises «Start vakt – sett meg Ledig» i stedet.
 - Kollegalisten viser alle i teamet (også Ikke på jobb, nedtonet nederst), med faner
-  Alle / Ledige / Min post (samme post uansett rom), sted på navnelinjen (brytes under når det er
-  trangt, og «Spør» går ned på egen linje ved stor skrift), initialer i
+  Alle / Ledige og en egen bryter «Bare min post» som kan kombineres med begge (samme post uansett
+  rom; virker ikke når eget sted er Annet/Flere steder). Sted og rom på egen linje under navnet,
+  «oppdatert 09:40» ved statusen, «Spør» går ned på egen linje ved stor skrift (tilbakemelding
+  8. des). Ikke på jobb heter «Borte» overalt i appen. Initialer i
   statusfarge, «Spør»-knapp ved de som er Ledig, og 📞 når nummer finnes.
 - Tilgjengelighet: bruk `aria-checked`/`aria-selected`/`aria-expanded`, ikke `accessibilityState`
   (react-native-web viser ikke `accessibilityState` til skjermlesere).

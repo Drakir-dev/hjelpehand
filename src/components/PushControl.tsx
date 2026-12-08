@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { BigButton, Card, colors } from '@/components/ui';
+import { deviceKind, homescreenHelp, unblockHelp } from '@/lib/device';
 import { disablePush, enablePush, getPushState, syncPush, type PushState } from '@/lib/push';
 
 const HIDE_KEY = 'hjelpehand.pushPromptHidden';
@@ -46,9 +47,7 @@ export function PushControl({ team, uid, variant }: Props) {
       .then((s) => {
         setState(s);
         if (s === 'denied') {
-          setError(
-            'Varsler er blokkert i denne nettleseren. På jobb-PC kan det være stengt av IT. Prøv på mobilen, eller tillat varsler i nettleserens innstillinger.',
-          );
+          setError(`Varsler er blokkert. ${unblockHelp(deviceKind())}`);
         } else if (s === 'off') {
           setError(
             'Nettleseren spurte ikke om lov. Se etter en bjelle eller et lite ikon i adressefeltet og velg «Tillat», eller prøv på mobilen.',
@@ -95,14 +94,10 @@ export function PushControl({ team, uid, variant }: Props) {
     <View style={styles.settings}>
       {state === 'on' && <Text style={styles.ok}>✓ Varsler på låst skjerm er på.</Text>}
       {state === 'needs_homescreen' && (
-        <Text style={styles.text}>
-          Varsler på låst skjerm virker bare når appen er åpnet fra hjemskjermen.
-        </Text>
+        <Text style={styles.text}>{homescreenHelp(deviceKind())}</Text>
       )}
       {state === 'denied' && (
-        <Text style={styles.text}>
-          Varsler er slått av for appen. Slå dem på i telefonens innstillinger (Varslinger).
-        </Text>
+        <Text style={styles.text}>Varsler er blokkert. {unblockHelp(deviceKind())}</Text>
       )}
       {error && <Text style={styles.error}>{error}</Text>}
       {state === 'off' && (

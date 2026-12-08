@@ -144,11 +144,15 @@ export function WelcomeScreen({ uid, inviteCode, onJoined }: Props) {
               value={code}
               onChangeText={setCode}
               placeholder="f.eks. bla-elg-trapp-47"
+              aria-label="Teamkode"
               autoCapitalize="none"
               autoCorrect={false}
               autoComplete="off"
               maxLength={60}
             />
+            <Text style={styles.hint}>
+              Mangler du kode? Be en kollega sende deg invitasjonslenken fra ⚙ Innstillinger.
+            </Text>
           </View>
         )}
 
@@ -159,6 +163,7 @@ export function WelcomeScreen({ uid, inviteCode, onJoined }: Props) {
             value={name}
             onChangeText={setName}
             placeholder="f.eks. Kari"
+            aria-label="Navnet ditt"
             maxLength={MAX_NAME_LENGTH}
             autoCorrect={false}
             autoComplete="off"
@@ -250,5 +255,6 @@ const styles = StyleSheet.create({
   tipText: { fontSize: 16, color: colors.text, lineHeight: 24 },
   tipSmall: { fontSize: 14, color: colors.muted },
   counter: { fontSize: 14, color: colors.muted, alignSelf: 'flex-end' },
+  hint: { fontSize: 14, color: colors.muted },
   error: { fontSize: 16, color: colors.danger, textAlign: 'center' },
 });

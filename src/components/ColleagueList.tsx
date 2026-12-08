@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar, CallButton, colors } from '@/components/ui';
@@ -5,7 +6,6 @@ import { splitRoom } from '@/config/places';
 import { STATUS_INFO } from '@/config/statuses';
 import type { Member } from '@/lib/members';
 import { placeNameFrom, type Place } from '@/lib/places';
-import { ago } from '@/lib/time';
 import { osloClock, shownStatus, workDayFor, type ShownStatus } from '@/lib/workDay';
 
 const SORT: Record<ShownStatus, number> = {
@@ -16,7 +16,11 @@ const SORT: Record<ShownStatus, number> = {
   ikke_pa_jobb: 4,
 };
 
+/** «post» er beholdt for kompatibilitet; «Bare min post» er nå en egen bryter (tilbakemelding 8. des). */
 export type ColleagueTab = 'alle' | 'ledige' | 'post';
+
+/** Steder som ikke er en post man kan filtrere på. */
+const NOT_A_POST = ['annet', 'flere_steder'];
 
 type Props = {
   members: Member[];
@@ -48,6 +52,10 @@ export function ColleagueList({
 }: Props) {
   const today = workDayFor(now);
   const myPost = splitRoom(myPlace).base;
+  const havePost = !NOT_A_POST.includes(myPost);
+  /** «Bare min post»: kan kombineres med Alle og Ledige. */
+  const [postOnly, setPostOnly] = useState(false);
+  const onPost = postOnly && havePost;
   const all = members
     .filter((m) => m.uid !== myUid)
     .map((m) => ({ m, shown: shownStatus(m, now) }))
@@ -55,22 +63,22 @@ export function ColleagueList({
       (a, b) =>
         SORT[a.shown] - SORT[b.shown] || a.m.displayName.localeCompare(b.m.displayName, 'nb'),
     );
-  const free = all.filter((r) => r.shown === 'ledig');
-  const post = all.filter(
-    (r) => r.shown !== 'ikke_pa_jobb' && splitRoom(r.m.place).base === myPost,
-  );
-  const rows = tab === 'ledige' ? free : tab === 'post' ? post : all;
+  const scope = onPost
+    ? all.filter((r) => r.shown !== 'ikke_pa_jobb' && splitRoom(r.m.place).base === myPost)
+    : all;
+  const free = scope.filter((r) => r.shown === 'ledig');
+  const rows = tab === 'ledige' ? free : scope;
   const tabs: { id: ColleagueTab; label: string }[] = [
-    { id: 'alle', label: `Alle (${all.length})` },
+    { id: 'alle', label: `${onPost ? 'På posten' : 'Alle'} (${scope.length})` },
     { id: 'ledige', label: `Ledige (${free.length})` },
-    { id: 'post', label: 'Min post' },
   ];
+  const postName = havePost ? placeNameFrom(places, myPost) : '';
 
   return (
     <View style={styles.list}>
       <View style={styles.tabs} accessibilityRole="tablist">
         {tabs.map((t) => {
-          const on = tab === t.id;
+          const on = (tab === 'post' ? 'alle' : tab) === t.id;
           return (
             <Pressable
               key={t.id}
@@ -89,12 +97,30 @@ export function ColleagueList({
           );
         })}
       </View>
+      <Pressable
+        accessibilityRole="checkbox"
+        aria-checked={onPost}
+        disabled={!havePost}
+        onPress={() => setPostOnly((v) => !v)}
+        style={({ pressed }) => [
+          styles.postToggle,
+          onPost && styles.postToggleOn,
+          pressed && { opacity: 0.8 },
+        ]}>
+        <Text style={[styles.postToggleText, onPost && styles.postToggleTextOn]}>
+          {havePost
+            ? `${onPost ? '☑' : '☐'} Bare min post (${postName})`
+            : '📍 Velg din post øverst for å se bare den'}
+        </Text>
+      </Pressable>
       {rows.length === 0 && (
         <Text style={styles.empty}>
           {all.length === 0
             ? 'Ingen andre i teamet ennå. Del invitasjonslenken.'
             : tab === 'ledige'
-              ? 'Ingen er ledige akkurat nå.'
+              ? onPost
+                ? 'Ingen er ledige på din post akkurat nå.'
+                : 'Ingen er ledige akkurat nå.'
               : 'Ingen andre på jobb på din post nå.'}
         </Text>
       )}
@@ -111,12 +137,11 @@ export function ColleagueList({
                 <Text style={[styles.name, uncertain && styles.greyText]} numberOfLines={1}>
                   {m.displayName}
                 </Text>
-                {!away && !uncertain && (
-                  <Text style={styles.where} numberOfLines={2}>
-                    {placeNameFrom(places, m.place)}
-                  </Text>
-                )}
+                {isNew && <Text style={styles.newBadge}>Ny i dag</Text>}
               </View>
+              {!away && !uncertain && (
+                <Text style={styles.where}>📍 {placeNameFrom(places, m.place)}</Text>
+              )}
               {uncertain ? (
                 <Text style={[styles.detail, styles.greyText]}>
                   Usikker (sist oppdatert kl. {osloClock(m.updatedAt)})
@@ -130,8 +155,7 @@ export function ColleagueList({
                     <Text style={styles.canTake}>Kan ta {m.canTake} pas.</Text>
                   )}
                   {planText[m.uid] && <Text style={styles.planBadge}>📅 {planText[m.uid]}</Text>}
-                  {isNew && <Text style={styles.newBadge}>Ny i dag</Text>}
-                  {!away && <Text style={styles.detail}>{ago(m.updatedAt, now)}</Text>}
+                  {!away && <Text style={styles.detail}>oppdatert {osloClock(m.updatedAt)}</Text>}
                 </View>
               )}
             </View>
@@ -178,14 +202,19 @@ const styles = StyleSheet.create({
   tabTextOn: { color: colors.primary },
   // Stedet står på samme linje som navnet, helt til høyre. Er det ikke plass (stor skrift på
   // telefonen), brytes det under navnet i stedet for å klemme navn og status (tilbakemelding 8. des).
-  where: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#334155',
-    flexShrink: 1,
-    marginLeft: 'auto',
-    textAlign: 'right',
+  // Sted og rom på egen linje under navnet, så rommet aldri klippes bort (tilbakemelding 8. des).
+  where: { fontSize: 15, fontWeight: '600', color: '#334155' },
+  postToggle: {
+    minHeight: 48,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
+  postToggleOn: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+  postToggleText: { fontSize: 15, fontWeight: '600', color: colors.muted },
+  postToggleTextOn: { color: colors.primaryDark },
   // Brytes «Spør» ned på egen linje når det er trangt (stor skrift), så navn og status får plass.
   row: {
     flexDirection: 'row',
