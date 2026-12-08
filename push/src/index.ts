@@ -28,6 +28,14 @@ import {
 import { accessToken, parseServiceAccount } from './google';
 import { reminderSlot, planReminders, slotStarts, type PlanReminder } from './planReminders';
 import { toPlanItem, type PlanItem } from '../../src/lib/plan';
+import {
+  planChatPush,
+  toChatAbsence,
+  toChatMsgPush,
+  toChatPref,
+  type ChatItem,
+  type ChatPref,
+} from './chatPush';
 
 export interface Env {
   VAPID_PUBLIC_KEY: string;
@@ -107,7 +115,7 @@ async function notify(req: Request, env: Env, headers: Record<string, string>) {
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
   if (!token) return json({ error: 'mangler innlogging' }, 401, headers);
 
-  let input: { team?: unknown; id?: unknown; event?: unknown };
+  let input: { team?: unknown; id?: unknown; event?: unknown; month?: unknown; type?: unknown };
   try {
     input = await req.json();
   } catch {
@@ -115,6 +123,7 @@ async function notify(req: Request, env: Env, headers: Record<string, string>) {
   }
   const team = String(input.team ?? '');
   const id = String(input.id ?? '');
+  if (input.event === 'chat') return notifyChat(env, headers, token, team, id, input);
   const event = input.event as PushEvent;
   if (!TEAM_RE.test(team) || !ID_RE.test(id) || !['ny', 'kommer', 'svar'].includes(event)) {
     return json({ error: 'ugyldig' }, 400, headers);
@@ -153,6 +162,67 @@ async function notify(req: Request, env: Env, headers: Record<string, string>) {
   });
   const sent = results.filter((s) => s >= 200 && s < 300).length;
   return json({ sent, of: plan.recipients.length, withPush: subs.length }, 200, headers);
+}
+
+// ---------- Teamchat: ny melding eller nytt fravær ----------
+
+const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+async function notifyChat(
+  env: Env,
+  headers: Record<string, string>,
+  token: string,
+  team: string,
+  id: string,
+  input: { month?: unknown; type?: unknown },
+) {
+  const type = input.type === 'abs' ? 'abs' : 'msg';
+  const month = String(input.month ?? '');
+  if (!TEAM_RE.test(team) || !ID_RE.test(id) || (type === 'msg' && !MONTH_RE.test(month))) {
+    return json({ error: 'ugyldig' }, 400, headers);
+  }
+  // Les med brukerens egen innlogging, så reglene gjelder.
+  const path = type === 'abs' ? `teams/${team}/absences/${id}` : `teams/${team}/chat/${month}`;
+  const res = await fsGet(env, path, token);
+  if (!res.ok) return json({ error: 'ingen tilgang' }, res.status === 404 ? 404 : 403, headers);
+  const uid = uidFromToken(token);
+  if (!uid) return json({ error: 'ugyldig innlogging' }, 401, headers);
+  const doc = (await res.json()) as FsDoc;
+
+  let item: ChatItem | null = null;
+  if (type === 'abs') {
+    const abs = toChatAbsence(id, fsFields(doc.fields));
+    if (abs) item = { type: 'abs', abs };
+  } else {
+    const msgs = fsFields(doc.fields).msgs;
+    const raw = Array.isArray(msgs) ? msgs.find((m) => (m as { id?: unknown })?.id === id) : null;
+    const msg = raw ? toChatMsgPush(raw) : null;
+    if (msg) item = { type: 'msg', msg };
+  }
+  if (!item) return json({ error: 'finnes ikke' }, 404, headers);
+
+  const [memberDocs, subDocs] = await Promise.all([
+    fsList(env, `teams/${team}/members`, token),
+    fsList(env, `teams/${team}/pushSubs`, token),
+  ]);
+  const subs = subDocs.map((d) => ({ sub: toSub(d), pref: toChatPref(fsFields(d.fields).chat) }));
+  const prefs = new Map<string, ChatPref>();
+  for (const s of subs) if (s.sub) prefs.set(s.sub.uid, s.pref);
+
+  const plan = planChatPush(item, uid, memberDocs.map(toMember), prefs, new Date());
+  if (!plan.ok) return json({ error: plan.reason }, plan.status, headers);
+  const wanted = new Set(plan.recipients);
+  const targets = subs
+    .map((s) => s.sub)
+    .filter((s): s is PushSub => s !== null && wanted.has(s.uid));
+  const results = await sendAll(env, targets, {
+    title: plan.title,
+    body: plan.body,
+    tag: plan.tag,
+    ttl: 3600,
+  });
+  const sent = results.filter((s) => s >= 200 && s < 300).length;
+  return json({ sent, of: plan.recipients.length }, 200, headers);
 }
 
 // ---------- Påminnelser fra «Dagens plan» (cron hvert 5. minutt) ----------

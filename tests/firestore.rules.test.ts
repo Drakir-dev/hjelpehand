@@ -718,6 +718,17 @@ describe('varselabonnement (web push)', () => {
     await assertFails(setDoc(subRef('kari', 'kari'), sub({ updatedAt: new Date(0) })));
   });
 
+  it('valg for chatvarsel: bare kjente verdier', async () => {
+    await assertSucceeds(setDoc(subRef('kari', 'kari'), sub({ chat: 'aldri' })));
+    await assertSucceeds(
+      updateDoc(subRef('kari', 'kari'), { chat: 'alltid', updatedAt: serverTimestamp() }),
+    );
+    await assertFails(setDoc(subRef('kari', 'kari'), sub({ chat: 'kanskje' })));
+    await assertFails(
+      updateDoc(subRef('per', 'kari'), { chat: 'aldri', updatedAt: serverTimestamp() }),
+    );
+  });
+
   it('kan slette sitt eget, men ikke andres', async () => {
     await setDoc(subRef('kari', 'kari'), sub());
     await assertFails(deleteDoc(subRef('per', 'kari')));

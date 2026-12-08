@@ -1,12 +1,13 @@
 // Varsler på låst skjerm i nettversjonen (web push). Se push.ts for forklaring av tilstandene.
 // Abonnementet lagres i teams/{team}/pushSubs/{uid}. Varseltjenesten (push/) sender varslene.
-import { deleteDoc, doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 
 import { auth } from './auth';
 import { db } from './firebaseApp';
-import type { PushEvent, PushState } from './push';
+import { DEFAULT_CHAT_PREF, toChatPref, type ChatPref } from './chatPref';
+import type { ChatNotify, PushEvent, PushState } from './push';
 
-export type { PushEvent, PushState } from './push';
+export type { ChatNotify, ChatPref, PushEvent, PushState } from './push';
 
 const PUSH_URL = (process.env.EXPO_PUBLIC_PUSH_URL ?? '').replace(/\/+$/, '');
 
@@ -72,12 +73,17 @@ async function save(team: string, uid: string, sub: PushSubscription) {
   const keys = sub.toJSON().keys ?? {};
   const current = await getDoc(subRef(team, uid)).catch(() => null);
   if (current?.exists() && current.data().endpoint === sub.endpoint) return;
-  await setDoc(subRef(team, uid), {
-    endpoint: sub.endpoint,
-    p256dh: keys.p256dh ?? '',
-    auth: keys.auth ?? '',
-    updatedAt: serverTimestamp(),
-  });
+  // merge: valget for chatvarsel (`chat`) beholdes når abonnementet fornyes.
+  await setDoc(
+    subRef(team, uid),
+    {
+      endpoint: sub.endpoint,
+      p256dh: keys.p256dh ?? '',
+      auth: keys.auth ?? '',
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true },
+  );
 }
 
 export async function getPushState(): Promise<PushState> {
@@ -125,8 +131,7 @@ export async function syncPush(team: string, uid: string): Promise<void> {
   }
 }
 
-/** Ber varseltjenesten sende varsel om en ny forespørsel eller et «Jeg kommer». */
-export function notifyPush(team: string, id: string, event: PushEvent): void {
+function post(body: Record<string, unknown>): void {
   if (!PUSH_URL) return;
   const user = auth?.currentUser;
   if (!user) return;
@@ -136,8 +141,29 @@ export function notifyPush(team: string, id: string, event: PushEvent): void {
       fetch(`${PUSH_URL}/notify`, {
         method: 'POST',
         headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ team, id, event }),
+        body: JSON.stringify(body),
       }),
     )
     .catch(() => {});
+}
+
+/** Ber varseltjenesten sende varsel om en ny forespørsel eller et «Jeg kommer». */
+export function notifyPush(team: string, id: string, event: PushEvent): void {
+  post({ team, id, event });
+}
+
+/** Ber varseltjenesten varsle teamet om en ny chatmelding eller et nytt fravær. */
+export function notifyChat(team: string, n: ChatNotify): void {
+  post({ team, event: 'chat', ...n });
+}
+
+/** Mitt valg for chatvarsel (lagret sammen med abonnementet). null = varsler er av. */
+export async function getChatPref(team: string, uid: string): Promise<ChatPref | null> {
+  const snap = await getDoc(subRef(team, uid)).catch(() => null);
+  if (!snap?.exists()) return null;
+  return toChatPref(snap.data().chat ?? DEFAULT_CHAT_PREF);
+}
+
+export async function setChatPref(team: string, uid: string, chat: ChatPref): Promise<void> {
+  await updateDoc(subRef(team, uid), { chat, updatedAt: serverTimestamp() });
 }

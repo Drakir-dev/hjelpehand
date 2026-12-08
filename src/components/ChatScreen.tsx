@@ -46,6 +46,8 @@ import {
   useAbsences,
   useChatMonths,
 } from '@/lib/chatStore';
+import { CHAT_PREFS, type ChatPref } from '@/lib/chatPref';
+import { getChatPref, setChatPref } from '@/lib/push';
 import { osloClock, workDayFor, type Status } from '@/lib/workDay';
 
 type Props = {
@@ -67,6 +69,16 @@ const QUICK: { mode: Exclude<Mode, null>; label: string; bg: string; fg: string 
   { mode: 'bytte', label: '🔁 Bytter vakt', bg: '#FEF3C7', fg: '#92400E' },
   { mode: 'sent', label: '⏰ Kommer sent', bg: colors.primarySoft, fg: colors.primaryDark },
 ];
+
+const PREF_TEXT: Record<ChatPref, { label: string; help: string }> = {
+  alltid: { label: 'Alle meldinger', help: 'Hele døgnet.' },
+  viktig: {
+    label: 'Fravær og bytter (anbefalt)',
+    help: 'Syk, fravær, vaktbytte og «kommer sent» hele døgnet. Andre meldinger bare når du er på jobb.',
+  },
+  jobb: { label: 'Bare når jeg er på jobb', help: 'Ingen varsler når du står som Borte.' },
+  aldri: { label: 'Aldri', help: 'Du ser nye meldinger på 💬 når du åpner appen.' },
+};
 
 /** Første måned med chat. Eldre måneder finnes ikke. */
 const FIRST_MONTH = '2026-12';
@@ -128,6 +140,9 @@ export function ChatScreen({
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const [loadingOld, setLoadingOld] = useState(false);
+  const [bellOpen, setBellOpen] = useState(false);
+  // undefined = henter, null = varsler er av på denne telefonen.
+  const [pref, setPref] = useState<ChatPref | null | undefined>(undefined);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const me = { team, uid, name };
 
@@ -192,6 +207,29 @@ export function ChatScreen({
       setError('Kunne ikke hente eldre meldinger.');
     } finally {
       setLoadingOld(false);
+    }
+  }
+
+  function toggleBell() {
+    setBellOpen((open) => {
+      if (!open) {
+        setPref(undefined);
+        getChatPref(team, uid)
+          .then(setPref)
+          .catch(() => setPref(null));
+      }
+      return !open;
+    });
+  }
+
+  async function choosePref(p: ChatPref) {
+    const before = pref;
+    setPref(p);
+    try {
+      await setChatPref(team, uid, p);
+    } catch {
+      setPref(before);
+      setError('Kunne ikke lagre valget. Sjekk at du er på nett.');
     }
   }
 
@@ -372,8 +410,56 @@ export function ChatScreen({
             ]}>
             <Text style={styles.headBtnText}>🔍</Text>
           </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Varsler fra chatten"
+            aria-expanded={bellOpen}
+            onPress={toggleBell}
+            style={({ pressed }) => [
+              styles.headBtn,
+              bellOpen && styles.headBtnOn,
+              pressed && styles.pressed,
+            ]}>
+            <Text style={styles.headBtnText}>🔔</Text>
+          </Pressable>
         </View>
       </View>
+
+      {bellOpen ? (
+        <Card style={styles.bell}>
+          <Text style={styles.bellTitle}>Varsel på låst skjerm fra chatten</Text>
+          {pref === undefined ? (
+            <Text style={styles.muted}>Henter …</Text>
+          ) : pref === null ? (
+            <Text style={styles.muted}>
+              Varsler er ikke slått på for denne telefonen. Slå dem på under ⚙ Innstillinger («Få
+              varsel selv om telefonen er låst»), og kom tilbake hit.
+            </Text>
+          ) : (
+            <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
+              {CHAT_PREFS.map((p) => (
+                <Pressable
+                  key={p}
+                  accessibilityRole="radio"
+                  aria-checked={pref === p}
+                  onPress={() => choosePref(p)}
+                  style={({ pressed }) => [
+                    styles.prefRow,
+                    pref === p && styles.prefRowOn,
+                    pressed && styles.pressed,
+                  ]}>
+                  <Text style={styles.prefLabel}>
+                    {pref === p ? '● ' : '○ '}
+                    {PREF_TEXT[p].label}
+                  </Text>
+                  <Text style={styles.prefHelp}>{PREF_TEXT[p].help}</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+          <BigButton title="Lukk" variant="secondary" onPress={() => setBellOpen(false)} />
+        </Card>
+      ) : null}
 
       {searching ? (
         <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
@@ -719,6 +805,26 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.16)',
   },
   headBtnOn: { backgroundColor: '#FFFFFF' },
+  bell: {
+    marginTop: 10,
+    marginHorizontal: 16,
+    gap: 10,
+    maxWidth: 528,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  bellTitle: { fontSize: 17, fontWeight: '800', color: colors.text },
+  prefRow: {
+    minHeight: 48,
+    padding: 12,
+    borderRadius: radius.md,
+    borderWidth: 2,
+    borderColor: '#E2E8F0',
+    gap: 2,
+  },
+  prefRowOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  prefLabel: { fontSize: 16, fontWeight: '800', color: colors.text },
+  prefHelp: { fontSize: 14, color: colors.muted },
   headBtnText: { color: '#FFFFFF', fontSize: 22, fontWeight: '800' },
   title: { color: '#FFFFFF', fontSize: 22, fontWeight: '800' },
   weekWrap: {

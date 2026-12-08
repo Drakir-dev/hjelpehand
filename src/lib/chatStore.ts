@@ -29,6 +29,7 @@ import {
   type ChatMsg,
 } from './chat';
 import { reportListenError } from './connection';
+import { notifyChat } from './push';
 import { db } from './firebaseApp';
 import { workDayFor } from './workDay';
 
@@ -80,7 +81,9 @@ export async function sendChat(
   if (content.kind) msg.kind = content.kind;
   if (content.day) msg.day = content.day;
   if (content.sub) msg.sub = content.sub;
-  await setDoc(monthRef(team, monthOf(workDayFor())), { msgs: arrayUnion(msg) }, { merge: true });
+  const month = monthOf(workDayFor());
+  await setDoc(monthRef(team, month), { msgs: arrayUnion(msg) }, { merge: true });
+  notifyChat(team, { type: 'msg', month, id: msg.id as string });
 }
 
 /** Sletter én melding (egen, eller alle hvis admin). */
@@ -120,7 +123,8 @@ export async function addAbsence(
     createdAt: serverTimestamp(),
   };
   if (a.kind === 'fravaer') data.sub = a.sub ?? 'annet';
-  await addDoc(collection(db, 'teams', team, 'absences'), data);
+  const ref = await addDoc(collection(db, 'teams', team, 'absences'), data);
+  notifyChat(team, { type: 'abs', id: ref.id });
 }
 
 export function removeAbsence(team: string, id: string) {

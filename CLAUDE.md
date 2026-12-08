@@ -145,8 +145,14 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   bakerst i eget navn (`validChatMsg`), eller fjern én (egen, eller admin). Maks 2000 per måned.
   `teams/{team}/absences/{id}` = `{ uid, name, kind: 'syk'|'fravaer', sub?, from, to, createdAt }`.
 - Logikk i `src/lib/chat.ts` (med tester), Firestore i `src/lib/chatStore.ts`.
-- Ikke bygget ennå: varsel om nye meldinger (eget steg, valg: alltid / bare på jobb / bare fravær
-  og bytter / aldri).
+- **Varsel på låst skjerm fra chatten (8. des):** 🔔 i chatten velger «Alle meldinger» / «Fravær
+  og bytter» (standard, `viktig`: syk, fravær, vaktbytte og «kommer sent» hele døgnet, andre
+  meldinger bare på jobb) / «Bare når jeg er på jobb» / «Aldri». Lagres som `chat` i
+  `pushSubs/{uid}` (krever at varsler er slått på under ⚙; `save()` bruker merge så valget beholdes).
+  Etter sending kaller `sendChat`/`addAbsence` `notifyChat` (event `chat`, `{type:'msg', month, id}`
+  eller `{type:'abs', id}`). Tjenesten leser meldingen med avsenderens innlogging; bare avsenderen,
+  innen 3 min. Logikk i `push/src/chatPush.ts` (`planChatPush`, med tester), valgene i
+  `src/lib/chatPref.ts`. «Jeg kan» på et vaktbytte er en vanlig melding (ikke «viktig»).
 - Leder er foreløpig ikke med, og én admin (Rikard) holder (Rikard 8. des).
 
 ## Arbeidsdag og nattlig nullstilling
