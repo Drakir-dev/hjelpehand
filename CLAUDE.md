@@ -184,6 +184,14 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   kalenderen åpnes (av eier/admin). Logikk i `src/lib/calendar.ts` (med tester), Firestore i
   `src/lib/calendarStore.ts`.
 
+## Testbank Fysio (8. des)
+- Rikards egen testside (CFS, Berg, TUG, SPPB m.m. med normverdier og ferdig DIPS-tekst) ligger som
+  frittstående `public/testbank.html` på https://hjelphand.web.app/testbank.html. «🧪 Åpne Testbank»
+  under ⚙ (`src/lib/testbank.ts`) åpner den i samme vindu; «← Hjelpe(h)ånd» øverst går tilbake.
+- Siden skal **aldri** kobles til Firebase eller sende data: den håndterer alder og skårer. Hodet har en
+  Content-Security-Policy som stopper all nettverkstrafikk (også skrifter fra Google). Ny versjon fra
+  Rikard limes inn under hodet, som beholdes.
+
 ## Arbeidsdag og nattlig nullstilling
 - `workDay` = datoen (YYYY-MM-DD) i Europe/Oslo, der klokkeslett før 03.00 norsk tid hører
   til dagen før. Regnes fra norsk klokke (ikke «nå minus 3 timer»), så sommertid blir riktig.

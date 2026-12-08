@@ -8,6 +8,7 @@ import { renameMe, setMyPhone, type Member } from '@/lib/members';
 import { cleanPhone, formatPhone, isValidPhone } from '@/lib/phone';
 import { removePlace, type Place } from '@/lib/places';
 import { shareInvite } from '@/lib/invite';
+import { openTestbank } from '@/lib/testbank';
 import { MAX_NAME_LENGTH, leaveTeam } from '@/lib/team';
 
 type Props = {
@@ -109,6 +110,12 @@ export function SettingsPanel({
   return (
     <View style={styles.panel}>
       <Text style={styles.heading}>Innstillinger</Text>
+
+      <Text style={styles.label}>Testbank Fysio</Text>
+      <Text style={styles.hint}>
+        Tester med normverdier og ferdig tekst til DIPS. Ingenting lagres eller sendes.
+      </Text>
+      <BigButton title="🧪 Åpne Testbank" variant="secondary" onPress={openTestbank} />
 
       <Text style={styles.label}>Inviter kolleger</Text>
       <Text style={styles.hint}>
