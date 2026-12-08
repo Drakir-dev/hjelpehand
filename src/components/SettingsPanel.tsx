@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { BigButton, colors } from '@/components/ui';
-import { renameMe } from '@/lib/members';
+import { renameMe, setMyPhone } from '@/lib/members';
+import { cleanPhone, formatPhone, isValidPhone } from '@/lib/phone';
 import { removePlace, type Place } from '@/lib/places';
 import { MAX_NAME_LENGTH, leaveTeam } from '@/lib/team';
 
@@ -10,14 +11,24 @@ type Props = {
   team: string;
   uid: string;
   currentName: string;
+  currentPhone?: string;
   places: Place[];
   onClose: () => void;
   onLeft: () => void;
 };
 
-export function SettingsPanel({ team, uid, currentName, places, onClose, onLeft }: Props) {
+export function SettingsPanel({
+  team,
+  uid,
+  currentName,
+  currentPhone,
+  places,
+  onClose,
+  onLeft,
+}: Props) {
   const customPlaces = places.filter((p) => p.custom);
   const [name, setName] = useState(currentName);
+  const [phone, setPhone] = useState(currentPhone ? formatPhone(currentPhone) : '');
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -32,6 +43,27 @@ export function SettingsPanel({ team, uid, currentName, places, onClose, onLeft 
       onClose();
     } catch {
       setMessage('Kunne ikke lagre navnet. Sjekk at du er på nett.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const phoneClean = cleanPhone(phone);
+  const phoneChanged = phoneClean !== (currentPhone ?? '');
+  const phoneOk = phoneClean === '' || isValidPhone(phoneClean);
+
+  async function savePhone() {
+    if (!phoneOk) {
+      setMessage('Skriv et telefonnummer med 8 til 15 siffer.');
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    try {
+      await setMyPhone(team, uid, phoneClean);
+      setMessage(phoneClean ? 'Nummeret er lagret.' : 'Nummeret er fjernet.');
+    } catch {
+      setMessage('Kunne ikke lagre nummeret. Sjekk at du er på nett.');
     } finally {
       setBusy(false);
     }
@@ -63,6 +95,25 @@ export function SettingsPanel({ team, uid, currentName, places, onClose, onLeft 
         autoComplete="off"
       />
       <BigButton title="Lagre navn" onPress={saveName} disabled={!nameChanged} busy={busy} />
+
+      <Text style={styles.label}>Telefonnummer (frivillig)</Text>
+      <Text style={styles.hint}>Bare teamet ser det, og kan trykke «Ring» ved navnet ditt.</Text>
+      <TextInput
+        style={styles.input}
+        value={phone}
+        onChangeText={setPhone}
+        placeholder="f.eks. 912 34 567"
+        keyboardType="phone-pad"
+        inputMode="tel"
+        autoComplete="tel"
+        maxLength={20}
+      />
+      <BigButton
+        title={phoneClean === '' && currentPhone ? 'Fjern nummer' : 'Lagre nummer'}
+        onPress={savePhone}
+        disabled={!phoneChanged}
+        busy={busy}
+      />
 
       {customPlaces.length > 0 && (
         <View style={styles.places}>
@@ -105,6 +156,7 @@ const styles = StyleSheet.create({
   panel: { gap: 12, padding: 16, borderRadius: 14, backgroundColor: '#F5F5F5' },
   heading: { fontSize: 22, fontWeight: '700', color: colors.text },
   label: { fontSize: 16, fontWeight: '600', color: colors.text },
+  hint: { fontSize: 15, color: colors.muted, marginTop: -6 },
   input: {
     minHeight: 52,
     borderWidth: 2,

@@ -1,6 +1,7 @@
 // Lesing og skriving av medlemmer. Skriver bare når brukeren trykker (aldri i løkke).
 import {
   collection,
+  deleteField,
   doc,
   onSnapshot,
   query,
@@ -23,6 +24,8 @@ export type Member = {
   workDay: string;
   updatedAt: Date;
   joinedAt: Date;
+  /** Frivillig, uten mellomrom. */
+  phone?: string;
 };
 
 function toDate(value: unknown): Date {
@@ -44,6 +47,7 @@ function toMember(snap: DocumentSnapshot): Member | null {
     workDay: String(d.workDay ?? ''),
     updatedAt: toDate(d.updatedAt),
     joinedAt: toDate(d.joinedAt),
+    phone: typeof d.phone === 'string' && d.phone ? d.phone : undefined,
   };
 }
 
@@ -92,6 +96,14 @@ export function setMyPlace(team: string, uid: string, place: string) {
 export function renameMe(team: string, uid: string, name: string) {
   return updateDoc(memberRef(team, uid), {
     displayName: name.trim().slice(0, MAX_NAME_LENGTH),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+/** Lagrer eller fjerner (tom tekst) mitt telefonnummer. */
+export function setMyPhone(team: string, uid: string, phone: string) {
+  return updateDoc(memberRef(team, uid), {
+    phone: phone ? phone : deleteField(),
     updatedAt: serverTimestamp(),
   });
 }

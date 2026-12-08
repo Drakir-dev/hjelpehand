@@ -20,7 +20,7 @@ service cloud.firestore {
 
     // Felles kontroll av et medlemsdokument: bare kjente felt, gyldige verdier og servertid.
     function validMember(d) {
-      return d.keys().hasOnly(['displayName', 'status', 'place', 'updatedAt', 'workDay', 'joinedAt'])
+      return d.keys().hasOnly(['displayName', 'status', 'place', 'updatedAt', 'workDay', 'joinedAt', 'phone'])
         && d.keys().hasAll(['displayName', 'status', 'place', 'updatedAt', 'workDay', 'joinedAt'])
         && d.displayName is string
         && d.displayName.trim().size() >= 1
@@ -32,7 +32,9 @@ service cloud.firestore {
         && d.place.matches('^[a-z0-9_]{1,24}$')
         && d.workDay is string
         && d.workDay.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && d.updatedAt == request.time;
+        && d.updatedAt == request.time
+        // Frivillig telefonnummer: 8–15 siffer, kan starte med +.
+        && (!('phone' in d) || (d.phone is string && d.phone.matches('^[+]?[0-9]{8,15}$')));
     }
 
     function validName(n) {
@@ -83,29 +85,49 @@ service cloud.firestore {
       match /requests/{requestId} {
         allow read: if isMember(team);
 
+        // Felt: fromUid, fromName, place, kind, count (bare «pasienter»), helpersNeeded,
+        // helperUids, helperNames, createdAt, workDay, state.
         allow create: if isMember(team)
-          && request.resource.data.keys().hasOnly(['fromUid', 'fromName', 'place', 'kind', 'createdAt', 'workDay', 'state'])
-          && request.resource.data.keys().hasAll(['fromUid', 'fromName', 'place', 'kind', 'createdAt', 'workDay', 'state'])
+          && request.resource.data.keys().hasOnly(['fromUid', 'fromName', 'place', 'kind', 'count', 'helpersNeeded', 'helperUids', 'helperNames', 'createdAt', 'workDay', 'state'])
+          && request.resource.data.keys().hasAll(['fromUid', 'fromName', 'place', 'kind', 'helpersNeeded', 'helperUids', 'helperNames', 'createdAt', 'workDay', 'state'])
           && request.resource.data.fromUid == request.auth.uid
           && validName(request.resource.data.fromName)
           && request.resource.data.place is string
           && request.resource.data.place.matches('^[a-z0-9_]{1,24}$')
-          && request.resource.data.kind in ['forflytning', 'to_personsloft', 'sporsmal', 'annet']
+          && request.resource.data.kind in ['forflytning', 'to_personsloft', 'pasienter', 'tung', 'sporsmal', 'annet']
+          // «Ta pasienter» har bare et antall (1–10), aldri hvem. Andre typer har ikke antall.
+          && (request.resource.data.kind == 'pasienter'
+                ? (request.resource.data.count is int
+                   && request.resource.data.count >= 1
+                   && request.resource.data.count <= 10)
+                : !('count' in request.resource.data))
+          // «Tung pasient» trenger 2–4 hjelpere, alle andre én.
+          && request.resource.data.helpersNeeded is int
+          && (request.resource.data.kind == 'tung'
+                ? (request.resource.data.helpersNeeded >= 2 && request.resource.data.helpersNeeded <= 4)
+                : request.resource.data.helpersNeeded == 1)
+          && request.resource.data.helperUids == []
+          && request.resource.data.helperNames == []
           && request.resource.data.workDay is string
           && request.resource.data.workDay.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
           && request.resource.data.createdAt == request.time
           && request.resource.data.state == 'open';
 
-        // «Jeg kommer»: en annen i teamet tar en åpen forespørsel. Bare svarfeltene endres.
+        // «Jeg kommer»: en annen i teamet legger seg selv til som hjelper.
+        // Når nok hjelpere har meldt seg, blir forespørselen «accepted».
         allow update: if isMember(team)
           && resource.data.state == 'open'
           && resource.data.fromUid != request.auth.uid
+          && !(request.auth.uid in resource.data.helperUids)
           && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['state', 'acceptedByUid', 'acceptedByName', 'acceptedAt'])
-          && request.resource.data.state == 'accepted'
-          && request.resource.data.acceptedByUid == request.auth.uid
-          && validName(request.resource.data.acceptedByName)
-          && request.resource.data.acceptedAt == request.time;
+               .hasOnly(['state', 'helperUids', 'helperNames'])
+          && request.resource.data.helperUids == resource.data.helperUids.concat([request.auth.uid])
+          && request.resource.data.helperNames.size() == resource.data.helperNames.size() + 1
+          && request.resource.data.helperNames
+               == resource.data.helperNames.concat([request.resource.data.helperNames[resource.data.helperNames.size()]])
+          && validName(request.resource.data.helperNames[resource.data.helperNames.size()])
+          && request.resource.data.state
+               == (request.resource.data.helperUids.size() >= resource.data.helpersNeeded ? 'accepted' : 'open');
 
         // «Avslutt»: den som spurte lukker sin egen forespørsel. Bare state endres.
         allow update: if signedIn()
