@@ -73,6 +73,63 @@ export function ColleagueList({
     { id: 'ledige', label: `Ledige (${free.length})` },
   ];
   const postName = havePost ? placeNameFrom(places, myPost) : '';
+  /** Usikker og Borte samles nederst i en gruppe som er lukket til man åpner den. */
+  const [showInactive, setShowInactive] = useState(false);
+  const isActive = (r: { shown: ShownStatus }) =>
+    r.shown !== 'usikker' && r.shown !== 'ikke_pa_jobb';
+  const inactive = tab === 'ledige' ? [] : rows.filter((r) => !isActive(r));
+  const activeRows = tab === 'ledige' ? rows : rows.filter(isActive);
+
+  /** Får «Ny i dag» bare når de fleste i teamet er gamle, ellers er merket bare støy. */
+  const newCount = members.filter((m) => workDayFor(m.joinedAt) === today).length;
+  const showNew = newCount * 2 < members.length;
+
+  function renderRow({ m, shown }: { m: Member; shown: ShownStatus }, i: number) {
+    const info = STATUS_INFO[shown];
+    const uncertain = shown === 'usikker';
+    const away = shown === 'ikke_pa_jobb';
+    const active = !uncertain && !away;
+    const isNew = showNew && workDayFor(m.joinedAt) === today;
+    return (
+      <View key={m.uid} style={[styles.row, i > 0 && styles.divider, !active && styles.away]}>
+        <Avatar name={m.displayName} color={info.color} />
+        <View style={styles.body}>
+          <View style={styles.nameLine}>
+            <Text style={styles.name} numberOfLines={1}>
+              {m.displayName}
+            </Text>
+            {isNew && <Text style={styles.newBadge}>Ny</Text>}
+            {!away && (
+              <Text style={styles.time} accessibilityLabel={`oppdatert ${osloClock(m.updatedAt)}`}>
+                {osloClock(m.updatedAt)}
+              </Text>
+            )}
+          </View>
+          <View style={styles.detailLine}>
+            <Text style={[styles.pill, { backgroundColor: info.tint, color: '#0F172A' }]}>
+              {info.label}
+            </Text>
+            {active && <Text style={styles.where}>{placeNameFrom(places, m.place)}</Text>}
+            {active && m.canTake && <Text style={styles.canTake}>Kan ta {m.canTake} pas.</Text>}
+            {planText[m.uid] && <Text style={styles.planBadge}>📅 {planText[m.uid]}</Text>}
+          </View>
+        </View>
+        <View style={styles.actions}>
+          {!away && onAsk && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Spør ${m.displayName} om hjelp`}
+              hitSlop={6}
+              onPress={() => onAsk(m)}
+              style={({ pressed }) => [styles.ask, pressed && { opacity: 0.8 }]}>
+              <Text style={styles.askText}>Spør</Text>
+            </Pressable>
+          )}
+          {m.phone && <CallButton phone={m.phone} label={`Ring ${m.displayName}`} compact />}
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.list}>
@@ -113,7 +170,7 @@ export function ColleagueList({
             : '📍 Velg din post øverst for å se bare den'}
         </Text>
       </Pressable>
-      {rows.length === 0 && (
+      {activeRows.length === 0 && inactive.length === 0 && (
         <Text style={styles.empty}>
           {all.length === 0
             ? 'Ingen andre i teamet ennå. Del invitasjonslenken.'
@@ -124,56 +181,25 @@ export function ColleagueList({
               : 'Ingen andre på jobb på din post nå.'}
         </Text>
       )}
-      {rows.map(({ m, shown }, i) => {
-        const info = STATUS_INFO[shown];
-        const uncertain = shown === 'usikker';
-        const away = shown === 'ikke_pa_jobb';
-        const isNew = workDayFor(m.joinedAt) === today;
-        return (
-          <View key={m.uid} style={[styles.row, i > 0 && styles.divider, away && styles.away]}>
-            <Avatar name={m.displayName} color={info.color} />
-            <View style={styles.body}>
-              <View style={styles.nameLine}>
-                <Text style={[styles.name, uncertain && styles.greyText]} numberOfLines={1}>
-                  {m.displayName}
-                </Text>
-                {isNew && <Text style={styles.newBadge}>Ny i dag</Text>}
-              </View>
-              {!away && !uncertain && (
-                <Text style={styles.where}>📍 {placeNameFrom(places, m.place)}</Text>
-              )}
-              {uncertain ? (
-                <Text style={[styles.detail, styles.greyText]}>
-                  Usikker (sist oppdatert kl. {osloClock(m.updatedAt)})
-                </Text>
-              ) : (
-                <View style={styles.detailLine}>
-                  <Text style={[styles.pill, { backgroundColor: info.tint, color: '#0F172A' }]}>
-                    {info.label}
-                  </Text>
-                  {!away && m.canTake && (
-                    <Text style={styles.canTake}>Kan ta {m.canTake} pas.</Text>
-                  )}
-                  {planText[m.uid] && <Text style={styles.planBadge}>📅 {planText[m.uid]}</Text>}
-                  {!away && <Text style={styles.detail}>oppdatert {osloClock(m.updatedAt)}</Text>}
-                </View>
-              )}
-            </View>
-            <View style={styles.actions}>
-              {!away && onAsk && (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Spør ${m.displayName} om hjelp`}
-                  onPress={() => onAsk(m)}
-                  style={({ pressed }) => [styles.ask, pressed && { opacity: 0.8 }]}>
-                  <Text style={styles.askText}>Spør</Text>
-                </Pressable>
-              )}
-              {m.phone && <CallButton phone={m.phone} label={`Ring ${m.displayName}`} compact />}
-            </View>
-          </View>
-        );
-      })}
+      {activeRows.length === 0 && inactive.length > 0 && (
+        <Text style={styles.empty}>Ingen andre er aktive akkurat nå.</Text>
+      )}
+      {activeRows.map((r, i) => renderRow(r, i))}
+      {inactive.length > 0 && (
+        <Pressable
+          accessibilityRole="button"
+          aria-expanded={showInactive}
+          onPress={() => setShowInactive((v) => !v)}
+          style={({ pressed }) => [styles.groupHead, pressed && { opacity: 0.8 }]}>
+          <Text style={styles.groupHeadText}>
+            {showInactive ? '▾' : '▸'} Ikke aktive nå ({inactive.length})
+          </Text>
+          <Text style={styles.groupHint} numberOfLines={1}>
+            {showInactive ? 'Skjul' : 'Usikker og Borte'}
+          </Text>
+        </Pressable>
+      )}
+      {showInactive && inactive.map((r, i) => renderRow(r, i))}
     </View>
   );
 }
@@ -203,7 +229,20 @@ const styles = StyleSheet.create({
   // Stedet står på samme linje som navnet, helt til høyre. Er det ikke plass (stor skrift på
   // telefonen), brytes det under navnet i stedet for å klemme navn og status (tilbakemelding 8. des).
   // Sted og rom på egen linje under navnet, så rommet aldri klippes bort (tilbakemelding 8. des).
-  where: { fontSize: 15, fontWeight: '600', color: '#334155' },
+  where: { fontSize: 15, fontWeight: '600', color: '#334155', flexShrink: 1 },
+  time: { fontSize: 13, color: colors.muted, marginLeft: 'auto' },
+  groupHead: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: 4,
+  },
+  groupHeadText: { fontSize: 16, fontWeight: '700', color: '#475569' },
+  groupHint: { fontSize: 14, color: colors.muted, flexShrink: 1 },
   postToggle: {
     minHeight: 48,
     justifyContent: 'center',
@@ -221,23 +260,26 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 10,
-    minHeight: 64,
+    paddingVertical: 8,
+    minHeight: 60,
   },
   divider: { borderTopWidth: 1, borderTopColor: colors.border },
   away: { opacity: 0.55 },
   actions: { flexDirection: 'row', gap: 6, alignItems: 'center', marginLeft: 'auto' },
+  // Smal kantknapp i stedet for fylt (tilbakemelding 8. des: listen ble rotete). hitSlop gir
+  // fortsatt en trykkflate på 48 px.
   ask: {
-    minHeight: 48,
-    minWidth: 64,
-    paddingHorizontal: 14,
+    minHeight: 36,
+    paddingHorizontal: 12,
     borderRadius: 999,
-    backgroundColor: colors.help,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  askText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
-  body: { flex: 1, gap: 4, minWidth: 120 },
+  askText: { color: colors.primary, fontSize: 15, fontWeight: '700' },
+  body: { flex: 1, gap: 3, minWidth: 140 },
   nameLine: {
     flexDirection: 'row',
     alignItems: 'baseline',

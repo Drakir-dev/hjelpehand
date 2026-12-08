@@ -295,9 +295,10 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   Er man Ikke på jobb, vises «Start vakt – sett meg Ledig» i stedet.
 - Kollegalisten viser alle i teamet (også Ikke på jobb, nedtonet nederst), med faner
   Alle / Ledige og en egen bryter «Bare min post» som kan kombineres med begge (samme post uansett
-  rom; virker ikke når eget sted er Annet/Flere steder). Sted og rom på egen linje under navnet,
-  «oppdatert 09:40» ved statusen, «Spør» går ned på egen linje ved stor skrift (tilbakemelding
-  8. des). Ikke på jobb heter «Borte» overalt i appen. Initialer i
+  rom; virker ikke når eget sted er Annet/Flere steder). Rydding av listen (tilbakemelding 8. des):
+  to linjer per person (navn + klokkeslett for siste oppdatering; status + sted), «Spør» er en smal
+  kantknapp, Usikker og Borte samles nederst i «Ikke aktive nå (N)» som er lukket til man åpner den,
+  og merket «Ny» vises bare når de fleste i teamet ikke er nye. Ikke på jobb heter «Borte» overalt i appen. Initialer i
   statusfarge, «Spør»-knapp ved de som er Ledig, og 📞 når nummer finnes.
 - Tilgjengelighet: bruk `aria-checked`/`aria-selected`/`aria-expanded`, ikke `accessibilityState`
   (react-native-web viser ikke `accessibilityState` til skjermlesere).
