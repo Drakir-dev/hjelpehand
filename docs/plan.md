@@ -258,7 +258,7 @@ Lag hovedskjermen slik docs/plan.md og CLAUDE.md beskriver, men uten hjelpefores
 
 ### Steg 6: Nettlenke som hjemskjerm-app (ferdig)
 
-Gjort 8. des. Rikard publiserer selv med `npm run deploy` (se `OPPDATERING.md`). Adresse: https://hjelphand.web.app. På iPhone må man legge appen på hjemskjermen før man blir med, fordi hjemskjerm-appen har egen lagring; Velkommen-skjermen forklarer det. Veiledning til teamet: `docs/veiledning-team.md`.
+Gjort 8. des. Publiseres automatisk av GitHub Actions når en PR slås sammen (fra 8. des, se `OPPDATERING.md`). Adresse: https://hjelphand.web.app. På iPhone må man legge appen på hjemskjermen før man blir med, fordi hjemskjerm-appen har egen lagring; Velkommen-skjermen forklarer det. Veiledning til teamet: `docs/veiledning-team.md`.
 
 ```text
 Publiser nettversjonen på Firebase Hosting (gratis) så teamet kan bruke en vanlig lenke
