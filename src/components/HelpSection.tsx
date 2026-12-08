@@ -250,7 +250,7 @@ export function HelpSection({
 
         {c.kind === 'pasienter' &&
           numberRow(
-            'Hvor mange pasienter? Bare antall, aldri hvem.',
+            'Hvor mange av dine pasienter trenger du at noen andre tar? Bare antall, aldri hvem.',
             PATIENT_COUNTS,
             c.count,
             (n) => setConfirm({ ...c, count: n }),
