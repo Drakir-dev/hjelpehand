@@ -1,0 +1,87 @@
+// Viser banner, spiller lyd og vibrerer når appen er åpen og noe skjer.
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Vibration } from "react-native";
+
+import { computeAlerts, emptyMemory, type Alert } from "./alerts";
+import type { HelpRequest } from "./requests";
+import { installSoundUnlock, playAlertSound } from "./sound";
+
+export type Banner = {
+  id: number;
+  title: string;
+  detail: string;
+  tone: "ny" | "kommer" | "test";
+};
+
+const HIDE_AFTER_MS = 30_000;
+
+/** Lyd + vibrasjon (vibrasjon virker på Android, ikke i iPhone-nettleser). */
+export function signal() {
+  playAlertSound();
+  try {
+    Vibration.vibrate([0, 300, 150, 300]);
+  } catch {
+    // Ikke støttet: banner og lyd holder.
+  }
+}
+
+export function useHelpAlerts(
+  requests: HelpRequest[],
+  myUid: string,
+  iAmFree: boolean,
+  describe: (r: HelpRequest) => string,
+) {
+  const memory = useRef(emptyMemory());
+  const [banner, setBanner] = useState<Banner | null>(null);
+  const nextId = useRef(1);
+
+  useEffect(() => installSoundUnlock(), []);
+
+  const show = useCallback((b: Omit<Banner, "id">) => {
+    setBanner({ ...b, id: nextId.current++ });
+    signal();
+  }, []);
+
+  useEffect(() => {
+    const result = computeAlerts(memory.current, requests, myUid, iAmFree);
+    memory.current = result.memory;
+    const last: Alert | undefined = result.alerts[result.alerts.length - 1];
+    if (!last) return;
+    if (last.type === "ny") {
+      const more =
+        result.alerts.length > 1 ? ` (+${result.alerts.length - 1} til)` : "";
+      show({
+        tone: "ny",
+        title: `🔔 ${last.request.fromName} trenger hjelp${more}`,
+        detail: describe(last.request),
+      });
+    } else {
+      show({
+        tone: "kommer",
+        title: `✓ ${last.name} kommer!`,
+        detail: describe(last.request),
+      });
+    }
+    // describe endres ved hver visning; varsler skal bare regnes ut når dataene endres.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requests, myUid, iAmFree, show]);
+
+  // Skjul banneret av seg selv etter en stund.
+  useEffect(() => {
+    if (!banner) return;
+    const t = setTimeout(() => setBanner(null), HIDE_AFTER_MS);
+    return () => clearTimeout(t);
+  }, [banner]);
+
+  const test = useCallback(
+    () =>
+      show({
+        tone: "test",
+        title: "🔔 Test av varsel",
+        detail: "Hørte du lyden? (iPhone-nettlesere kan ikke vibrere.)",
+      }),
+    [show],
+  );
+
+  return { banner, dismiss: () => setBanner(null), test };
+}

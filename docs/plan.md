@@ -308,7 +308,7 @@ Lag hjelpeforespørsler slik docs/plan.md og CLAUDE.md beskriver, men uten lyd o
 - Frivillig kort tekst (maks 80 tegn) ved «Spørsmål» og «Annet», med «Ikke skriv pasientinformasjon».
 - Krever at reglene publiseres på nytt.
 
-### Steg 8: Varsler i åpen app og minitest
+### Steg 8: Varsler i åpen app og minitest (ferdig, minitest gjenstår)
 
 ```text
 Legg til varsler mens appen er åpen, slik CLAUDE.md beskriver.
