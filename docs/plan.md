@@ -158,7 +158,7 @@ Hosting av nettversjonen er også gratis.
 ### Teamchat (valgt 8. des)
 
 💬 i toppen åpner en felles chat for teamet, også utenom arbeidstid. Øverst står «Borte denne
-uka». Hurtigknapper for Syk i dag, Fravær, Bytter vakt og Kommer sent gjør det meste uten
+uka». Hurtigknapper for Syk (i dag eller i morgen), Fravær, Bytter vakt og Kommer sent gjør det meste uten
 skriving. Meldinger blir liggende og kan søkes opp; fravær slettes når datoen er passert og er
 tenkt som grunnlag for teamkalenderen. Detaljer i CLAUDE.md («Teamchat»). Varsel på låst skjerm
 om nye meldinger velges med 🔔 i chatten (standard: fravær og bytter alltid, resten bare på jobb).

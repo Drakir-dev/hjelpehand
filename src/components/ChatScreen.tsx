@@ -1,5 +1,5 @@
 // Teamchat (valgt 8. des, variant A): én felles tråd for teamet, også utenom arbeidstid.
-// Hurtigknapper for Syk i dag, Fravær, Bytter vakt og Kommer sent (få trykk, ingen skriving),
+// Hurtigknapper for Syk (i dag/i morgen), Fravær, Bytter vakt og Kommer sent (få trykk, ingen skriving),
 // ukelinje «Borte denne uka» øverst, søk i gamle meldinger, og sletting (egen, eller alle for admin).
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -48,7 +48,7 @@ import {
 } from '@/lib/chatStore';
 import { CHAT_PREFS, type ChatPref } from '@/lib/chatPref';
 import { getChatPref, setChatPref } from '@/lib/push';
-import { osloClock, workDayFor, type Status } from '@/lib/workDay';
+import { osloClock, osloMinutes, workDayFor, type Status } from '@/lib/workDay';
 
 type Props = {
   team: string;
@@ -64,7 +64,7 @@ type Props = {
 type Mode = null | 'syk' | 'fravaer' | 'bytte' | 'sent';
 
 const QUICK: { mode: Exclude<Mode, null>; label: string; bg: string; fg: string }[] = [
-  { mode: 'syk', label: '🤒 Syk i dag', bg: '#FEE2E2', fg: '#991B1B' },
+  { mode: 'syk', label: '🤒 Syk', bg: '#FEE2E2', fg: '#991B1B' },
   { mode: 'fravaer', label: '🌴 Fravær', bg: '#EDE9FE', fg: '#5B21B6' },
   { mode: 'bytte', label: '🔁 Bytter vakt', bg: '#FEF3C7', fg: '#92400E' },
   { mode: 'sent', label: '⏰ Kommer sent', bg: colors.primarySoft, fg: colors.primaryDark },
@@ -607,10 +607,11 @@ export function ChatScreen({
                 today={today}
                 busy={busy}
                 onCancel={() => setMode(null)}
-                onSyk={(setBorte) =>
+                onSyk={(day, setBorte) =>
                   run(async () => {
-                    await addAbsence(me, { kind: 'syk', from: today, to: today });
-                    if (setBorte) await onSetStatus('ikke_pa_jobb').catch(() => {});
+                    await addAbsence(me, { kind: 'syk', from: day, to: day });
+                    if (setBorte && day === today)
+                      await onSetStatus('ikke_pa_jobb').catch(() => {});
                   }, 'Sendt. Husk å si fra til leder som vanlig.')
                 }
                 onFravaer={(sub, from, to) =>
@@ -644,12 +645,16 @@ function QuickForm({
   today: string;
   busy: boolean;
   onCancel: () => void;
-  onSyk: (setBorte: boolean) => void;
+  onSyk: (day: string, setBorte: boolean) => void;
   onFravaer: (sub: string, from: string, to: string) => void;
   onBytte: (day: string) => void;
   onSent: (day: string, time: string) => void;
 }) {
   const [setBorte, setSetBorte] = useState(true);
+  // Syk: i dag eller i morgen. Etter kl. 14 er «I morgen» valgt på forhånd.
+  const [sykDay, setSykDay] = useState(
+    osloMinutes(new Date()) >= 14 * 60 ? addDays(today, 1) : today,
+  );
   const [sub, setSub] = useState<string>('ferie');
   const [from, setFrom] = useState(addDays(today, 1));
   const [to, setTo] = useState(addDays(today, 1));
@@ -662,24 +667,31 @@ function QuickForm({
   let action = '';
   let onSend = () => {};
   if (mode === 'syk') {
-    action = 'Send «Syk i dag»';
-    onSend = () => onSyk(setBorte);
+    const isToday = sykDay === today;
+    action = isToday ? 'Send «Syk i dag»' : 'Send «Syk i morgen»';
+    onSend = () => onSyk(sykDay, setBorte);
     content = (
       <>
-        <Text style={styles.formTitle}>🤒 Syk i dag</Text>
+        <Text style={styles.formTitle}>🤒 Syk</Text>
+        <View style={styles.chips} accessibilityRole="radiogroup">
+          <Chip label="I dag" selected={isToday} onPress={() => setSykDay(today)} />
+          <Chip label="I morgen" selected={!isToday} onPress={() => setSykDay(addDays(today, 1))} />
+        </View>
         <Text style={styles.muted}>
           Teamet får beskjed med en gang. Du trenger ikke skrive noe mer.
         </Text>
-        <Pressable
-          accessibilityRole="checkbox"
-          aria-checked={setBorte}
-          onPress={() => setSetBorte((v) => !v)}
-          style={styles.check}>
-          <View style={[styles.box, setBorte && styles.boxOn]}>
-            {setBorte && <Text style={styles.boxTick}>✓</Text>}
-          </View>
-          <Text style={styles.checkText}>Sett meg Borte i dag</Text>
-        </Pressable>
+        {isToday ? (
+          <Pressable
+            accessibilityRole="checkbox"
+            aria-checked={setBorte}
+            onPress={() => setSetBorte((v) => !v)}
+            style={styles.check}>
+            <View style={[styles.box, setBorte && styles.boxOn]}>
+              {setBorte && <Text style={styles.boxTick}>✓</Text>}
+            </View>
+            <Text style={styles.checkText}>Sett meg Borte i dag</Text>
+          </Pressable>
+        ) : null}
       </>
     );
   } else if (mode === 'fravaer') {
