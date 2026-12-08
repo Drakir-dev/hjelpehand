@@ -333,6 +333,14 @@ forespørslene? Var appen åpen? Er svaret stort sett nei, gjør steg 10 før st
 - «Varsle alle på jobb» i «Be om hjelp» varsler alle på jobb uansett status.
 - Krever at reglene publiseres på nytt.
 
+### Ekstra: Design F (8. des)
+- Skisser på lerret: https://claude.ai/artifact/E8GgY6DkVB24kEsiifFDGZ (Rikard valgte F).
+- Del 1: blå topp med sted og «N ledige nå», smal statusstripe (Ledig/Opptatt/Pause/Borte),
+  hjelpefliser med ikoner, «Start vakt» når man er Ikke på jobb, faner i kollegalisten, og
+  stedet bekreftes før en forespørsel sendes («Send – S205 · rom 07»).
+- Del 2: «Jeg kommer» setter deg Opptatt, deretter «Ferdig – sett meg Ledig». «Varsle alle»
+  foreslås når ingen er ledige. «Er du fortsatt Ledig?» når status er gammel.
+
 ### Steg 9: Pynt og sikkerhetssjekk (ferdig)
 
 Levert 8. des: navn i forespørsler må stemme med medlemsdokumentet (ingen kan sende, svare

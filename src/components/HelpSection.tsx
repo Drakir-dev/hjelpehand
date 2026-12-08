@@ -2,7 +2,9 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { BigButton, CallButton, SectionLabel, colors, radius, shadow } from '@/components/ui';
+import { HelpIcon } from '@/components/icons';
+import { PlaceButtons } from '@/components/PlaceButtons';
+import { BigButton, CallButton, colors, radius, shadow } from '@/components/ui';
 import {
   HELPER_COUNTS,
   HELP_KINDS,
@@ -28,8 +30,15 @@ import { shownStatus } from '@/lib/workDay';
 
 const HELP_BLUE = colors.help;
 
-/** Hvilket valgvindu som vises: typer, antall pasienter eller antall hjelpere. */
-type Picker = null | 'kind' | 'patients' | 'helpers' | 'note';
+/** Valgt hjelpetype som venter på «Send – sted» (stedet bekreftes før sending, valgt 8. des). */
+type Confirm = {
+  kind: HelpKind;
+  count?: number;
+  helpers?: number;
+  note: string;
+  /** Stedet forespørselen gjelder. Starter som mitt sted. */
+  place: string;
+};
 
 type Props = {
   team: string;
@@ -42,6 +51,13 @@ type Props = {
   /** Kollega valgt med «Spør» i kollegalisten (direkte forespørsel). */
   askTarget: { uid: string; name: string } | null;
   onClearTarget: () => void;
+  /** Ikke på jobb: vis «Start vakt» i stedet for hjelpeknappene. */
+  offDuty: boolean;
+  onStart: () => void;
+  /** Bytter mitt sted (når forespørselen sendes fra et annet sted). */
+  onSetPlace: (place: string) => Promise<void>;
+  /** «+ Nytt sted»: lager stedet og gir id-en tilbake. */
+  onAddPlace: (name: string) => Promise<string>;
 };
 
 export function HelpSection({
@@ -54,25 +70,27 @@ export function HelpSection({
   now,
   askTarget,
   onClearTarget,
+  offDuty,
+  onStart,
+  onSetPlace,
+  onAddPlace,
 }: Props) {
   const { mine, open, helping } = splitRequests(requests, uid);
-  const [picker, setPicker] = useState<Picker>(null);
-  const [noteKind, setNoteKind] = useState<HelpKind>('sporsmal');
-  const [note, setNote] = useState('');
+  const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [notifyAll, setNotifyAll] = useState(false);
 
-  // «Spør» i kollegalisten åpner valgene, rettet mot den kollegaen.
+  // «Spør» i kollegalisten: velg type på nytt, rettet mot den kollegaen.
   useEffect(() => {
     if (askTarget) {
       setNotice(null);
-      setPicker('kind');
+      setConfirm(null);
     }
   }, [askTarget]);
 
   function closePicker() {
-    setPicker(null);
+    setConfirm(null);
     setNotifyAll(false);
     onClearTarget();
   }
@@ -94,29 +112,26 @@ export function HelpSection({
     }
   }
 
-  function send(kind: HelpKind, count?: number, helpersNeeded?: number, text?: string) {
+  function send(c: Confirm) {
     run('send', async () => {
-      const ref = await sendRequest(team, uid, me.displayName, me.place, {
-        kind,
-        count,
-        helpersNeeded,
-        note: text,
+      // Stedet bekreftes ved sending: står jeg et annet sted, oppdateres mitt sted også.
+      if (c.place !== me.place) await onSetPlace(c.place);
+      const ref = await sendRequest(team, uid, me.displayName, c.place, {
+        kind: c.kind,
+        count: c.count,
+        helpersNeeded: c.helpers,
+        note: NOTE_KINDS.includes(c.kind) ? c.note : undefined,
         to: askTarget ?? undefined,
         notifyAll,
       });
       notifyPush(team, ref.id, 'ny');
-      setNote('');
       closePicker();
     });
   }
 
   function pickKind(kind: HelpKind) {
-    if (kind === 'pasienter') setPicker('patients');
-    else if (kind === 'tung') setPicker('helpers');
-    else if (NOTE_KINDS.includes(kind)) {
-      setNoteKind(kind);
-      setPicker('note');
-    } else send(kind);
+    setNotice(null);
+    setConfirm({ kind, note: '', place: me.place });
   }
 
   function accept(r: HelpRequest) {
@@ -138,36 +153,6 @@ export function HelpSection({
         {withPhone.map((h) => (
           <CallButton key={h.id} phone={h.phone!} label={`Ring ${h.name}`} />
         ))}
-      </View>
-    );
-  }
-
-  function numberGrid(
-    title: string,
-    hint: string,
-    values: number[],
-    onPick: (n: number) => void,
-    a11y: (n: number) => string,
-  ) {
-    return (
-      <View style={[styles.card, styles.cardChoose]}>
-        <Text style={styles.bigLine}>{title}</Text>
-        <Text style={styles.detail}>{hint}</Text>
-        <Text style={styles.detail}>Stedet ditt følger med: {placeName(me.place)}</Text>
-        <View style={styles.grid}>
-          {values.map((n) => (
-            <Pressable
-              key={n}
-              accessibilityRole="button"
-              accessibilityLabel={a11y(n)}
-              disabled={busy === 'send'}
-              onPress={() => onPick(n)}
-              style={({ pressed }) => [styles.kind, styles.number, pressed && { opacity: 0.7 }]}>
-              <Text style={styles.kindText}>{n}</Text>
-            </Pressable>
-          ))}
-        </View>
-        <BigButton title="Tilbake" variant="secondary" onPress={() => setPicker('kind')} />
       </View>
     );
   }
@@ -208,113 +193,160 @@ export function HelpSection({
     );
   }
 
+  function confirmCard(c: Confirm) {
+    const needsCount = c.kind === 'pasienter' && !c.count;
+    const needsHelpers = c.kind === 'tung' && !c.helpers;
+    const ready = !needsCount && !needsHelpers;
+    const placeText = placeName(c.place);
+    return (
+      <View style={[styles.card, styles.cardChoose]}>
+        <View style={styles.nameRow}>
+          <Text style={[styles.bigLine, styles.flex]}>
+            {askTarget ? `Spør ${askTarget.name}: ` : ''}
+            {helpKindName(c.kind)}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={closePicker}
+            style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
+            <Text style={styles.linkText}>Avbryt</Text>
+          </Pressable>
+        </View>
+
+        {c.kind === 'pasienter' &&
+          numberRow(
+            'Hvor mange pasienter? Bare antall, aldri hvem.',
+            PATIENT_COUNTS,
+            c.count,
+            (n) => setConfirm({ ...c, count: n }),
+            (n) => `${n} pasienter`,
+          )}
+        {c.kind === 'tung' &&
+          numberRow(
+            'Hvor mange hjelpere trenger du?',
+            HELPER_COUNTS,
+            c.helpers,
+            (n) => setConfirm({ ...c, helpers: n }),
+            (n) => `${n} hjelpere`,
+          )}
+        {NOTE_KINDS.includes(c.kind) && (
+          <>
+            <Text style={styles.warning}>Ikke skriv pasientinformasjon.</Text>
+            <TextInput
+              style={styles.input}
+              value={c.note}
+              onChangeText={(t) => setConfirm({ ...c, note: t })}
+              placeholder={
+                c.kind === 'sporsmal' ? 'Kort spørsmål (frivillig)' : 'Kort tekst (frivillig)'
+              }
+              maxLength={MAX_NOTE_LENGTH}
+              multiline
+            />
+            <Text style={styles.counter}>
+              {c.note.length}/{MAX_NOTE_LENGTH}
+            </Text>
+          </>
+        )}
+
+        <Pressable
+          accessibilityRole="button"
+          disabled={!ready || busy === 'send'}
+          onPress={() => send(c)}
+          style={({ pressed }) => [
+            styles.sendButton,
+            (!ready || busy === 'send') && styles.disabled,
+            pressed && { opacity: 0.85 },
+          ]}>
+          <Text style={styles.sendText} numberOfLines={2}>
+            {busy === 'send'
+              ? 'Sender …'
+              : !ready
+                ? needsCount
+                  ? 'Velg antall først'
+                  : 'Velg antall hjelpere først'
+                : `Send – ${placeText}`}
+          </Text>
+        </Pressable>
+
+        <Text style={styles.placeHint}>Feil sted? Trykk riktig post og rom:</Text>
+        <PlaceButtons
+          places={places}
+          current={c.place}
+          onSelect={(id) => setConfirm({ ...c, place: id })}
+          onAdd={async (name) => {
+            const id = await onAddPlace(name);
+            setConfirm((cur) => (cur ? { ...cur, place: id } : cur));
+          }}
+        />
+
+        {!askTarget && (
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityState={{ checked: notifyAll }}
+            onPress={() => setNotifyAll((v) => !v)}
+            style={({ pressed }) => [
+              styles.toggle,
+              notifyAll && styles.toggleOn,
+              pressed && { opacity: 0.8 },
+            ]}>
+            <View style={[styles.toggleBox, notifyAll && styles.toggleBoxOn]}>
+              {notifyAll && <Text style={styles.toggleCheck}>✓</Text>}
+            </View>
+            <View style={styles.flex}>
+              <Text style={styles.toggleTitle}>Varsle alle på jobb</Text>
+              <Text style={styles.toggleSub}>
+                {notifyAll
+                  ? 'Alle på jobb får varsel, uansett status.'
+                  : 'Ellers får bare de som er Ledig varsel.'}
+              </Text>
+            </View>
+          </Pressable>
+        )}
+      </View>
+    );
+  }
+
+  function numberRow(
+    title: string,
+    values: number[],
+    chosen: number | undefined,
+    onPick: (n: number) => void,
+    a11y: (n: number) => string,
+  ) {
+    return (
+      <View style={styles.numberBox}>
+        <Text style={styles.detail}>{title}</Text>
+        <View style={styles.numbers}>
+          {values.map((n) => {
+            const selected = chosen === n;
+            return (
+              <Pressable
+                key={n}
+                accessibilityRole="button"
+                accessibilityLabel={a11y(n)}
+                accessibilityState={{ selected }}
+                onPress={() => onPick(n)}
+                style={({ pressed }) => [
+                  styles.number,
+                  selected && styles.numberOn,
+                  pressed && { opacity: 0.7 },
+                ]}>
+                <Text style={[styles.numberText, selected && styles.numberTextOn]}>{n}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+    );
+  }
+
+  const kinds = HELP_KINDS.filter((k) => !(askTarget && k.id === 'tung'));
+
   return (
     <View style={styles.wrap}>
       {notice && <Text style={styles.notice}>{notice}</Text>}
 
-      {mine ? (
-        myRequest(mine)
-      ) : picker === 'patients' ? (
-        numberGrid(
-          'Hvor mange pasienter?',
-          'Bare antall. Ikke skriv hvem det gjelder.',
-          PATIENT_COUNTS,
-          (n) => send('pasienter', n),
-          (n) => `${n} pasienter`,
-        )
-      ) : picker === 'helpers' ? (
-        numberGrid(
-          'Hvor mange hjelpere trenger du?',
-          'Forespørselen står åpen til så mange har trykket «Jeg kommer».',
-          HELPER_COUNTS,
-          (n) => send('tung', undefined, n),
-          (n) => `${n} hjelpere`,
-        )
-      ) : picker === 'note' ? (
-        <View style={[styles.card, styles.cardChoose]}>
-          <Text style={styles.bigLine}>{helpKindName(noteKind)}</Text>
-          <Text style={styles.warning}>Ikke skriv pasientinformasjon.</Text>
-          <TextInput
-            style={styles.input}
-            value={note}
-            onChangeText={setNote}
-            placeholder={
-              noteKind === 'sporsmal' ? 'Kort spørsmål (frivillig)' : 'Kort tekst (frivillig)'
-            }
-            maxLength={MAX_NOTE_LENGTH}
-            multiline
-            autoFocus
-          />
-          <Text style={styles.counter}>
-            {note.length}/{MAX_NOTE_LENGTH} · Stedet ditt følger med: {placeName(me.place)}
-          </Text>
-          <BigButton
-            title={note.trim() ? 'Send' : 'Send uten tekst'}
-            busy={busy === 'send'}
-            onPress={() => send(noteKind, undefined, undefined, note)}
-          />
-          <BigButton title="Tilbake" variant="secondary" onPress={() => setPicker('kind')} />
-        </View>
-      ) : picker === 'kind' ? (
-        <View style={[styles.card, styles.cardChoose]}>
-          <Text style={styles.bigLine}>
-            {askTarget ? `Spør ${askTarget.name} om hjelp` : 'Hva trenger du hjelp til?'}
-          </Text>
-          <Text style={styles.detail}>Stedet ditt følger med: {placeName(me.place)}</Text>
-          {!askTarget && (
-            <Pressable
-              accessibilityRole="switch"
-              accessibilityState={{ checked: notifyAll }}
-              onPress={() => setNotifyAll((v) => !v)}
-              style={({ pressed }) => [
-                styles.toggle,
-                notifyAll && styles.toggleOn,
-                pressed && { opacity: 0.8 },
-              ]}>
-              <View style={[styles.toggleBox, notifyAll && styles.toggleBoxOn]}>
-                {notifyAll && <Text style={styles.toggleCheck}>✓</Text>}
-              </View>
-              <View style={styles.flex}>
-                <Text style={styles.toggleTitle}>Varsle alle på jobb</Text>
-                <Text style={styles.toggleSub}>
-                  {notifyAll
-                    ? 'Alle på jobb får varsel, uansett status.'
-                    : 'Ellers får bare de som er Ledig varsel.'}
-                </Text>
-              </View>
-            </Pressable>
-          )}
-          <View style={styles.grid}>
-            {HELP_KINDS.filter((k) => !(askTarget && k.id === 'tung')).map((k) => (
-              <Pressable
-                key={k.id}
-                accessibilityRole="button"
-                disabled={busy === 'send'}
-                onPress={() => pickKind(k.id)}
-                style={({ pressed }) => [styles.kind, pressed && { opacity: 0.7 }]}>
-                <Text style={styles.kindText}>{k.navn}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <BigButton title="Avbryt" variant="secondary" onPress={closePicker} />
-        </View>
-      ) : (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            setNotice(null);
-            setPicker('kind');
-          }}
-          style={({ pressed }) => [styles.askButton, pressed && { opacity: 0.8 }]}>
-          <View style={styles.askIcon}>
-            <Text style={styles.askIconText}>+</Text>
-          </View>
-          <View style={styles.askBody}>
-            <Text style={styles.askText}>Be om hjelp</Text>
-            <Text style={styles.askSub}>Forflytning, løft, pasienter, spørsmål</Text>
-          </View>
-        </Pressable>
-      )}
+      {mine && myRequest(mine)}
 
       {helping.map((r) => {
         const others = r.helperNames.filter((_, i) => r.helperUids[i] !== uid);
@@ -341,22 +373,21 @@ export function HelpSection({
         );
       })}
 
-      {!mine && !picker && open.length === 0 && helping.length === 0 && (
-        <Text style={styles.empty}>Ingen trenger hjelp nå.</Text>
-      )}
-
-      {open.length > 0 && <SectionLabel>{`Trenger hjelp nå (${open.length})`}</SectionLabel>}
       {open.map((r) => {
         const fromPhone = phoneOf(r.fromUid);
         return (
-          <View key={r.id} style={[styles.card, styles.cardWaiting]}>
+          <View key={r.id} style={[styles.card, styles.cardNeed]}>
+            <Text style={styles.needLabel}>
+              {r.toUid === uid ? 'SPØR DEG DIREKTE' : 'TRENGER HJELP NÅ'}
+            </Text>
             <View style={styles.nameRow}>
-              <Text style={[styles.bigLine, styles.flex]}>{r.fromName}</Text>
-              {fromPhone && <CallButton phone={fromPhone} />}
+              <Text style={[styles.bigLine, styles.flex]}>
+                {r.fromName} · {kindText(r)}
+              </Text>
+              {fromPhone && <CallButton phone={fromPhone} compact label={`Ring ${r.fromName}`} />}
             </View>
-            {r.toUid === uid && <Text style={styles.tag}>Spør deg direkte</Text>}
-            <Text style={styles.detail}>
-              {kindText(r)} · {placeName(r.place)} · {ago(r.createdAt, now)}
+            <Text style={styles.needWhere}>
+              {placeName(r.place)} · {ago(r.createdAt, now)}
             </Text>
             {r.note && <Text style={styles.note}>«{r.note}»</Text>}
             {r.helperNames.length > 0 && (
@@ -368,6 +399,48 @@ export function HelpSection({
           </View>
         );
       })}
+
+      {!mine &&
+        (confirm ? (
+          confirmCard(confirm)
+        ) : offDuty ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={onStart}
+            style={({ pressed }) => [styles.startButton, pressed && { opacity: 0.85 }]}>
+            <Text style={styles.startText}>Start vakt – sett meg Ledig</Text>
+          </Pressable>
+        ) : (
+          <View style={styles.askBox}>
+            <View style={styles.nameRow}>
+              <Text style={[styles.heading, styles.flex]} accessibilityRole="header">
+                {askTarget ? `Spør ${askTarget.name} om hjelp` : 'Be om hjelp'}
+              </Text>
+              {askTarget && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={closePicker}
+                  style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
+                  <Text style={styles.linkText}>Avbryt</Text>
+                </Pressable>
+              )}
+            </View>
+            <View style={styles.grid}>
+              {kinds.map((k) => (
+                <Pressable
+                  key={k.id}
+                  accessibilityRole="button"
+                  onPress={() => pickKind(k.id)}
+                  style={({ pressed }) => [styles.kind, pressed && styles.kindPressed]}>
+                  <View style={styles.kindIcon}>
+                    <HelpIcon kind={k.id} color={colors.primaryDark} />
+                  </View>
+                  <Text style={styles.kindText}>{k.navn}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ))}
     </View>
   );
 }
@@ -375,30 +448,50 @@ export function HelpSection({
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
   notice: { fontSize: 16, color: colors.danger },
-  empty: { fontSize: 15, color: colors.muted, textAlign: 'center' },
-  askButton: {
-    minHeight: 76,
+  askBox: { gap: 10 },
+  heading: { fontSize: 20, fontWeight: '800', color: colors.text },
+  linkButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  linkText: { fontSize: 16, fontWeight: '700', color: HELP_BLUE },
+  startButton: {
+    minHeight: 72,
     borderRadius: radius.lg,
-    backgroundColor: HELP_BLUE,
-    flexDirection: 'row',
+    backgroundColor: '#15803D',
     alignItems: 'center',
-    gap: 14,
-    paddingHorizontal: 18,
-    paddingVertical: 14,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
     ...shadow,
   },
-  askIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: 'rgba(255,255,255,0.2)',
+  startText: { color: '#FFFFFF', fontSize: 20, fontWeight: '800', textAlign: 'center' },
+  sendButton: {
+    minHeight: 64,
+    borderRadius: radius.md,
+    backgroundColor: HELP_BLUE,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  sendText: { color: '#FFFFFF', fontSize: 20, fontWeight: '800', textAlign: 'center' },
+  disabled: { opacity: 0.45 },
+  placeHint: { fontSize: 15, fontWeight: '600', color: colors.text },
+  cardNeed: { borderColor: HELP_BLUE, borderWidth: 3, backgroundColor: colors.card },
+  needLabel: { fontSize: 13, fontWeight: '800', letterSpacing: 0.6, color: HELP_BLUE },
+  needWhere: { fontSize: 16, color: '#334155' },
+  numberBox: { gap: 8 },
+  numbers: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  number: {
+    minWidth: 52,
+    minHeight: 52,
+    borderRadius: radius.sm,
+    borderWidth: 2,
+    borderColor: colors.borderStrong,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  askIconText: { color: '#FFFFFF', fontSize: 30, fontWeight: '600', lineHeight: 34 },
-  askBody: { flex: 1, gap: 2 },
-  askText: { color: '#FFFFFF', fontSize: 22, fontWeight: '800' },
-  askSub: { color: 'rgba(255,255,255,0.85)', fontSize: 14 },
+  numberOn: { backgroundColor: HELP_BLUE, borderColor: HELP_BLUE },
+  numberText: { fontSize: 19, fontWeight: '800', color: colors.text },
+  numberTextOn: { color: '#FFFFFF' },
   card: {
     borderRadius: radius.lg,
     borderWidth: 1.5,
@@ -474,17 +567,29 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },
   calls: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   kind: {
     flexGrow: 1,
     flexBasis: '45%',
-    minHeight: 64,
+    minHeight: 60,
     borderRadius: radius.md,
-    backgroundColor: HELP_BLUE,
+    backgroundColor: colors.card,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingLeft: 8,
+    paddingRight: 10,
+    paddingVertical: 8,
+    ...shadow,
+  },
+  kindPressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },
+  kindIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    backgroundColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 8,
   },
-  number: { flexBasis: '30%' },
-  kindText: { color: '#FFFFFF', fontSize: 19, fontWeight: '700', textAlign: 'center' },
+  kindText: { color: colors.text, fontSize: 16, fontWeight: '700', flexShrink: 1 },
 });

@@ -96,7 +96,9 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 
 ## Hjelpeforespørsler
 - «Be om hjelp» viser seks store hurtigknapper (Forflytning, To-personsløft, Ta pasienter,
-  Tung pasient, Spørsmål, Annet). Ett trykk sender. «Ta pasienter» spør om antall (1–6),
+  Tung pasient, Spørsmål, Annet). Etter valget bekreftes stedet: stor knapp
+  «Send – S205 · rom 07», med post/rom under for å bytte (oppdaterer også mitt sted). To trykk
+  (valgt 8. des, så feil sted ikke følger med). «Ta pasienter» spør om antall (1–6),
   «Tung pasient» om antall hjelpere (2–4), «Spørsmål» og «Annet» gir et frivillig tekstfelt. Mitt sted følger med automatisk.
 - Alle på jobb ser åpne forespørsler. Varsel (lyd + vibrasjon der det støttes + banner) bare
   til dem med status Ledig.
@@ -188,11 +190,18 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   Fjernes et sted som noen står på, vises de som «Annet sted».
 
 ## Design
-- Moderne, rolig helsestil (valgt 8. des): lys gråblå bakgrunn, hvite kort med myk skygge,
-  teal hovedfarge (#0F766E), blå for hjelp (#0369A1). Alt ligger i `src/components/ui.tsx`
-  (`colors`, `radius`, `shadow`, `Card`, `SectionLabel`, `BigButton`, `Avatar`, `CallButton`).
-  Bruk disse i stedet for nye farger i hver fil.
-- Kollegalisten viser alle i teamet (også Ikke på jobb, nedtonet nederst), med initialer i
+- Design F (valgt 8. des, erstatter teal-designet): én blåfarge for knapper og topp
+  (`primary` #0369A1, `brand` #075985), lys blå bakgrunn, hvite kort med myk skygge. Alt ligger i
+  `src/components/ui.tsx` (`colors`, `radius`, `shadow`, `Card`, `SectionLabel`, `BigButton`,
+  `Avatar`, `CallButton`). Bruk disse i stedet for nye farger i hver fil. Ikoner i
+  `src/components/icons.tsx` (react-native-svg).
+- Toppen (`TopBar.tsx`): blått felt med teamnavn, «Hei, navn», stedsknapp (åpner «Hvor er du?»),
+  ⚙ og «N ledige nå» (hopper til fanen Ledige). Under: smal statusstripe med fire valg
+  (Ledig/Opptatt/Pause/Borte), der valgt har statusfargen.
+- Hjelp: «Trenger hjelp nå»-kort øverst, så «Be om hjelp» med hjelpetypene som fliser to i bredden.
+  Er man Ikke på jobb, vises «Start vakt – sett meg Ledig» i stedet.
+- Kollegalisten viser alle i teamet (også Ikke på jobb, nedtonet nederst), med faner
+  Alle / Ledige / Min post (samme post uansett rom), sted til høyre, initialer i
   statusfarge, «Spør»-knapp ved de som er Ledig, og 📞 når nummer finnes.
 - Store trykkflater (minst 48 px), tydelige farger: Ledig grønn, Opptatt rød, Pause gul,
   Ikke på jobb grå. Tekst i tillegg til farge (fargeblinde).

@@ -19,9 +19,12 @@ export const colors = {
   muted: '#64748B',
   border: '#E2E8F0',
   borderStrong: '#CBD5E1',
-  primary: '#0F766E',
-  primarySoft: '#CCFBF1',
-  primaryDark: '#115E59',
+  // Én blåfarge for alt man kan trykke på (valgt 8. des, design F).
+  primary: '#0369A1',
+  primarySoft: '#E0F2FE',
+  primaryDark: '#075985',
+  /** Det blå toppfeltet. */
+  brand: '#075985',
   help: '#0369A1',
   helpSoft: '#E0F2FE',
   danger: '#B91C1C',
@@ -29,7 +32,7 @@ export const colors = {
   warningBorder: '#F59E0B',
   successBg: '#DCFCE7',
   successBorder: '#16A34A',
-  background: '#F1F5F9',
+  background: '#F0F7FC',
   card: '#FFFFFF',
   input: '#F8FAFC',
 };
