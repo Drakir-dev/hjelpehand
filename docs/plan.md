@@ -404,7 +404,7 @@ appen i uke to.
 1. Test selv med to enheter i minst én arbeidsdag.
 2. Kjør minitesten med 2–3 kollegaer (steg 8).
 3. Gi teamet teamkoden, nettlenken og veiledningen for hjemskjermen.
-4. Si tydelig: bruk er frivillig, aldri pasientinformasjon, og ha appen åpen når du vil kunne få varsel (hvis steg 10 ikke er gjort).
+4. Si tydelig: bruk er frivillig, aldri pasientinformasjon, og slå på varsler (se `docs/veiledning-team.md`).
 
 ### Slik måler dere om det virker
 
@@ -418,10 +418,10 @@ appen i uke to.
 ### Åpne spørsmål
 
 - [ ] Hvilket team starter, og når?
-- [ ] Er stedslisten riktig for teamet? Endres i `src/config/places.ts`.
-- [ ] Er hurtigknappene for hjelp riktige (Forflytning, To-personsløft, Spørsmål, Annet)?
+- [x] Stedslisten (8. des): S105, S205, S305, S401 Poliklinikk med rom 01–20, + egne steder.
+- [x] Hurtigknappene (8. des): Forflytning, Tungt løft, Noen må ta pasienter, Spørsmål, Annet, + «Jeg kan ta pasienter».
 - [ ] Hvem passer på teamkoden, og hvordan deles den?
-- [ ] Holder varsel i åpen app, eller trengs steg 10? Avgjøres etter minitesten.
+- [x] Varsler på låst skjerm (steg 10) er bygget. Gjenstår: test på ekte iPhone og Android.
 - [ ] Sende en kort e-post til leder før testen? (Anbefalt, Rikards valg.)
 - [ ] Skal leder eller personvernombud involveres hvis testen blir permanent?
 
