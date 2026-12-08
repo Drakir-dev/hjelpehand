@@ -307,6 +307,16 @@ describe('hjelpeforespørsler', () => {
     await assertFails(setDoc(reqRef('anna'), request('anna', { createdAt: new Date(0) })));
   });
 
+  it('ingen kan sende, svare eller spørre i en annens navn', async () => {
+    await assertFails(setDoc(reqRef('anna'), request('anna', { fromName: 'Kari' })));
+    await assertFails(
+      setDoc(reqRef('anna', 'r2'), request('anna', { toUid: 'kari', toName: 'Per' })),
+    );
+    await setDoc(reqRef('anna', 'r3'), request('anna'));
+    await assertFails(updateDoc(reqRef('kari', 'r3'), come('kari', 'Per')));
+    await assertSucceeds(updateDoc(reqRef('kari', 'r3'), come('kari', 'Kari')));
+  });
+
   it('«Ta pasienter» krever et antall fra 1 til 10, og bare den typen har antall', async () => {
     await assertSucceeds(setDoc(reqRef('anna'), request('anna', { kind: 'pasienter', count: 3 })));
     await assertFails(setDoc(reqRef('anna', 'r2'), request('anna', { kind: 'pasienter' })));

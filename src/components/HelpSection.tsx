@@ -338,6 +338,10 @@ export function HelpSection({
         );
       })}
 
+      {!mine && !picker && open.length === 0 && helping.length === 0 && (
+        <Text style={styles.empty}>Ingen trenger hjelp nå.</Text>
+      )}
+
       {open.length > 0 && <SectionLabel>{`Trenger hjelp nå (${open.length})`}</SectionLabel>}
       {open.map((r) => {
         const fromPhone = phoneOf(r.fromUid);
@@ -368,6 +372,7 @@ export function HelpSection({
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
   notice: { fontSize: 16, color: colors.danger },
+  empty: { fontSize: 15, color: colors.muted, textAlign: 'center' },
   askButton: {
     minHeight: 76,
     borderRadius: radius.lg,

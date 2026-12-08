@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 
 import { PLACES } from '@/config/places';
 
+import { reportListenError } from './connection';
 import { db } from './firebaseApp';
 
 export const MAX_PLACE_NAME = 20;
@@ -50,7 +51,7 @@ export function useTeamPlaces(team: string): Place[] {
               .map((d) => ({ id: d.id, navn: String(d.data().name ?? d.id), custom: true }))
               .sort((a, b) => a.navn.localeCompare(b.navn, 'nb')),
           ),
-        () => setCustom([]),
+        reportListenError,
       ),
     [team],
   );

@@ -16,6 +16,7 @@ import { useEffect, useState } from 'react';
 
 import { MAX_NOTE_LENGTH, NOTE_KINDS, type HelpKind } from '../config/helpKinds';
 
+import { reportListenError } from './connection';
 import { db } from './firebaseApp';
 import { workDayFor } from './workDay';
 
@@ -82,11 +83,7 @@ export function useTodaysRequests(team: string, today: string): HelpRequest[] {
   const [requests, setRequests] = useState<HelpRequest[]>([]);
   useEffect(() => {
     const q = query(requestsCol(team), where('workDay', '==', today));
-    return onSnapshot(
-      q,
-      (snap) => setRequests(snap.docs.map(toRequest)),
-      () => setRequests([]),
-    );
+    return onSnapshot(q, (snap) => setRequests(snap.docs.map(toRequest)), reportListenError);
   }, [team, today]);
   return requests;
 }
