@@ -131,7 +131,7 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - Én felles tråd for teamet, også utenom arbeidstid, i stedet for WhatsApp-gruppen. 💬 i toppen
   (med tall for nye meldinger, «sist sett» huskes lokalt) åpner `ChatScreen.tsx` som egen skjerm.
 - Variant A fra skissen (https://claude.ai/artifact/CK42RStCMEamAZvzhoCY65) med ukelinja
-  «Borte denne uka» øverst (kan skjules). Hurtigknapper: 🤒 Syk i dag (kan sette deg Borte),
+  «Borte denne uka» øverst (kan skjules). Hurtigknapper: 🤒 Syk (I dag / I morgen, etter kl. 14 er I morgen valgt; i dag kan sette deg Borte),
   🌴 Fravær (Ferie/Kurs/Avspasering/Permisjon/Annet, fra–til), 🔁 Bytter vakt (andre svarer
   «Jeg kan», som blir en vanlig melding) og ⏰ Kommer sent (i dag/i morgen, klokkeslett).
 - Meldinger slettes **ikke** av seg selv og kan søkes opp (🔍, «Søk lenger tilbake» henter én
@@ -139,7 +139,7 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - **Fravær og «Syk i dag» slettes når datoen er passert** (Rikard 8. des), og ligger i egen
   samling `absences`, som er tenkt som datakilden for teamkalenderen. Eieren eller admin sletter
   utløpte når chatten åpnes. «Syk» beholdes som ord (Rikard: ansatte deler det de vil).
-- Etter «Syk i dag»/fravær: «Husk å si fra til leder som vanlig».
+- Etter «Syk»/fravær: «Husk å si fra til leder som vanlig».
 - Data: `teams/{team}/chat/{YYYY-MM}` = `{ msgs: [{ id, uid, name, at, text? | kind: 'bytte'|'sent', day?, sub? }] }`
   (én lesing per måned; hovedskjermen lytter bare på denne måneden). Reglene: legg til én melding
   bakerst i eget navn (`validChatMsg`), eller fjern én (egen, eller admin). Maks 2000 per måned.
