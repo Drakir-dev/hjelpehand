@@ -16,6 +16,10 @@ export const HELP_KINDS: { id: HelpKind; navn: string }[] = [
 export const PATIENT_COUNTS = [1, 2, 3, 4, 5, 6];
 export const MAX_PATIENT_COUNT = 10;
 
+/** Typene som kan ha en kort tekst (valgt 8. des). Samme liste som i firestore.rules. */
+export const NOTE_KINDS: HelpKind[] = ['sporsmal', 'annet'];
+export const MAX_NOTE_LENGTH = 80;
+
 /** Valg for «Tung pasient»: hvor mange hjelpere som trengs. */
 export const HELPER_COUNTS = [2, 3, 4];
 

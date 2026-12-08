@@ -85,10 +85,11 @@ service cloud.firestore {
       match /requests/{requestId} {
         allow read: if isMember(team);
 
-        // Felt: fromUid, fromName, place, kind, count (bare «pasienter»), helpersNeeded,
+        // Felt: fromUid, fromName, place, kind, count (bare «pasienter»), note (bare «sporsmal»
+        // og «annet»), helpersNeeded,
         // helperUids, helperNames, createdAt, workDay, state.
         allow create: if isMember(team)
-          && request.resource.data.keys().hasOnly(['fromUid', 'fromName', 'place', 'kind', 'count', 'helpersNeeded', 'helperUids', 'helperNames', 'createdAt', 'workDay', 'state'])
+          && request.resource.data.keys().hasOnly(['fromUid', 'fromName', 'place', 'kind', 'count', 'note', 'helpersNeeded', 'helperUids', 'helperNames', 'createdAt', 'workDay', 'state'])
           && request.resource.data.keys().hasAll(['fromUid', 'fromName', 'place', 'kind', 'helpersNeeded', 'helperUids', 'helperNames', 'createdAt', 'workDay', 'state'])
           && request.resource.data.fromUid == request.auth.uid
           && validName(request.resource.data.fromName)
@@ -101,6 +102,13 @@ service cloud.firestore {
                    && request.resource.data.count >= 1
                    && request.resource.data.count <= 10)
                 : !('count' in request.resource.data))
+          // Frivillig kort tekst (maks 80 tegn) bare ved «Spørsmål» og «Annet».
+          // Appen viser «Ikke skriv pasientinformasjon» ved feltet.
+          && (!('note' in request.resource.data)
+                || (request.resource.data.kind in ['sporsmal', 'annet']
+                    && request.resource.data.note is string
+                    && request.resource.data.note.trim().size() >= 1
+                    && request.resource.data.note.size() <= 80))
           // «Tung pasient» trenger 2–4 hjelpere, alle andre én.
           && request.resource.data.helpersNeeded is int
           && (request.resource.data.kind == 'tung'
