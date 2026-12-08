@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { STATUS_INFO } from '@/config/statuses';
 import type { Member } from '@/lib/members';
 import { placeNameFrom, type Place } from '@/lib/places';
+import { ago } from '@/lib/time';
 import { osloClock, shownStatus, workDayFor, type ShownStatus } from '@/lib/workDay';
 
 const SORT: Record<ShownStatus, number> = {
@@ -12,13 +13,6 @@ const SORT: Record<ShownStatus, number> = {
   usikker: 3,
   ikke_pa_jobb: 4,
 };
-
-function ago(from: Date, now: Date): string {
-  const min = Math.max(0, Math.floor((now.getTime() - from.getTime()) / 60_000));
-  if (min < 1) return 'akkurat nå';
-  if (min < 60) return `for ${min} min siden`;
-  return `for ${Math.floor(min / 60)} t siden`;
-}
 
 type Props = { members: Member[]; places: Place[]; myUid: string; now: Date };
 

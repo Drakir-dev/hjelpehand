@@ -280,7 +280,7 @@ og legge den på hjemskjermen.
 «+ Nytt sted» under «Hvor er du?»: kort navn (2–20 tegn), advarsel «Ikke skriv pasientinformasjon»,
 lagres i `teams/{teamCode}/places`. Fjernes i ⚙ Innstillinger. Krever at reglene publiseres på nytt.
 
-### Steg 7: Be om hjelp og «Jeg kommer»
+### Steg 7: Be om hjelp og «Jeg kommer» (ferdig)
 
 ```text
 Lag hjelpeforespørsler slik docs/plan.md og CLAUDE.md beskriver, men uten lyd og varsler ennå.

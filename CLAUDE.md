@@ -86,6 +86,10 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - Ingen automatisk lukking utover nattlig nullstilling.
 - Ikke varsle deg selv om egen forespørsel.
 - Ekte push på låst skjerm avgjøres etter minitesten (se plan.md, steg 10).
+- Kode: `src/lib/requests.ts` (lesing, sending, transaksjon, `splitRequests` med tester),
+  `src/components/HelpSection.tsx` (øverst på hovedskjermen), typene i `src/config/helpKinds.ts`.
+  Hovedskjermen viser: min aktive forespørsel med «Avslutt», det jeg har sagt «Jeg kommer» til,
+  og andres åpne forespørsler eldste først. Tatte forespørsler vises bare for spørren og hjelperen.
 
 ## Sikkerhetsregler (firestore.rules)
 - Alt krever innlogging (anonym).
