@@ -2,7 +2,51 @@
 
 Nettversjonen ligger på Firebase Hosting: **https://hjelphand.web.app**
 
-## Første gang (én gang per PC)
+## Automatisk (anbefalt): ingen PC trengs
+
+Når en PR slås sammen på GitHub, publiserer GitHub appen og sikkerhetsreglene selv
+(`.github/workflows/publiser.yml`). Det tar 3–4 minutter. Du ser fremdriften under fanen
+**Actions** i repoet: grønn hake = publisert, rødt kryss = noe gikk galt (lim feilen inn til Claude).
+Du kan også starte den for hånd: Actions → «Publiser appen» → «Run workflow».
+
+### Oppsett én gang (ca. 5 minutter, i nettleseren)
+
+**1. Lag en nøkkel som lar GitHub publisere**
+
+1. Åpne https://console.cloud.google.com/iam-admin/serviceaccounts?project=hjelphand
+   (logg inn med Google-kontoen som eier Firebase-prosjektet).
+2. Trykk **+ Opprett tjenestekonto** (Create service account). Navn: `github-publiser`. Trykk
+   **Opprett og fortsett**.
+3. Legg til disse fire rollene (skriv navnet i søkefeltet, trykk **+ Legg til en annen rolle**
+   mellom hver):
+   - Firebase Hosting Admin
+   - Firebase Rules Admin
+   - API Keys Viewer
+   - Service Usage Consumer
+4. Trykk **Ferdig**.
+5. Trykk på den nye kontoen → fanen **Nøkler** (Keys) → **Legg til nøkkel** → **Opprett ny nøkkel**
+   → **JSON** → **Opprett**. En fil lastes ned.
+6. Åpne filen med Notisblokk, merk alt (Ctrl+A) og kopier (Ctrl+C).
+7. Åpne https://github.com/Drakir-dev/hjelpehand/settings/secrets/actions → **New repository
+   secret**. Name: `FIREBASE_SERVICE_ACCOUNT`. Lim inn i Secret. Trykk **Add secret**.
+8. Slett den nedlastede filen (og tøm papirkurven). Nøkkelen ligger nå trygt i GitHub.
+
+**2. Firebase-konfigurasjonen (det som ligger i `.env` hjemme)**
+
+1. Åpne https://console.firebase.google.com/project/hjelphand/settings/general
+2. Bla ned til **Dine apper** → `hjelpehand-web` → velg **Config** (Konfigurasjon).
+3. Kopier hele kodebiten som begynner med `const firebaseConfig = {`.
+4. På samme GitHub-side som over: **New repository secret**. Name: `FIREBASE_WEB_CONFIG`.
+   Lim inn kodebiten som den er. Trykk **Add secret**.
+
+**3. Prøv**
+
+Gå til fanen **Actions** → «Publiser appen» → **Run workflow**. Etter noen minutter skal det stå
+en grønn hake.
+
+## For hånd fra PC (gammel måte, virker fortsatt)
+
+### Første gang (én gang per PC)
 
 I Terminal, i mappen til appen:
 
@@ -12,7 +56,7 @@ npx firebase login
 
 Det åpnes en nettleser. Logg inn med Google-kontoen som eier Firebase-prosjektet, og trykk Tillat.
 
-## Hver gang du vil publisere
+### Hver gang du vil publisere
 
 ```bash
 git pull
@@ -25,7 +69,7 @@ Når den er ferdig står det «Deploy complete!» og lenken.
 
 Sjekk at `.env` finnes i mappen, ellers virker ikke appen etter publisering.
 
-## Sikkerhetsreglene
+### Sikkerhetsreglene
 
 Når Claude har endret `firestore.rules`, publiserer du dem slik:
 

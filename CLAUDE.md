@@ -28,7 +28,12 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - Én Expo-kodebase, levert slik:
   - **Teamet bruker nettversjonen** (Firebase Hosting) og legger den på hjemskjermen
     («Legg til på Hjem-skjerm»). Den må virke godt som hjemskjerm-app (manifest, ikon, fullskjerm).
-    Adresse: https://hjelphand.web.app. Publiseres med `npm run deploy` (se `OPPDATERING.md`).
+    Adresse: https://hjelphand.web.app. Publiseres **automatisk** av GitHub Actions
+    (`.github/workflows/publiser.yml`) når noe slås sammen til main: typesjekk, tester, bygg,
+    deretter hosting + firestore.rules. Hemmeligheter i GitHub: `FIREBASE_SERVICE_ACCOUNT`
+    (tjenestekonto `github-publiser`) og `FIREBASE_WEB_CONFIG` (firebaseConfig-kodebiten,
+    gjøres om til `.env` av `scripts/write-env.mjs`). `npm run deploy` virker fortsatt for hånd.
+    Rikard trenger altså ikke hjemme-PC-en for å publisere (valgt 8. des).
     iPhone: hjemskjerm-appen har egen lagring, så man må bli med fra hjemskjermen. Derfor står
     `?team=` i adressen til man har blitt med, og manifestet har ingen `start_url`.
   - **Expo Go er bare for Rikard under utvikling.** Siden 2026 kan Expo Go ikke åpne andres

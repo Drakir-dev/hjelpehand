@@ -1,0 +1,50 @@
+# Publiserer appen (https://hjelphand.web.app) og sikkerhetsreglene automatisk
+# hver gang noe slås sammen til main. Kan også startes for hånd under «Actions».
+# Krever to hemmeligheter i GitHub (se OPPDATERING.md):
+#   FIREBASE_SERVICE_ACCOUNT  – JSON-nøkkelen til tjenestekontoen
+#   FIREBASE_WEB_CONFIG       – firebaseConfig-kodebiten fra Firebase-konsollen
+name: Publiser appen
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: publiser
+  cancel-in-progress: false
+
+jobs:
+  publiser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typesjekk og tester
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Lag .env fra hemmeligheten
+        env:
+          FIREBASE_WEB_CONFIG: ${{ secrets.FIREBASE_WEB_CONFIG }}
+        run: node scripts/write-env.mjs
+
+      - name: Bygg nettversjonen
+        run: npm run build:web
+
+      - name: Publiser nettside og sikkerhetsregler
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx firebase deploy --only hosting,firestore:rules --project hjelphand --non-interactive
+          rm -f "$RUNNER_TEMP/sa.json"
