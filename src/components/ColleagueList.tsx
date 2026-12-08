@@ -1,8 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { placeName } from '@/config/places';
 import { STATUS_INFO } from '@/config/statuses';
 import type { Member } from '@/lib/members';
+import { placeNameFrom, type Place } from '@/lib/places';
 import { osloClock, shownStatus, workDayFor, type ShownStatus } from '@/lib/workDay';
 
 const SORT: Record<ShownStatus, number> = {
@@ -20,9 +20,9 @@ function ago(from: Date, now: Date): string {
   return `for ${Math.floor(min / 60)} t siden`;
 }
 
-type Props = { members: Member[]; myUid: string; now: Date };
+type Props = { members: Member[]; places: Place[]; myUid: string; now: Date };
 
-export function ColleagueList({ members, myUid, now }: Props) {
+export function ColleagueList({ members, places, myUid, now }: Props) {
   const today = workDayFor(now);
   const rows = members
     .filter((m) => m.uid !== myUid)
@@ -53,7 +53,7 @@ export function ColleagueList({ members, myUid, now }: Props) {
               <Text style={[styles.detail, uncertain && styles.greyText]}>
                 {uncertain
                   ? `Usikker (sist oppdatert kl. ${osloClock(m.updatedAt)})`
-                  : `${info.label} · ${placeName(m.place)} · ${ago(m.updatedAt, now)}`}
+                  : `${info.label} · ${placeNameFrom(places, m.place)} · ${ago(m.updatedAt, now)}`}
               </Text>
             </View>
           </View>
