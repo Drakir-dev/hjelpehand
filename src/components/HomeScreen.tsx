@@ -23,6 +23,8 @@ import { SettingsPanel } from '@/components/SettingsPanel';
 import { TopBar } from '@/components/TopBar';
 import { BigButton, Card, SectionLabel, colors } from '@/components/ui';
 import { ChatScreen } from '@/components/ChatScreen';
+import { dayEntries, daySummary } from '@/lib/calendar';
+import { useTeamEvents } from '@/lib/calendarStore';
 import { monthOf, timeline, unreadCount } from '@/lib/chat';
 import { useAbsences, useChatMonths, useChatSeen } from '@/lib/chatStore';
 import {
@@ -62,7 +64,8 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   const plan = useTeamPlan(team);
   const myPlan = plan.filter((i) => i.uid === uid);
   const [showPlan, setShowPlan] = useState(false);
-  const [showChat, setShowChat] = useState(false);
+  const [showChat, setShowChat] = useState<false | 'chat' | 'calendar'>(false);
+  const events = useTeamEvents(team);
   // Teamchat: lytter bare på denne måneden (én lesing per ny melding) for tallet på 💬.
   const chatMsgs = useChatMonths(team, [monthOf(today)]);
   const absences = useAbsences(team);
@@ -140,6 +143,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
         onSeen={chatSeen.markSeen}
         onSetStatus={(st) => setMyStatus(team, uid, st)}
         onClose={() => setShowChat(false)}
+        startInCalendar={showChat === 'calendar'}
       />
     );
   }
@@ -157,6 +161,15 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
     );
     if (active) planText[m.uid] = busyText(active);
   }
+  // «I dag»-linja: dagens arrangementer og hvor mange som er borte (teamkalenderen).
+  const todayText = daySummary(
+    dayEntries(
+      today,
+      events,
+      absences.filter((a) => a.to >= today),
+      [],
+    ),
+  );
   const hasActiveRequest = requests.some((r) => r.fromUid === uid && r.state !== 'closed');
 
   return (
@@ -184,7 +197,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
             planOpen={showPlan}
             planCount={itemsForDay(myPlan, today).length}
             chatCount={chatUnread}
-            onChat={() => setShowChat(true)}
+            onChat={() => setShowChat('chat')}
             onPlace={() => setShowPlace((v) => !v)}
             onSettings={() => setShowSettings((v) => !v)}
             onPlan={() => setShowPlan((v) => !v)}
@@ -211,6 +224,19 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
 
         <View style={styles.column}>
           <ConnectionBanner problem={problem} onReload={onLeft} />
+
+          {todayText !== '' && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`I dag: ${todayText}. Trykk for å åpne kalenderen.`}
+              onPress={() => setShowChat('calendar')}
+              style={({ pressed }) => [styles.today, pressed && { opacity: 0.8 }]}>
+              <Text style={styles.todayText} numberOfLines={2}>
+                📌 I dag: {todayText}
+              </Text>
+              <Text style={styles.todayMore}>Kalender ›</Text>
+            </Pressable>
+          )}
 
           {showPlace && (
             <Card>
@@ -354,6 +380,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   staleYesText: { color: colors.brand, fontSize: 18, fontWeight: '800' },
+  today: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 48,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 14,
+    backgroundColor: '#DCFCE7',
+  },
+  todayText: { flex: 1, fontSize: 16, fontWeight: '700', color: '#166534' },
+  todayMore: { fontSize: 14, fontWeight: '800', color: colors.primary },
   listCard: { gap: 8 },
   listTitle: { fontSize: 20, fontWeight: '800', color: colors.text },
   error: { fontSize: 16, color: colors.danger },

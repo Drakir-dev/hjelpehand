@@ -447,6 +447,6 @@ appen i uke to.
 - «Dagens plan» (8. des): møter, poliklinikk og fleks med påminnelse og statusforslag, synlig for
   teamet. Del 1 bygget (varsler når appen er åpen). Del 2 bygget: påminnelse på låst skjerm
   (varseltjenesten hvert 5. minutt, egen lesenøkkel `FIRESTORE_LESER`, se OPPDATERING.md).
-- Teamkalender: bygget 8. des inne i teamchatten (se CLAUDE.md «Teamkalender»). Mulig senere:
-  «I dag: Julelunsj 12:00» på hovedskjermen.
+- Teamkalender: bygget 8. des inne i teamchatten (se CLAUDE.md «Teamkalender»). «I dag»-linja på
+  hovedskjermen er også bygget. Mulig senere: «Ukens oppgaver».
 - Android-APK som ekte app, hvis noen foretrekker det fremfor hjemskjerm-lenken.
