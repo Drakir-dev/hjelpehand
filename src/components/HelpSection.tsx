@@ -62,6 +62,8 @@ type Props = {
   onAddPlace: (name: string) => Promise<string>;
   /** «Jeg kommer» setter meg Opptatt, «Ferdig» setter meg Ledig. */
   onSetStatus: (status: Status) => Promise<void>;
+  /** «Jeg kan ta pasienter»: merke ved navnet mitt (null fjerner). */
+  onSetCanTake: (count: number | null) => Promise<void>;
 };
 
 export function HelpSection({
@@ -79,6 +81,7 @@ export function HelpSection({
   onSetPlace,
   onAddPlace,
   onSetStatus,
+  onSetCanTake,
 }: Props) {
   const { mine, open, helping: helpingAll, helped } = splitRequests(requests, uid);
   const [memory, updateMemory] = useHelpMemory(team, uid);
@@ -94,6 +97,7 @@ export function HelpSection({
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [notifyAll, setNotifyAll] = useState(false);
+  const [pickCapacity, setPickCapacity] = useState(false);
 
   // Har jeg selv byttet status etter «Jeg kommer», skal appen ikke spørre «Ferdig?».
   useEffect(() => {
@@ -159,10 +163,16 @@ export function HelpSection({
     run(r.id, async () => {
       const ok = await acceptRequest(team, r.id, uid, me.displayName);
       if (!ok) {
-        setNotice(`Nok hjelpere kommer allerede til ${r.fromName}.`);
+        setNotice(
+          r.kind === 'kapasitet'
+            ? `Noen har allerede tatt imot tilbudet fra ${r.fromName}.`
+            : `Nok hjelpere kommer allerede til ${r.fromName}.`,
+        );
         return;
       }
       notifyPush(team, r.id, 'kommer');
+      // Å ta imot et tilbud om å ta pasienter gjør meg ikke opptatt.
+      if (r.kind === 'kapasitet') return;
       // «Jeg kommer» setter meg Opptatt (valgt 8. des), så ingen andre spør meg imens.
       if (me.status !== 'opptatt') await onSetStatus('opptatt');
       updateMemory((m) => markBusy(m, r.id, Date.now()));
@@ -198,7 +208,13 @@ export function HelpSection({
     return (
       <View style={[styles.card, done ? styles.cardDone : styles.cardWaiting]}>
         <Text style={styles.bigLine}>
-          {r.helperNames.length > 0 ? `✓ ${helpersText(r.helperNames)}` : 'Du ber om hjelp'}
+          {r.kind === 'kapasitet'
+            ? r.helperNames.length > 0
+              ? `✓ ${r.helperNames.join(', ')} tar imot`
+              : 'Du tilbyr å ta pasienter'
+            : r.helperNames.length > 0
+              ? `✓ ${helpersText(r.helperNames)}`
+              : 'Du ber om hjelp'}
         </Text>
         <Text style={styles.detail}>
           {kindText(r)} · {placeName(r.place)} · {ago(r.createdAt, now)}
@@ -228,6 +244,93 @@ export function HelpSection({
     );
   }
 
+  /** Kolleger på jobb som har sagt «Kan ta X pasienter». */
+  const canTakers = members.filter(
+    (m) => m.uid !== uid && m.canTake && shownStatus(m, now) !== 'ikke_pa_jobb',
+  );
+
+  function sendCapacity() {
+    if (!me.canTake) return;
+    const count = me.canTake;
+    run('kapasitet', async () => {
+      const ref = await sendRequest(team, uid, me.displayName, me.place, {
+        kind: 'kapasitet',
+        count,
+        notifyAll: true,
+      });
+      notifyPush(team, ref.id, 'ny');
+    });
+  }
+
+  /** «Ledig kapasitet»: merke ved navnet, og evt. varsel til alle på jobb (valgt 8. des). */
+  function capacityCard() {
+    if (pickCapacity) {
+      return (
+        <View style={[styles.card, styles.cardChoose]}>
+          <View style={styles.nameRow}>
+            <Text style={[styles.bigLine, styles.flex]}>Jeg kan ta pasienter</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setPickCapacity(false)}
+              style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
+              <Text style={styles.linkText}>Avbryt</Text>
+            </Pressable>
+          </View>
+          {numberRow(
+            'Hvor mange pasienter har du plass til? Bare antall, aldri hvem.',
+            PATIENT_COUNTS,
+            me.canTake,
+            (n) => {
+              setPickCapacity(false);
+              run('kan-ta', () => onSetCanTake(n));
+            },
+            (n) => (n === 1 ? 'Kan ta 1 pasient' : `Kan ta ${n} pasienter`),
+          )}
+        </View>
+      );
+    }
+    if (!me.canTake) {
+      return (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setPickCapacity(true)}
+          style={({ pressed }) => [styles.offerButton, pressed && styles.kindPressed]}>
+          <Text style={styles.offerText}>🙋 Jeg kan ta pasienter</Text>
+          <Text style={styles.offerSub}>Vis at du har ledig kapasitet til behandling</Text>
+        </Pressable>
+      );
+    }
+    return (
+      <View style={[styles.card, styles.cardOffer]}>
+        <Text style={styles.bigLine}>
+          🙋 Du viser: {helpKindName('kapasitet', me.canTake).toLowerCase()}
+        </Text>
+        <Text style={styles.detail}>Kollegene ser det ved navnet ditt.</Text>
+        {!mine && (
+          <BigButton
+            title="Varsle alle på jobb"
+            busy={busy === 'kapasitet'}
+            onPress={sendCapacity}
+          />
+        )}
+        <View style={styles.nameRow}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setPickCapacity(true)}
+            style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
+            <Text style={styles.linkText}>Endre antall</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => run('kan-ta', () => onSetCanTake(null))}
+            style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
+            <Text style={styles.linkText}>Fjern</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+
   function confirmCard(c: Confirm) {
     const needsCount = c.kind === 'pasienter' && !c.count;
     const needsHelpers = c.kind === 'tung' && !c.helpers;
@@ -248,6 +351,11 @@ export function HelpSection({
           </Pressable>
         </View>
 
+        {c.kind === 'pasienter' && canTakers.length > 0 && (
+          <Text style={styles.canTakeHint}>
+            Har plass nå: {canTakers.map((m) => `${m.displayName} (${m.canTake})`).join(', ')}
+          </Text>
+        )}
         {c.kind === 'pasienter' &&
           numberRow(
             'Hvor mange av dine pasienter trenger du at noen andre tar? Bare antall, aldri hvem.',
@@ -390,7 +498,11 @@ export function HelpSection({
         const fromPhone = phoneOf(r.fromUid);
         return (
           <View key={r.id} style={[styles.card, styles.cardDone]}>
-            <Text style={styles.bigLine}>Du skal hjelpe {r.fromName}</Text>
+            <Text style={styles.bigLine}>
+              {r.kind === 'kapasitet'
+                ? `${r.fromName} tar pasienter for deg`
+                : `Du skal hjelpe ${r.fromName}`}
+            </Text>
             <Text style={styles.detail}>
               {kindText(r)} · {placeName(r.place)}
             </Text>
@@ -407,10 +519,10 @@ export function HelpSection({
               </View>
             )}
             <BigButton
-              title="Ferdig – sett meg Ledig"
+              title={r.kind === 'kapasitet' ? 'Skjul' : 'Ferdig – sett meg Ledig'}
               variant="secondary"
               busy={busy === `ferdig-${r.id}`}
-              onPress={() => finish([r.id], true)}
+              onPress={() => finish([r.id], r.kind !== 'kapasitet')}
             />
           </View>
         );
@@ -453,12 +565,18 @@ export function HelpSection({
 
       {open.map((r) => {
         const fromPhone = phoneOf(r.fromUid);
+        const offer = r.kind === 'kapasitet';
+        const quiet = iAmBusy && r.toUid !== uid && !offer;
         return (
           <View
             key={r.id}
-            style={[styles.card, styles.cardNeed, iAmBusy && r.toUid !== uid && styles.cardQuiet]}>
-            <Text style={styles.needLabel}>
-              {r.toUid === uid ? 'SPØR DEG DIREKTE' : 'TRENGER HJELP NÅ'}
+            style={[
+              styles.card,
+              offer ? styles.cardOffer : styles.cardNeed,
+              quiet && styles.cardQuiet,
+            ]}>
+            <Text style={[styles.needLabel, offer && styles.offerLabel]}>
+              {offer ? 'TILBYR HJELP' : r.toUid === uid ? 'SPØR DEG DIREKTE' : 'TRENGER HJELP NÅ'}
             </Text>
             <View style={styles.nameRow}>
               <Text style={[styles.bigLine, styles.flex]}>
@@ -475,12 +593,12 @@ export function HelpSection({
                 {helpersText(r.helperNames)}, trenger {r.helpersNeeded - r.helperUids.length} til
               </Text>
             )}
-            {iAmBusy && r.toUid !== uid && (
+            {quiet && (
               <Text style={styles.detail}>Du er Opptatt. Svar bare hvis du kan gå nå.</Text>
             )}
             <BigButton
-              title="Jeg kommer"
-              variant={iAmBusy && r.toUid !== uid ? 'secondary' : undefined}
+              title={offer ? 'Ja, ta mine pasienter' : 'Jeg kommer'}
+              variant={quiet ? 'secondary' : undefined}
               busy={busy === r.id}
               onPress={() => accept(r)}
             />
@@ -529,6 +647,8 @@ export function HelpSection({
             </View>
           </View>
         ))}
+
+      {!offDuty && !confirm && !askTarget && capacityCard()}
     </View>
   );
 }
@@ -563,6 +683,29 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.45 },
   placeHint: { fontSize: 15, fontWeight: '600', color: colors.text },
   cardNeed: { borderColor: HELP_BLUE, borderWidth: 3, backgroundColor: colors.card },
+  cardOffer: { borderColor: colors.successBorder, borderWidth: 2, backgroundColor: '#F0FDF4' },
+  offerLabel: { color: '#166534' },
+  offerButton: {
+    minHeight: 64,
+    borderRadius: radius.md,
+    borderWidth: 2,
+    borderColor: colors.successBorder,
+    backgroundColor: '#F0FDF4',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    justifyContent: 'center',
+    gap: 2,
+  },
+  offerText: { fontSize: 18, fontWeight: '800', color: '#166534' },
+  offerSub: { fontSize: 14, color: colors.muted },
+  canTakeHint: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#166534',
+    backgroundColor: '#DCFCE7',
+    padding: 8,
+    borderRadius: 8,
+  },
   cardQuiet: { borderColor: colors.borderStrong, borderWidth: 1.5 },
   center: { alignItems: 'center' },
   needLabel: { fontSize: 13, fontWeight: '800', letterSpacing: 0.6, color: HELP_BLUE },

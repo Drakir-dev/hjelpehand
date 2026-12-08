@@ -109,6 +109,9 @@ export function ColleagueList({ members, tab, onTab, myPlace, places, myUid, now
                   <Text style={[styles.pill, { backgroundColor: info.tint, color: '#0F172A' }]}>
                     {info.label}
                   </Text>
+                  {!away && m.canTake && (
+                    <Text style={styles.canTake}>Kan ta {m.canTake} pas.</Text>
+                  )}
                   {isNew && <Text style={styles.newBadge}>Ny i dag</Text>}
                   {!away && <Text style={styles.detail}>{ago(m.updatedAt, now)}</Text>}
                 </View>
@@ -195,6 +198,16 @@ const styles = StyleSheet.create({
   },
   detail: { fontSize: 15, color: colors.muted, flexShrink: 1 },
   greyText: { color: '#94A3B8' },
+  canTake: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#166534',
+    backgroundColor: '#DCFCE7',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    overflow: 'hidden',
+  },
   newBadge: {
     fontSize: 12,
     fontWeight: '700',

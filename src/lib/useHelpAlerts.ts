@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Vibration } from 'react-native';
 
+import { answerTitle, newAlertTitle } from '../config/helpKinds';
+
 import { computeAlerts, emptyMemory, type Alert } from './alerts';
 import type { HelpRequest } from './requests';
 import { installSoundUnlock, playAlertSound } from './sound';
@@ -52,15 +54,13 @@ export function useHelpAlerts(
       const more = result.alerts.length > 1 ? ` (+${result.alerts.length - 1} til)` : '';
       show({
         tone: 'ny',
-        title: last.request.toUid
-          ? `🔔 ${last.request.fromName} spør deg om hjelp${more}`
-          : `🔔 ${last.request.fromName} trenger hjelp${more}`,
+        title: `${newAlertTitle(last.request)}${more}`,
         detail: describe(last.request),
       });
     } else {
       show({
         tone: 'kommer',
-        title: `✓ ${last.name} kommer!`,
+        title: answerTitle(last.request.kind, last.name),
         detail: describe(last.request),
       });
     }

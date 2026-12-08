@@ -341,6 +341,10 @@ forespørslene? Var appen åpen? Er svaret stort sett nei, gjør steg 10 før st
 - Del 2 (levert): «Jeg kommer» setter deg Opptatt, deretter «Ferdig – sett meg Ledig». «Varsle alle»
   foreslås når ingen er ledige. «Er du fortsatt Ledig?» når status er gammel.
 
+### Ekstra: Tydeligere pasienthjelp og ledig kapasitet (8. des)
+- «Ta pasienter» heter «Noen må ta pasienter» («Trenger at noen tar 3 pasienter»).
+- «Jeg kan ta pasienter»: merke «Kan ta X pas.» ved navnet, og valgfritt varsel til alle på jobb.
+
 ### Steg 9: Pynt og sikkerhetssjekk (ferdig)
 
 Levert 8. des: navn i forespørsler må stemme med medlemsdokumentet (ingen kan sende, svare

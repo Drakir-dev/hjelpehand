@@ -79,6 +79,8 @@ describe('helpKindName', async () => {
     expect(helpKindName('tung', undefined, 3)).toBe('Tungt løft, trenger 3');
     expect(helpKindName('tung', undefined, 1)).toBe('Tungt løft');
     expect(helpKindName('to_personsloft')).toBe('To-personsløft');
+    expect(helpKindName('kapasitet', 2)).toBe('Kan ta 2 pasienter');
+    expect(helpKindName('kapasitet', 1)).toBe('Kan ta 1 pasient');
   });
 });
 

@@ -14,7 +14,7 @@ import {
 } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
-import { MAX_NOTE_LENGTH, NOTE_KINDS, type HelpKind } from '../config/helpKinds';
+import { COUNT_KINDS, MAX_NOTE_LENGTH, NOTE_KINDS, type HelpKind } from '../config/helpKinds';
 
 import { reportListenError } from './connection';
 import { db } from './firebaseApp';
@@ -109,9 +109,9 @@ export function sendRequest(
     fromName,
     place,
     kind,
-    ...(kind === 'pasienter' && count ? { count } : {}),
+    ...(COUNT_KINDS.includes(kind) && count ? { count } : {}),
     ...(NOTE_KINDS.includes(kind) && cleanNote ? { note: cleanNote } : {}),
-    ...(to && kind !== 'tung' ? { toUid: to.uid, toName: to.name } : {}),
+    ...(to && kind !== 'tung' && kind !== 'kapasitet' ? { toUid: to.uid, toName: to.name } : {}),
     ...(notifyAll && !to ? { notifyAll: true } : {}),
     helpersNeeded: kind === 'tung' ? helpersNeeded : 1,
     helperUids: [],

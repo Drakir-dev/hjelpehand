@@ -60,6 +60,12 @@ describe('planPush «ny»', () => {
     const p = planPush('ny', req({ toUid: 'per', toName: 'Per' }), 'anna', members, 'X', now);
     expect(p).toMatchObject({ ok: true, recipients: ['per'], title: '🔔 Anna spør deg om hjelp' });
   });
+  it('tilbud om å ta pasienter går til alle på jobb med egen overskrift', () => {
+    const r = req({ kind: 'kapasitet', count: 2, notifyAll: true });
+    const p = planPush('ny', r, 'anna', members, 'S205', now);
+    expect(p).toMatchObject({ ok: true, title: '🙋 Anna har ledig kapasitet' });
+    expect(p.ok && p.recipients.sort()).toEqual(['kari', 'ola', 'per']);
+  });
   it('bare avsenderen kan sende, og bare mens den er åpen og fersk', () => {
     expect(planPush('ny', req(), 'kari', members, 'X', now)).toMatchObject({
       ok: false,
@@ -78,6 +84,13 @@ describe('planPush «kommer»', () => {
       ok: true,
       recipients: ['anna'],
       title: '✓ Kari kommer!',
+    });
+  });
+  it('tilbud om å ta pasienter: «tar imot» i stedet for «kommer»', () => {
+    const r = req({ kind: 'kapasitet', count: 2, helperUids: ['kari'], helperNames: ['Kari'] });
+    expect(planPush('kommer', r, 'kari', members, 'S205', now)).toMatchObject({
+      title: '✓ Kari tar imot tilbudet',
+      body: 'Kan ta 2 pasienter · S205',
     });
   });
   it('bare en som faktisk er hjelper kan sende', () => {

@@ -8,7 +8,9 @@ export type HelpKind =
   | 'pasienter'
   | 'tung'
   | 'sporsmal'
-  | 'annet';
+  | 'annet'
+  /** Tilbud: «Jeg kan ta X pasienter» (valgt 8. des). Ikke en hjelpeknapp, egen knapp. */
+  | 'kapasitet';
 
 export const HELP_KINDS: { id: HelpKind; navn: string }[] = [
   { id: 'forflytning', navn: 'Forflytning' },
@@ -17,6 +19,9 @@ export const HELP_KINDS: { id: HelpKind; navn: string }[] = [
   { id: 'sporsmal', navn: 'Spørsmål' },
   { id: 'annet', navn: 'Annet' },
 ];
+
+/** Typene som har et antall pasienter. */
+export const COUNT_KINDS: HelpKind[] = ['pasienter', 'kapasitet'];
 
 /** Valg for «Noen må ta pasienter» (jeg trenger at andre tar X av mine pasienter). Bare et antall, aldri hvem pasientene er. */
 export const PATIENT_COUNTS = [1, 2, 3, 4, 5, 6];
@@ -34,8 +39,23 @@ export function helpKindName(id: string, count?: number, helpersNeeded?: number)
     return `Tungt løft, trenger ${helpersNeeded}`;
   }
   if (id === 'to_personsloft') return 'To-personsløft';
+  if (id === 'kapasitet') {
+    if (!count) return 'Kan ta pasienter';
+    return count === 1 ? 'Kan ta 1 pasient' : `Kan ta ${count} pasienter`;
+  }
   if (id === 'pasienter' && count) {
     return count === 1 ? 'Trenger at noen tar 1 pasient' : `Trenger at noen tar ${count} pasienter`;
   }
   return HELP_KINDS.find((k) => k.id === id)?.navn ?? 'Hjelp';
+}
+
+/** Overskrift på varsel om ny forespørsel (åpen app og låst skjerm). */
+export function newAlertTitle(r: { kind: string; fromName: string; toUid?: string }): string {
+  if (r.kind === 'kapasitet') return `🙋 ${r.fromName} har ledig kapasitet`;
+  return r.toUid ? `🔔 ${r.fromName} spør deg om hjelp` : `🔔 ${r.fromName} trenger hjelp`;
+}
+
+/** Overskrift på varsel når noen svarer. */
+export function answerTitle(kind: string, name: string): string {
+  return kind === 'kapasitet' ? `✓ ${name} tar imot tilbudet` : `✓ ${name} kommer!`;
 }

@@ -60,7 +60,8 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   Kollegaer får en **invitasjonslenke** med koden i (`<nettadresse>/?team=<kode>`) og skriver
   bare navnet sitt. Feltet for teamkode vises bare når appen åpnes uten lenke.
   `place` valideres i reglene bare som form (`^[a-z0-9_]{1,24}$`), så `places.ts` kan endres fritt.
-- `teams/{teamCode}/members/{uid}`: `{ displayName, status, place, updatedAt, workDay, joinedAt, phone? }`
+- `teams/{teamCode}/members/{uid}`: `{ displayName, status, place, updatedAt, workDay, joinedAt, phone?, canTake? }`
+  - canTake: «Kan ta X pasienter» (1–6), merke i kollegalisten. Fjernes ved nattlig nullstilling.
   - phone: frivillig, 8–15 siffer (kan starte med +), lagres uten mellomrom. Vises som «Ring»-knapp
     for teamet. Legges inn under ⚙ (valgt 8. des).
   - status: `ledig` | `opptatt` | `pause` | `ikke_pa_jobb`
@@ -69,8 +70,8 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - `teams/{teamCode}/requests/{id}`:
   `{ fromUid, fromName, place, kind, count?, note?, toUid?, toName?, notifyAll?, helpersNeeded, helperUids, helperNames, createdAt, workDay, state }`
   - kind (hurtigknapp i stedet for fritekst): `forflytning` | `to_personsloft` | `pasienter` |
-    `tung` | `sporsmal` | `annet`
-  - count: bare for `pasienter` (1–10): «Trenger at noen tar 3 pasienter» (valgt 8. des).
+    `tung` | `sporsmal` | `annet` | `kapasitet` (tilbud «Kan ta X pasienter», ikke en hjelpeknapp)
+  - count: bare for `pasienter` og `kapasitet` (1–10): «Trenger at noen tar 3 pasienter» (valgt 8. des).
   - note: frivillig kort tekst (1–80 tegn) bare for `sporsmal` og `annet` (valgt 8. des).
     Feltet viser «Ikke skriv pasientinformasjon».
   - toUid/toName: «Spør» en bestemt ledig kollega direkte (valgt 8. des). Bare den kan svare og
@@ -114,6 +115,11 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   (Ferdig / Nei, fortsatt opptatt). Dette huskes bare lokalt på enheten (`src/lib/helpMemory.ts`,
   med tester), og glemmes når jeg selv bytter status.
 - Er ingen andre Ledig, er «Varsle alle på jobb» valgt på forhånd.
+- **Ledig kapasitet (valgt 8. des, «begge deler»):** «🙋 Jeg kan ta pasienter» under hjelpeknappene.
+  Velg 1–6, så står «Kan ta 2 pas.» ved navnet (`canTake`). Kortet har «Varsle alle på jobb», som
+  sender en forespørsel med `kind: 'kapasitet'` og `notifyAll` (vises som «TILBYR HJELP» med
+  «Ja, ta mine pasienter»; å ta imot gjør deg ikke Opptatt). Velger noen «Noen må ta pasienter»,
+  vises «Har plass nå: Kari (2)». Overskrifter på varsler: `newAlertTitle`/`answerTitle` i helpKinds.
 - Er jeg Opptatt, vises «Trenger hjelp nå» dempet («Svar bare hvis du kan gå nå»).
 - Den som spurte får banner + vibrasjon når noen svarer, og kan «Avslutte» (`closed`) når som helst.
 - Ingen automatisk lukking utover nattlig nullstilling.

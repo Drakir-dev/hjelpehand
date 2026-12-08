@@ -358,6 +358,19 @@ describe('hjelpeforespørsler', () => {
     );
   });
 
+  it('tilbudet «Kan ta X pasienter» har et antall og kan ikke sendes direkte', async () => {
+    await assertSucceeds(
+      setDoc(reqRef('anna'), request('anna', { kind: 'kapasitet', count: 2, notifyAll: true })),
+    );
+    await assertFails(setDoc(reqRef('anna', 'r2'), request('anna', { kind: 'kapasitet' })));
+    await assertFails(
+      setDoc(
+        reqRef('anna', 'r3'),
+        request('anna', { kind: 'kapasitet', count: 2, toUid: 'kari', toName: 'Kari' }),
+      ),
+    );
+  });
+
   it('«Tungt løft» trenger 1–4 hjelpere, andre typer bare én', async () => {
     await assertSucceeds(
       setDoc(reqRef('anna'), request('anna', { kind: 'tung', helpersNeeded: 3 })),
@@ -488,6 +501,16 @@ describe('telefonnummer', () => {
     await assertFails(updateDoc(ref, { phone: '1234', updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(ref, { phone: 'ring meg', updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(ref, { phone: '912 34 567', updatedAt: serverTimestamp() }));
+  });
+
+  it('«Kan ta X pasienter»: bare et antall 1–6 på eget dokument', async () => {
+    await join('kari');
+    const ref = doc(db('kari'), 'teams', TEAM, 'members', 'kari');
+    await assertSucceeds(updateDoc(ref, { canTake: 3, updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ref, { canTake: deleteField(), updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { canTake: 0, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { canTake: 7, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { canTake: '3', updatedAt: serverTimestamp() }));
   });
 
   it('kan ikke endre andres nummer', async () => {

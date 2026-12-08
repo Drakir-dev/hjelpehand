@@ -20,7 +20,14 @@ import { PushControl } from '@/components/PushControl';
 import { SettingsPanel } from '@/components/SettingsPanel';
 import { TopBar } from '@/components/TopBar';
 import { BigButton, Card, SectionLabel, colors } from '@/components/ui';
-import { resetForNewDay, setMyPlace, setMyStatus, useMyMember, useAllMembers } from '@/lib/members';
+import {
+  resetForNewDay,
+  setMyCanTake,
+  setMyPlace,
+  setMyStatus,
+  useMyMember,
+  useAllMembers,
+} from '@/lib/members';
 import { addPlace, useTeamPlaces } from '@/lib/places';
 import { useTodaysRequests, type HelpRequest } from '@/lib/requests';
 import { helpKindName } from '@/config/helpKinds';
@@ -199,6 +206,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
             onSetPlace={(p) => setMyPlace(team, uid, p)}
             onAddPlace={(name) => addPlace(team, uid, name, places)}
             onSetStatus={(st) => setMyStatus(team, uid, st)}
+            onSetCanTake={(n) => setMyCanTake(team, uid, n)}
           />
 
           <Card style={styles.listCard}>
