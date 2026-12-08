@@ -13,6 +13,7 @@ type Props = {
   currentName: string;
   currentPhone?: string;
   places: Place[];
+  onTestAlert: () => void;
   onClose: () => void;
   onLeft: () => void;
 };
@@ -23,6 +24,7 @@ export function SettingsPanel({
   currentName,
   currentPhone,
   places,
+  onTestAlert,
   onClose,
   onLeft,
 }: Props) {
@@ -114,6 +116,13 @@ export function SettingsPanel({
         disabled={!phoneChanged}
         busy={busy}
       />
+
+      <Text style={styles.label}>Varsler</Text>
+      <Text style={styles.hint}>
+        Du får lyd og banner når appen er åpen. Ha telefonen på lyd. iPhone kan ikke vibrere fra
+        nettleseren.
+      </Text>
+      <BigButton title="🔔 Test varsel" variant="secondary" onPress={onTestAlert} />
 
       {customPlaces.length > 0 && (
         <View style={styles.places}>

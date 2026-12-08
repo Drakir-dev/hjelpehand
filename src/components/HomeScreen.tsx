@@ -1,8 +1,17 @@
 // Hovedskjermen: hjelp, min status, mitt sted og kollegaer på jobb.
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AlertBanner } from '@/components/AlertBanner';
 import { ColleagueList } from '@/components/ColleagueList';
 import { HelpSection } from '@/components/HelpSection';
 import { PlaceButtons } from '@/components/PlaceButtons';
@@ -17,7 +26,10 @@ import {
   useTodaysMembers,
 } from '@/lib/members';
 import { addPlace, useTeamPlaces } from '@/lib/places';
-import { useTodaysRequests } from '@/lib/requests';
+import { useTodaysRequests, type HelpRequest } from '@/lib/requests';
+import { helpKindName } from '@/config/helpKinds';
+import { placeNameFrom } from '@/lib/places';
+import { useHelpAlerts } from '@/lib/useHelpAlerts';
 import type { Membership } from '@/lib/team';
 import { useNow } from '@/lib/useNow';
 import { needsDailyReset, shownStatus, workDayFor, type Status } from '@/lib/workDay';
@@ -33,6 +45,11 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   const places = useTeamPlaces(team);
   const requests = useTodaysRequests(team, today);
   const [showSettings, setShowSettings] = useState(false);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const iAmFree = !!me && shownStatus(me, now) === 'ledig';
+  const describeRequest = (r: HelpRequest) =>
+    `${helpKindName(r.kind, r.count, r.helpersNeeded)} · ${placeNameFrom(places, r.place)}`;
+  const alerts = useHelpAlerts(requests, uid, iAmFree, describeRequest);
   const [error, setError] = useState<string | null>(null);
 
   // Medlemsdokumentet er borte (forlatt på en annen enhet): tilbake til Velkommen.
@@ -71,7 +88,16 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-      <ScrollView contentContainerStyle={styles.container}>
+      {alerts.banner && (
+        <AlertBanner
+          banner={alerts.banner}
+          onPress={() => {
+            alerts.dismiss();
+            scrollRef.current?.scrollTo({ y: 0, animated: true });
+          }}
+        />
+      )}
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.container}>
         <View style={styles.header}>
           <View style={styles.headerText}>
             <Text style={styles.title}>Hjelpe(h)ånd</Text>
@@ -94,6 +120,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
             uid={uid}
             currentName={me.displayName}
             currentPhone={me.phone}
+            onTestAlert={alerts.test}
             places={places}
             onClose={() => setShowSettings(false)}
             onLeft={onLeft}

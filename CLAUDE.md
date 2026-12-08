@@ -97,6 +97,10 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - Ingen automatisk lukking utover nattlig nullstilling.
 - Ikke varsle deg selv om egen forespørsel.
 - Ekte push på låst skjerm avgjøres etter minitesten (se plan.md, steg 10).
+- Varsler i åpen app (steg 8): logikken i `src/lib/alerts.ts` (`computeAlerts`, med tester),
+  `src/lib/useHelpAlerts.ts` (banner, lyd, vibrasjon), lyd i `src/lib/sound.web.ts` (Web Audio,
+  ingen lydfil; låses opp ved første trykk). Expo Go har ingen lyd ennå (`sound.ts`), bare
+  vibrasjon og banner. Den som blir Ledig mens en forespørsel står åpen, får varsel da.
 - Kode: `src/lib/requests.ts` (lesing, sending, transaksjon, `splitRequests` med tester),
   `src/components/HelpSection.tsx` (øverst på hovedskjermen), typene i `src/config/helpKinds.ts`.
   Hovedskjermen viser: min aktive forespørsel med «Avslutt», det jeg har sagt «Jeg kommer» til,
