@@ -1,0 +1,165 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  absenceName,
+  absenceWhen,
+  absentOn,
+  addDays,
+  dayLabel,
+  expiredAbsences,
+  monthOf,
+  prevMonth,
+  search,
+  textProblem,
+  timeline,
+  toAbsence,
+  toChatMsg,
+  unreadCount,
+  weekDays,
+  type Absence,
+  type ChatMsg,
+} from '../src/lib/chat';
+
+const TUE = '2026-12-08';
+const at = (iso: string) => new Date(iso);
+const msg = (o: Partial<ChatMsg> = {}): ChatMsg => ({
+  id: 'm1',
+  uid: 'kari',
+  name: 'Kari',
+  at: at('2026-12-08T10:00:00Z'),
+  text: 'Hei',
+  month: '2026-12',
+  raw: {},
+  ...o,
+});
+const abs = (o: Partial<Absence> = {}): Absence => ({
+  id: 'a1',
+  uid: 'ola',
+  name: 'Ola',
+  kind: 'fravaer',
+  sub: 'kurs',
+  from: '2026-12-09',
+  to: '2026-12-10',
+  at: at('2026-12-07T20:00:00Z'),
+  ...o,
+});
+
+describe('datoer', () => {
+  it('måned, forrige måned og dager', () => {
+    expect(monthOf(TUE)).toBe('2026-12');
+    expect(prevMonth('2026-12')).toBe('2026-11');
+    expect(prevMonth('2027-01')).toBe('2026-12');
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
+  });
+
+  it('dagnavn', () => {
+    expect(dayLabel('2026-12-09')).toBe('ons 9. des');
+    expect(dayLabel(TUE, TUE)).toBe('I dag');
+    expect(dayLabel('2026-12-09', TUE)).toBe('I morgen');
+    expect(dayLabel('2026-12-07', TUE)).toBe('I går');
+  });
+
+  it('uka som vises: man–fre, neste uke i helgen', () => {
+    expect(weekDays(TUE)).toEqual([
+      '2026-12-07',
+      '2026-12-08',
+      '2026-12-09',
+      '2026-12-10',
+      '2026-12-11',
+    ]);
+    expect(weekDays('2026-12-12')[0]).toBe('2026-12-14');
+    expect(weekDays('2026-12-13')[0]).toBe('2026-12-14');
+  });
+});
+
+describe('fravær', () => {
+  it('navn og tidsrom', () => {
+    expect(absenceName(abs())).toBe('Kurs');
+    expect(absenceName(abs({ kind: 'syk', sub: undefined }))).toBe('Syk');
+    expect(absenceWhen(abs(), TUE)).toBe('I morgen – tor 10. des');
+    expect(absenceWhen(abs({ from: TUE, to: TUE }), TUE)).toBe('I dag');
+  });
+
+  it('hvem er borte en dag, og hva er utløpt', () => {
+    const list = [abs(), abs({ id: 'a2', from: '2026-12-01', to: '2026-12-07' })];
+    expect(absentOn(list, '2026-12-10').map((a) => a.id)).toEqual(['a1']);
+    expect(absentOn(list, TUE)).toEqual([]);
+    expect(expiredAbsences(list, TUE).map((a) => a.id)).toEqual(['a2']);
+  });
+});
+
+describe('tekst', () => {
+  it('tom, for lang og fødselsnummer stoppes', () => {
+    expect(textProblem('  ')).not.toBeNull();
+    expect(textProblem('x'.repeat(201))).not.toBeNull();
+    expect(textProblem('Hun har nr 01019012345')).toMatch(/pasientinformasjon/);
+    expect(textProblem('010190 12345')).toMatch(/pasientinformasjon/);
+    expect(textProblem('Møte kl 14, rom 7')).toBeNull();
+  });
+});
+
+describe('tidslinje, søk og uleste', () => {
+  const items = timeline(
+    [
+      msg(),
+      msg({
+        id: 'm2',
+        uid: 'ola',
+        name: 'Ola',
+        text: 'Nøkkel til treningssalen?',
+        at: at('2026-12-08T11:00:00Z'),
+      }),
+    ],
+    [abs()],
+  );
+
+  it('sortert på tid', () => {
+    expect(items.map((i) => i.type)).toEqual(['abs', 'msg', 'msg']);
+  });
+
+  it('søk på ord, navn og fraværstype, nyeste først', () => {
+    expect(search(items, 'nøkkel').length).toBe(1);
+    expect(search(items, 'ola').length).toBe(2);
+    expect(search(items, 'KURS')[0].type).toBe('abs');
+    expect(search(items, 'ola nøkkel').length).toBe(1);
+    expect(search(items, '  ')).toEqual([]);
+  });
+
+  it('uleste: bare fra andre, etter sist sett', () => {
+    expect(unreadCount(items, 'kari', at('2026-12-08T09:00:00Z').getTime())).toBe(1);
+    expect(unreadCount(items, 'meg', 0)).toBe(3);
+  });
+});
+
+describe('lesing fra Firestore', () => {
+  const ts = { toDate: () => at('2026-12-08T10:00:00Z') };
+
+  it('melding', () => {
+    const m = toChatMsg('2026-12', {
+      id: 'x',
+      uid: 'k',
+      name: 'K',
+      at: ts,
+      kind: 'sent',
+      day: TUE,
+      sub: '09:00',
+    });
+    expect(m?.kind).toBe('sent');
+    expect(m?.raw.id).toBe('x');
+    expect(toChatMsg('2026-12', { id: 'x' })).toBeNull();
+  });
+
+  it('fravær uten servertid ennå', () => {
+    const a = toAbsence('a', {
+      uid: 'k',
+      name: 'K',
+      kind: 'syk',
+      from: TUE,
+      to: TUE,
+      createdAt: null,
+    });
+    expect(a?.kind).toBe('syk');
+    expect(toAbsence('a', { uid: 'k', name: 'K', kind: 'ferie', from: TUE, to: TUE })).toBeNull();
+  });
+});

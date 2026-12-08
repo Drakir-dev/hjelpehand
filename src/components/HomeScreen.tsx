@@ -22,6 +22,9 @@ import { PushControl } from '@/components/PushControl';
 import { SettingsPanel } from '@/components/SettingsPanel';
 import { TopBar } from '@/components/TopBar';
 import { BigButton, Card, SectionLabel, colors } from '@/components/ui';
+import { ChatScreen } from '@/components/ChatScreen';
+import { monthOf, timeline, unreadCount } from '@/lib/chat';
+import { useAbsences, useChatMonths, useChatSeen } from '@/lib/chatStore';
 import {
   resetForNewDay,
   setMyCanTake,
@@ -59,6 +62,22 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   const plan = useTeamPlan(team);
   const myPlan = plan.filter((i) => i.uid === uid);
   const [showPlan, setShowPlan] = useState(false);
+  const [showChat, setShowChat] = useState(false);
+  // Teamchat: lytter bare på denne måneden (én lesing per ny melding) for tallet på 💬.
+  const chatMsgs = useChatMonths(team, [monthOf(today)]);
+  const absences = useAbsences(team);
+  const chatSeen = useChatSeen(team, uid);
+  const chatUnread =
+    chatSeen.seen === null
+      ? 0
+      : unreadCount(
+          timeline(
+            chatMsgs,
+            absences.filter((a) => a.to >= today),
+          ),
+          uid,
+          chatSeen.seen,
+        );
   const [showSettings, setShowSettings] = useState(false);
   const [showPlace, setShowPlace] = useState(false);
   const [tab, setTab] = useState<ColleagueTab>('alle');
@@ -110,6 +129,21 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
     );
   }
 
+  if (showChat) {
+    return (
+      <ChatScreen
+        team={team}
+        uid={uid}
+        name={me.displayName}
+        isAdmin={membership.isAdmin}
+        today={today}
+        onSeen={chatSeen.markSeen}
+        onSetStatus={(st) => setMyStatus(team, uid, st)}
+        onClose={() => setShowChat(false)}
+      />
+    );
+  }
+
   const myShown = shownStatus(me, now);
   const freeNow = members.filter((m) => m.uid !== uid && shownStatus(m, now) === 'ledig').length;
   // «Møte til 10:00» ved navnet til kolleger med en avtale som pågår nå.
@@ -149,6 +183,8 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
             settingsOpen={showSettings}
             planOpen={showPlan}
             planCount={itemsForDay(myPlan, today).length}
+            chatCount={chatUnread}
+            onChat={() => setShowChat(true)}
             onPlace={() => setShowPlace((v) => !v)}
             onSettings={() => setShowSettings((v) => !v)}
             onPlan={() => setShowPlan((v) => !v)}

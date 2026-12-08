@@ -21,7 +21,8 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 ## Faste rammer (endres bare hvis Rikard ber om det)
 - ENKELT OG RASKT: færrest mulig trykk, store knapper.
 - ALDRI pasientinformasjon. Eneste fritekstfelt er visningsnavn, navn på nytt sted,
-  (frivillig) eget telefonnummer, (frivillig) kort tekst ved «Spørsmål»/«Annet» og korte svar («💬 Svar»). «Noen må ta pasienter» har bare et antall, aldri hvem.
+  (frivillig) eget telefonnummer, (frivillig) kort tekst ved «Spørsmål»/«Annet», korte svar («💬 Svar») og
+  meldinger i teamchatten (maks 200 tegn, stopper noe som ligner fødselsnummer). «Noen må ta pasienter» har bare et antall, aldri hvem.
   Legges fritekst til senere, skal feltet vise «Ikke skriv pasientinformasjon».
 - Gratis: Firebase Spark-plan. Ingen betalte tjenester. (Spark har ikke Cloud Functions
   eller planlagte jobber.) Varsler på låst skjerm sendes derfor av en liten gratis
@@ -123,6 +124,27 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   tester): «📅 Møte om 10 min» og «📅 Møte nå … Trykk for å sette deg Opptatt», tag `plan-<id>`.
   Sendes til eierens `pushSubs`, uansett status. Uten nøkkelen: bare påminnelser i åpen app.
 - Ikke Outlook-synk: krever IKT-godkjenning, og kalendere kan ha pasientinfo.
+
+## Teamchat (valgt 8. des)
+- Én felles tråd for teamet, også utenom arbeidstid, i stedet for WhatsApp-gruppen. 💬 i toppen
+  (med tall for nye meldinger, «sist sett» huskes lokalt) åpner `ChatScreen.tsx` som egen skjerm.
+- Variant A fra skissen (https://claude.ai/artifact/CK42RStCMEamAZvzhoCY65) med ukelinja
+  «Borte denne uka» øverst (kan skjules). Hurtigknapper: 🤒 Syk i dag (kan sette deg Borte),
+  🌴 Fravær (Ferie/Kurs/Avspasering/Permisjon/Annet, fra–til), 🔁 Bytter vakt (andre svarer
+  «Jeg kan», som blir en vanlig melding) og ⏰ Kommer sent (i dag/i morgen, klokkeslett).
+- Meldinger slettes **ikke** av seg selv og kan søkes opp (🔍, «Søk lenger tilbake» henter én
+  måned om gangen). Man kan slette egne meldinger, admin kan slette alle (trykk på meldingen → Slett → Ja, slett).
+- **Fravær og «Syk i dag» slettes når datoen er passert** (Rikard 8. des), og ligger i egen
+  samling `absences`, som er tenkt som datakilden for teamkalenderen. Eieren eller admin sletter
+  utløpte når chatten åpnes. «Syk» beholdes som ord (Rikard: ansatte deler det de vil).
+- Etter «Syk i dag»/fravær: «Husk å si fra til leder som vanlig».
+- Data: `teams/{team}/chat/{YYYY-MM}` = `{ msgs: [{ id, uid, name, at, text? | kind: 'bytte'|'sent', day?, sub? }] }`
+  (én lesing per måned; hovedskjermen lytter bare på denne måneden). Reglene: legg til én melding
+  bakerst i eget navn (`validChatMsg`), eller fjern én (egen, eller admin). Maks 2000 per måned.
+  `teams/{team}/absences/{id}` = `{ uid, name, kind: 'syk'|'fravaer', sub?, from, to, createdAt }`.
+- Logikk i `src/lib/chat.ts` (med tester), Firestore i `src/lib/chatStore.ts`.
+- Ikke bygget ennå: varsel om nye meldinger (eget steg, valg: alltid / bare på jobb / bare fravær
+  og bytter / aldri). Åpent: skal leder være med, og hvem blir admin nummer to?
 
 ## Arbeidsdag og nattlig nullstilling
 - `workDay` = datoen (YYYY-MM-DD) i Europe/Oslo, der klokkeslett før 03.00 norsk tid hører
