@@ -144,7 +144,8 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   `teams/{team}/absences/{id}` = `{ uid, name, kind: 'syk'|'fravaer', sub?, from, to, createdAt }`.
 - Logikk i `src/lib/chat.ts` (med tester), Firestore i `src/lib/chatStore.ts`.
 - Ikke bygget ennå: varsel om nye meldinger (eget steg, valg: alltid / bare på jobb / bare fravær
-  og bytter / aldri). Åpent: skal leder være med, og hvem blir admin nummer to?
+  og bytter / aldri).
+- Leder er foreløpig ikke med, og én admin (Rikard) holder (Rikard 8. des).
 
 ## Arbeidsdag og nattlig nullstilling
 - `workDay` = datoen (YYYY-MM-DD) i Europe/Oslo, der klokkeslett før 03.00 norsk tid hører
