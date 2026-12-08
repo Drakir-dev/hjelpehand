@@ -16,6 +16,8 @@ import { ColleagueList, type ColleagueTab } from '@/components/ColleagueList';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { HelpSection } from '@/components/HelpSection';
 import { PlaceButtons } from '@/components/PlaceButtons';
+import { PlanPanel } from '@/components/PlanPanel';
+import { PlanPrompt } from '@/components/PlanPrompt';
 import { PushControl } from '@/components/PushControl';
 import { SettingsPanel } from '@/components/SettingsPanel';
 import { TopBar } from '@/components/TopBar';
@@ -38,7 +40,9 @@ import { useHelpAlerts } from '@/lib/useHelpAlerts';
 import { isInactive } from '@/lib/inactive';
 import type { Membership } from '@/lib/team';
 import { useNow } from '@/lib/useNow';
-import { needsDailyReset, shownStatus, workDayFor } from '@/lib/workDay';
+import { activeItem, busyText, itemsForDay } from '@/lib/plan';
+import { useTeamPlan } from '@/lib/planStore';
+import { needsDailyReset, osloMinutes, shownStatus, workDayFor } from '@/lib/workDay';
 
 type Props = { uid: string; membership: Membership; onLeft: () => void };
 
@@ -52,6 +56,9 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   // Kolleger som ikke har brukt appen på 14 dager skjules (admin ser dem under ⚙).
   const activeMembers = members.filter((m) => m.uid === uid || !isInactive(m.updatedAt, now));
   const requests = useTodaysRequests(team, today);
+  const plan = useTeamPlan(team);
+  const myPlan = plan.filter((i) => i.uid === uid);
+  const [showPlan, setShowPlan] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showPlace, setShowPlace] = useState(false);
   const [tab, setTab] = useState<ColleagueTab>('alle');
@@ -105,6 +112,17 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
 
   const myShown = shownStatus(me, now);
   const freeNow = members.filter((m) => m.uid !== uid && shownStatus(m, now) === 'ledig').length;
+  // «Møte til 10:00» ved navnet til kolleger med en avtale som pågår nå.
+  const nowMin = osloMinutes(now);
+  const planText: Record<string, string> = {};
+  for (const m of members) {
+    const active = activeItem(
+      plan.filter((i) => i.uid === m.uid),
+      today,
+      nowMin,
+    );
+    if (active) planText[m.uid] = busyText(active);
+  }
   const hasActiveRequest = requests.some((r) => r.fromUid === uid && r.state !== 'closed');
 
   return (
@@ -129,8 +147,11 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
             shown={myShown}
             freeCount={freeNow}
             settingsOpen={showSettings}
+            planOpen={showPlan}
+            planCount={itemsForDay(myPlan, today).length}
             onPlace={() => setShowPlace((v) => !v)}
             onSettings={() => setShowSettings((v) => !v)}
+            onPlan={() => setShowPlan((v) => !v)}
             onFree={() => {
               setTab('ledige');
               scrollRef.current?.scrollToEnd({ animated: true });
@@ -170,6 +191,35 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
               <BigButton title="Ferdig" variant="secondary" onPress={() => setShowPlace(false)} />
             </Card>
           )}
+
+          {showPlan && (
+            <PlanPanel
+              team={team}
+              uid={uid}
+              items={myPlan}
+              places={places}
+              today={today}
+              myPlace={me.place}
+              onAddPlace={(name) => addPlace(team, uid, name, places)}
+              onClose={() => setShowPlan(false)}
+            />
+          )}
+
+          <PlanPrompt
+            team={team}
+            uid={uid}
+            items={myPlan}
+            today={today}
+            now={now}
+            placeName={(id) => placeNameFrom(places, id)}
+            showBanner={alerts.show}
+            onStatus={async (st, place) => {
+              await write(async () => {
+                if (place) await setMyPlace(team, uid, place);
+                await setMyStatus(team, uid, st);
+              });
+            }}
+          />
 
           {showSettings && (
             <SettingsPanel
@@ -222,6 +272,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
               places={places}
               myUid={uid}
               now={now}
+              planText={planText}
               onAsk={
                 hasActiveRequest
                   ? undefined

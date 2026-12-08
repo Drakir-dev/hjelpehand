@@ -13,7 +13,7 @@ export type Banner = {
   id: number;
   title: string;
   detail: string;
-  tone: 'ny' | 'kommer' | 'svar' | 'test';
+  tone: 'ny' | 'kommer' | 'svar' | 'plan' | 'test';
 };
 
 const HIDE_AFTER_MS = 30_000;
@@ -91,5 +91,5 @@ export function useHelpAlerts(
     [show],
   );
 
-  return { banner, dismiss: () => setBanner(null), test };
+  return { banner, dismiss: () => setBanner(null), test, show };
 }

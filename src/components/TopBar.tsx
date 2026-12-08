@@ -24,8 +24,12 @@ type Props = {
   shown: ShownStatus;
   freeCount: number;
   settingsOpen: boolean;
+  planOpen: boolean;
+  /** Antall avtaler i dag (vises på 📅). */
+  planCount: number;
   onPlace: () => void;
   onSettings: () => void;
+  onPlan: () => void;
   onFree: () => void;
   onStatus: (s: Status) => void;
   /** Vises under stripen (f.eks. «Er du fortsatt Ledig?»). */
@@ -40,8 +44,11 @@ export function TopBar({
   shown,
   freeCount,
   settingsOpen,
+  planOpen,
+  planCount,
   onPlace,
   onSettings,
+  onPlan,
   onFree,
   onStatus,
   children,
@@ -73,18 +80,33 @@ export function TopBar({
           </Pressable>
         </View>
         <View style={styles.right}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Innstillinger"
-            aria-expanded={settingsOpen}
-            onPress={onSettings}
-            style={({ pressed }) => [
-              styles.gear,
-              settingsOpen && styles.gearOpen,
-              pressed && styles.pressed,
-            ]}>
-            <GearIcon color={settingsOpen ? colors.brand : '#FFFFFF'} />
-          </Pressable>
+          <View style={styles.buttons}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Min plan${planCount ? `, ${planCount} i dag` : ''}`}
+              aria-expanded={planOpen}
+              onPress={onPlan}
+              style={({ pressed }) => [
+                styles.gear,
+                planOpen && styles.gearOpen,
+                pressed && styles.pressed,
+              ]}>
+              <Text style={styles.planIcon}>📅</Text>
+              {planCount > 0 && <Text style={styles.planCount}>{planCount}</Text>}
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Innstillinger"
+              aria-expanded={settingsOpen}
+              onPress={onSettings}
+              style={({ pressed }) => [
+                styles.gear,
+                settingsOpen && styles.gearOpen,
+                pressed && styles.pressed,
+              ]}>
+              <GearIcon color={settingsOpen ? colors.brand : '#FFFFFF'} />
+            </Pressable>
+          </View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${freeCount} kolleger ledige nå. Trykk for å se dem.`}
@@ -162,6 +184,23 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.16)',
   },
   gearOpen: { backgroundColor: '#FFFFFF' },
+  buttons: { flexDirection: 'row', gap: 8 },
+  planIcon: { fontSize: 22 },
+  planCount: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
+    color: colors.brand,
+    fontSize: 12,
+    fontWeight: '800',
+    textAlign: 'center',
+    lineHeight: 20,
+    overflow: 'hidden',
+  },
   free: {
     minWidth: 76,
     minHeight: 56,

@@ -580,6 +580,61 @@ describe('fritekstsvar', () => {
   });
 });
 
+describe('dagens plan', () => {
+  const planRef = (uid: string, id = 'p1') => doc(db(uid), 'teams', TEAM, 'plan', id);
+  const item = (uid: string, extra: Record<string, unknown> = {}) => ({
+    uid,
+    type: 'mote',
+    place: 'moterom',
+    start: 540,
+    minutes: 60,
+    repeat: 'once',
+    date: '2026-12-08',
+    createdAt: serverTimestamp(),
+    ...extra,
+  });
+  /** Samme som item, men uten feltene som er nevnt. */
+  const without = (o: Record<string, unknown>, ...keys: string[]) =>
+    Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
+
+  beforeEach(async () => {
+    await join('anna', 'Anna');
+    await join('kari', 'Kari');
+  });
+
+  it('medlem kan legge inn, kollegaer kan se, bare eier kan fjerne', async () => {
+    await assertSucceeds(setDoc(planRef('anna'), item('anna')));
+    await assertSucceeds(getDocs(collection(db('kari'), 'teams', TEAM, 'plan')));
+    await assertFails(getDocs(collection(db('ola'), 'teams', TEAM, 'plan')));
+    await assertFails(deleteDoc(planRef('kari')));
+    await assertFails(updateDoc(planRef('anna'), { start: 600 }));
+    await assertSucceeds(deleteDoc(planRef('anna')));
+  });
+
+  it('gjentakelse: hver uke trenger ukedag, hver hverdag ingenting', async () => {
+    const weekly = without(item('anna', { repeat: 'weekly', weekday: 2 }), 'date');
+    await assertSucceeds(setDoc(planRef('anna', 'a'), weekly));
+    await assertSucceeds(
+      setDoc(planRef('anna', 'b'), without(item('anna', { repeat: 'weekdays' }), 'date')),
+    );
+    await assertFails(setDoc(planRef('anna', 'c'), { ...weekly, weekday: 8 }));
+    await assertFails(setDoc(planRef('anna', 'd'), item('anna', { repeat: 'weekly' })));
+    await assertFails(setDoc(planRef('anna', 'e'), without(item('anna'), 'date')));
+  });
+
+  it('fleks uten sted er greit; fritekst, feil tid, feil type eller andres navn stoppes', async () => {
+    await assertSucceeds(
+      setDoc(planRef('anna', 'f'), without(item('anna', { type: 'fleks' }), 'place')),
+    );
+    await assertFails(setDoc(planRef('anna', 'g'), item('kari')));
+    await assertFails(setDoc(planRef('anna', 'h'), item('anna', { note: 'Pasient X' })));
+    await assertFails(setDoc(planRef('anna', 'i'), item('anna', { type: 'fest' })));
+    await assertFails(setDoc(planRef('anna', 'j'), item('anna', { start: 1440 })));
+    await assertFails(setDoc(planRef('anna', 'k'), item('anna', { minutes: 5 })));
+    await assertFails(setDoc(planRef('anna', 'l'), item('anna', { place: 'Rom 1!' })));
+  });
+});
+
 describe('telefonnummer', () => {
   it('kan legge inn, endre og fjerne eget nummer', async () => {
     await join('kari');

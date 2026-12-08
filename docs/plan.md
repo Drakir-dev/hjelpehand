@@ -428,4 +428,6 @@ appen i uke to.
 ### Idéliste (fyll på fritt)
 
 - ~~Kort fritekst på forespørsel~~: bygget 8. des som «💬 Svar» (første tilbakemelding fra testen).
+- «Dagens plan» (8. des): møter, poliklinikk og fleks med påminnelse og statusforslag, synlig for
+  teamet. Del 1 bygget (varsler når appen er åpen). Del 2: påminnelse på låst skjerm.
 - Android-APK som ekte app, hvis noen foretrekker det fremfor hjemskjerm-lenken.
