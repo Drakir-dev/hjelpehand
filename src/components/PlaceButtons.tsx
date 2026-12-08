@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { BigButton, colors, radius } from '@/components/ui';
+import { roomText, splitRoom, withRoom } from '@/config/places';
 import { MAX_PLACE_NAME, isValidPlaceName, type Place } from '@/lib/places';
 
 type Props = {
@@ -16,6 +17,12 @@ export function PlaceButtons({ places, current, onSelect, onAdd }: Props) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pickRoom, setPickRoom] = useState(false);
+  const { base: currentBase, room: currentRoom } = splitRoom(current ?? '');
+  const currentPlace = places.find((p) => p.id === currentBase);
+  const roomCount = currentPlace?.rom ?? 0;
+  // Romvalg vises rett etter at man har valgt en post, og når man trykker «Endre rom».
+  const showRooms = roomCount > 0 && (currentRoom === null || pickRoom);
 
   async function save() {
     if (!isValidPlaceName(name)) {
@@ -39,13 +46,16 @@ export function PlaceButtons({ places, current, onSelect, onAdd }: Props) {
     <View style={styles.wrap}>
       <View style={styles.row}>
         {places.map((p) => {
-          const selected = current === p.id;
+          const selected = currentBase === p.id;
           return (
             <Pressable
               key={p.id}
               accessibilityRole="button"
               accessibilityState={{ selected }}
-              onPress={() => onSelect(p.id)}
+              onPress={() => {
+                setPickRoom(false);
+                onSelect(p.id);
+              }}
               style={({ pressed }) => [
                 styles.chip,
                 selected && styles.selected,
@@ -67,6 +77,62 @@ export function PlaceButtons({ places, current, onSelect, onAdd }: Props) {
           </Pressable>
         )}
       </View>
+
+      {roomCount > 0 && !showRooms && currentRoom !== null && (
+        <View style={styles.roomLine}>
+          <Text style={styles.roomNow}>
+            {currentPlace?.navn} · {roomText(currentRoom)}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setPickRoom(true)}
+            style={({ pressed }) => [styles.roomChange, pressed && styles.pressed]}>
+            <Text style={styles.addText}>Endre rom</Text>
+          </Pressable>
+        </View>
+      )}
+
+      {showRooms && (
+        <View style={styles.roomBox}>
+          <Text style={styles.hint}>Rom på {currentPlace?.navn} (frivillig)</Text>
+          <View style={styles.roomGrid}>
+            {Array.from({ length: roomCount }, (_, i) => i + 1).map((n) => {
+              const selected = currentRoom === n;
+              return (
+                <Pressable
+                  key={n}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Rom ${n}`}
+                  accessibilityState={{ selected }}
+                  onPress={() => {
+                    setPickRoom(false);
+                    onSelect(withRoom(currentBase, n));
+                  }}
+                  style={({ pressed }) => [
+                    styles.room,
+                    selected && styles.selected,
+                    pressed && styles.pressed,
+                  ]}>
+                  <Text style={[styles.roomText, selected && styles.selectedText]}>
+                    {String(n).padStart(2, '0')}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {currentRoom !== null && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setPickRoom(false);
+                onSelect(currentBase);
+              }}
+              style={({ pressed }) => [styles.roomChange, pressed && styles.pressed]}>
+              <Text style={styles.addText}>Uten rom</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
 
       {adding && (
         <View style={styles.addBox}>
@@ -146,5 +212,22 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   hint: { fontSize: 14, color: colors.muted },
+  roomBox: { gap: 8 },
+  roomGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  room: {
+    width: '18%',
+    flexGrow: 1,
+    minHeight: 48,
+    borderRadius: radius.sm,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.input,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  roomText: { fontSize: 17, fontWeight: '700', color: colors.text },
+  roomLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  roomNow: { fontSize: 16, fontWeight: '600', color: colors.text },
+  roomChange: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 },
   error: { fontSize: 15, color: colors.danger },
 });

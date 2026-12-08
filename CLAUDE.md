@@ -174,8 +174,12 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   Den som fjernes kan bli med igjen med lenken.
 
 ## Steder
-- Faste steder i `src/config/places.ts`, enkel å redigere:
-  Treningssal, Sengepost, Intensiv, Poliklinikk, Kontor, Møterom, Lunsj, Annet.
+- Faste steder i `src/config/places.ts`, enkel å redigere (endret 8. des):
+  S105, S205, S305, S401 Poliklinikk, Treningssal, Intensiv, Kontor, Møterom, Lunsj, Annet.
+- **Rom på posten (valgt 8. des):** steder med `rom: 20` viser tallknapper 01–20 (frivillig) etter
+  at posten er valgt. Rommet lagres i samme felt som stedet (`s205_r07`, `splitRoom`/`withRoom` i
+  config), så ingen nye felt eller regelendringer trengs, og rommet følger med i forespørsler og
+  varsler. Vises som «S205 · rom 07». Ingen fritekst for rom.
 - **Egne steder (valgt 8. des):** alle i teamet kan legge til steder med «+ Nytt sted» under
   «Hvor er du?», og fjerne dem i ⚙ Innstillinger. Lagres i `teams/{teamCode}/places/{id}`:
   `{ name, createdByUid, createdAt }`. id lages fra navnet (`placeIdFromName` i `src/lib/places.ts`).

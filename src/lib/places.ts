@@ -10,13 +10,14 @@ import {
 } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
-import { PLACES } from '@/config/places';
+import { PLACES, roomText, splitRoom } from '@/config/places';
 
 import { reportListenError } from './connection';
 import { db } from './firebaseApp';
 
 export const MAX_PLACE_NAME = 20;
-export type Place = { id: string; navn: string; custom: boolean };
+/** rom: antall rom (01–rom) man kan velge etter stedet. */
+export type Place = { id: string; navn: string; custom: boolean; rom?: number };
 
 /** Lager en id av navnet: «Rom 12» → «rom_12», «Bassengøvelse» → «bassengovelse». */
 export function placeIdFromName(name: string): string {
@@ -55,7 +56,12 @@ export function useTeamPlaces(team: string): Place[] {
       ),
     [team],
   );
-  const fixed: Place[] = PLACES.map((p) => ({ id: p.id, navn: p.navn, custom: false }));
+  const fixed: Place[] = PLACES.map((p) => ({
+    id: p.id,
+    navn: p.navn,
+    custom: false,
+    rom: p.rom,
+  }));
   const fixedIds = new Set(fixed.map((p) => p.id));
   return [...fixed, ...custom.filter((p) => !fixedIds.has(p.id))];
 }
@@ -83,5 +89,7 @@ export function removePlace(team: string, id: string) {
 }
 
 export function placeNameFrom(places: Place[], id: string): string {
-  return places.find((p) => p.id === id)?.navn ?? 'Annet sted';
+  const { base, room } = splitRoom(id);
+  const name = places.find((p) => p.id === base)?.navn ?? 'Annet sted';
+  return room === null ? name : `${name} · ${roomText(room)}`;
 }
