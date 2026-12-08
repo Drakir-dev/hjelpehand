@@ -69,7 +69,8 @@ navnet ditt. Vil du si fra med en gang, trykk **Varsle alle på jobb**. Fjern de
 
 **📅 Min plan:** trykk 📅 øverst. Poliklinikkene fra arbeidsplanen ligger klare: trykk din og
 **Legg inn**, så kommer den hver uke. Andre møter, poliklinikk og fleks legger du inn selv (type, klokkeslett,
-hvor lenge, hvilke dager, sted). Du får påminnelse 10 min før, og når det starter foreslår appen
+hvor lenge, hvilke dager, sted). Du får påminnelse 10 min før (også på låst skjerm hvis du har
+slått på varsler), og når det starter foreslår appen
 «Sett meg Opptatt på Møterom». Kollegene ser «Møte til 10:00» ved navnet ditt.
 
 **Kolleger:** nederst ser du alle. Fanene **Alle**, **Ledige** og **Min post**. Trykk **Spør** for å

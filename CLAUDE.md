@@ -111,7 +111,13 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   som ukentlige avtaler (`clinic`-felt = id), og flere dager kan velges bort. Vises som
   «ORTTEK til 15:00». Endres ved å rette lista. Ort-ger møte er tolket som 08:45–10:15.
 - Logikk i `src/lib/plan.ts` (`planEvents`, `activeItem`, med tester).
-- Del 2 (ikke bygget): påminnelse på låst skjerm via varseltjenesten (trenger egen lesetilgang).
+- **Del 2 (8. des): påminnelse på låst skjerm.** Varseltjenesten kjøres hvert 5. minutt (cron i
+  `push/wrangler.toml`, gjør ingenting 20–06). Den leser med en egen tjenestekonto som bare kan lese
+  (`plan-leser`, rollen Cloud Datastore Viewer; GitHub-hemmelighet `FIRESTORE_LESER`, satt inn i
+  Cloudflare som `FIRESTORE_READER` ved publisering, `push/src/google.ts`). Per team: én spørring
+  `start IN [nå, nå+10]`, så bare treff koster lesing. Logikk i `push/src/planReminders.ts` (med
+  tester): «📅 Møte om 10 min» og «📅 Møte nå … Trykk for å sette deg Opptatt», tag `plan-<id>`.
+  Sendes til eierens `pushSubs`, uansett status. Uten nøkkelen: bare påminnelser i åpen app.
 - Ikke Outlook-synk: krever IKT-godkjenning, og kalendere kan ha pasientinfo.
 
 ## Arbeidsdag og nattlig nullstilling

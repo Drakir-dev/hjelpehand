@@ -1,7 +1,7 @@
 // Poliklinikker og faste møter fra arbeidsplanen (Rikard, 8. des). Lett å endre: rett tid eller
 // dager her. Bare navn på poliklinikken, tid og ukedager, aldri hvem som jobber der.
 // days: 1 = mandag … 5 = fredag. place: sted fra src/config/places.ts.
-import type { PlanType } from '@/lib/plan';
+import type { PlanType } from '../lib/plan';
 
 export type Clinic = {
   id: string;

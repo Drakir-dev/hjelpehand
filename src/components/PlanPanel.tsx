@@ -365,8 +365,9 @@ export function PlanPanel({
         </Pressable>
       </View>
       <Text style={styles.help}>
-        Du får påminnelse 10 min før, og appen foreslår riktig status når det starter. Kollegene ser
-        f.eks. «Møte til 10:00» ved navnet ditt.
+        Du får påminnelse 10 min før og når det starter, også på låst skjerm hvis du har slått på
+        varsler. Appen foreslår riktig status. Kollegene ser f.eks. «Møte til 10:00» ved navnet
+        ditt.
       </Text>
 
       {error && <Text style={styles.error}>{error}</Text>}

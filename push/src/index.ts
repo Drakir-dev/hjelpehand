@@ -1,14 +1,18 @@
 // Hjelpe(h)ånd – varseltjeneste (Cloudflare Worker, gratisplan).
-// Sender web push til låst skjerm når noen ber om hjelp eller svarer «Jeg kommer».
+// Sender web push til låst skjerm når noen ber om hjelp eller svarer «Jeg kommer», og
+// påminnelser fra «Dagens plan» (kjøres hvert 5. minutt, se `scheduled` nederst).
 //
 // Sikkerhet: tjenesten har ingen egen tilgang til databasen. Den leser Firestore med
 // innloggingsbeviset til den som spør, så sikkerhetsreglene gjelder som i appen: bare
 // medlemmer av teamet kommer gjennom. VAPID-nøkkelen (som signerer varslene) ligger bare her,
 // som hemmelighet i Cloudflare, og lages automatisk ved første publisering.
+// Unntak: påminnelsene har ingen bruker som spør, så de leses med en egen tjenestekonto som
+// bare kan lese (FIRESTORE_READER, se google.ts). Uten den sendes ingen påminnelser.
 import { buildPushPayload } from '@block65/webcrypto-web-push';
 
 import {
   ID_RE,
+  docId,
   TEAM_RE,
   fixedPlaceName,
   fsFields,
@@ -18,8 +22,12 @@ import {
   toSub,
   uidFromToken,
   type FsDoc,
+  type PushSub,
   type PushEvent,
 } from './logic';
+import { accessToken, parseServiceAccount } from './google';
+import { reminderSlot, planReminders, slotStarts, type PlanReminder } from './planReminders';
+import { toPlanItem, type PlanItem } from '../../src/lib/plan';
 
 export interface Env {
   VAPID_PUBLIC_KEY: string;
@@ -29,6 +37,10 @@ export interface Env {
   /** Kommaseparert liste over adresser som får bruke tjenesten fra nettleseren. */
   ALLOWED_ORIGINS: string;
   VAPID_SUBJECT: string;
+  /** JSON-nøkkel til tjenestekontoen som leser planene (bare lesetilgang). Valgfri. */
+  FIRESTORE_READER?: string;
+  /** Bare lokalt mot emulatoren: bruk dette beviset i stedet for tjenestekontoen («owner»). */
+  DEV_FIRESTORE_TOKEN?: string;
 }
 
 function cors(env: Env, origin: string | null): Record<string, string> {
@@ -60,6 +72,35 @@ async function fsList(env: Env, path: string, token: string): Promise<FsDoc[]> {
   if (!res.ok) throw new Error(`firestore ${res.status}`);
   const data = (await res.json()) as { documents?: FsDoc[] };
   return data.documents ?? [];
+}
+
+type Message = { title: string; body: string; tag: string; ttl: number };
+
+/** Sender ett varsel til hvert abonnement. Gir HTTP-status per abonnement (0 = feil). */
+async function sendAll(env: Env, subs: PushSub[], m: Message): Promise<number[]> {
+  const vapid = {
+    subject: env.VAPID_SUBJECT,
+    publicKey: env.VAPID_PUBLIC_KEY,
+    privateKey: env.VAPID_PRIVATE_KEY,
+  };
+  const message = {
+    data: { title: m.title, body: m.body, tag: m.tag },
+    options: { ttl: m.ttl, urgency: 'high' as const },
+  };
+  return Promise.all(
+    subs.map(async (s) => {
+      try {
+        const payload = await buildPushPayload(
+          message,
+          { endpoint: s.endpoint, expirationTime: null, keys: { p256dh: s.p256dh, auth: s.auth } },
+          vapid,
+        );
+        return (await fetch(s.endpoint, payload)).status;
+      } catch {
+        return 0;
+      }
+    }),
+  );
 }
 
 async function notify(req: Request, env: Env, headers: Record<string, string>) {
@@ -104,40 +145,106 @@ async function notify(req: Request, env: Env, headers: Record<string, string>) {
 
   const wanted = new Set(plan.recipients);
   const subs = subDocs.map(toSub).filter((s) => s !== null && wanted.has(s.uid));
-  const vapid = {
-    subject: env.VAPID_SUBJECT,
-    publicKey: env.VAPID_PUBLIC_KEY,
-    privateKey: env.VAPID_PRIVATE_KEY,
-  };
-  const message = {
-    data: { title: plan.title, body: plan.body, tag: plan.tag },
-    options: { ttl: 600, urgency: 'high' as const },
-  };
-
-  const results = await Promise.all(
-    subs.map(async (s) => {
-      try {
-        const payload = await buildPushPayload(
-          message,
-          {
-            endpoint: s!.endpoint,
-            expirationTime: null,
-            keys: { p256dh: s!.p256dh, auth: s!.auth },
-          },
-          vapid,
-        );
-        const res = await fetch(s!.endpoint, payload);
-        return res.status;
-      } catch {
-        return 0;
-      }
-    }),
-  );
+  const results = await sendAll(env, subs as PushSub[], {
+    title: plan.title,
+    body: plan.body,
+    tag: plan.tag,
+    ttl: 600,
+  });
   const sent = results.filter((s) => s >= 200 && s < 300).length;
   return json({ sent, of: plan.recipients.length, withPush: subs.length }, 200, headers);
 }
 
+// ---------- Påminnelser fra «Dagens plan» (cron hvert 5. minutt) ----------
+
+async function readerToken(env: Env): Promise<string | null> {
+  if (env.DEV_FIRESTORE_TOKEN) return env.DEV_FIRESTORE_TOKEN;
+  const sa = parseServiceAccount(env.FIRESTORE_READER);
+  return sa ? accessToken(sa) : null;
+}
+
+/** Planer i teamet som starter nå eller om 10 min (spørring, så bare treff koster lesing). */
+async function planItemsStarting(env: Env, team: string, starts: number[], token: string) {
+  const res = await fetch(`${env.FIRESTORE_BASE}/teams/${team}:runQuery`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: 'plan' }],
+        where: {
+          fieldFilter: {
+            field: { fieldPath: 'start' },
+            op: 'IN',
+            value: { arrayValue: { values: starts.map((n) => ({ integerValue: String(n) })) } },
+          },
+        },
+      },
+    }),
+  });
+  if (!res.ok) throw new Error(`firestore query ${res.status}`);
+  const rows = (await res.json()) as { document?: FsDoc }[];
+  return rows
+    .map((r) => r.document)
+    .filter((d): d is FsDoc => !!d)
+    .map((d) => toPlanItem(docId(d), fsFields(d.fields)))
+    .filter((i): i is PlanItem => i !== null);
+}
+
+async function placeNames(env: Env, team: string, items: PlanItem[], token: string) {
+  const names = new Map<string, string>();
+  for (const id of new Set(items.map((i) => i.place).filter((p): p is string => !!p))) {
+    let name = fixedPlaceName(id);
+    if (!name) {
+      const p = await fsGet(env, `teams/${team}/places/${id}`, token);
+      name = p.ok ? String(fsFields(((await p.json()) as FsDoc).fields).name ?? '') : '';
+    }
+    names.set(id, name || 'Annet sted');
+  }
+  return (id: string) => names.get(id) ?? 'Annet sted';
+}
+
+export async function sendPlanReminders(env: Env, now: Date): Promise<number> {
+  const slot = reminderSlot(now);
+  if (!slot || !env.VAPID_PRIVATE_KEY) return 0;
+  const token = await readerToken(env);
+  if (!token) return 0;
+
+  const teams = (await fsList(env, 'teams', token)).map(docId).filter((t) => TEAM_RE.test(t));
+  let sent = 0;
+  let found = 0;
+  for (const team of teams) {
+    try {
+      const items = await planItemsStarting(env, team, slotStarts(slot), token);
+      if (!items.length) continue;
+      const reminders: PlanReminder[] = planReminders(
+        items,
+        slot,
+        await placeNames(env, team, items, token),
+      );
+      found += reminders.length;
+      for (const r of reminders) {
+        const subRes = await fsGet(env, `teams/${team}/pushSubs/${r.uid}`, token);
+        if (!subRes.ok) continue; // har ikke slått på varsler
+        const sub = toSub((await subRes.json()) as FsDoc);
+        if (!sub) continue;
+        const [status] = await sendAll(env, [sub], r);
+        if (status >= 200 && status < 300) sent++;
+      }
+    } catch (e) {
+      console.log(`påminnelser for et team feilet: ${String(e)}`);
+    }
+  }
+  if (found) console.log(`påminnelser kl. ${slot.minute}: ${found} funnet, ${sent} sendt`);
+  return sent;
+}
+
 export default {
+  async scheduled(_c: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(
+      sendPlanReminders(env, new Date()).catch((e) => console.log(`påminnelser: ${String(e)}`)),
+    );
+  },
+
   async fetch(req: Request, env: Env): Promise<Response> {
     const headers = cors(env, req.headers.get('origin'));
     const { pathname } = new URL(req.url);

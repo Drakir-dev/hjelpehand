@@ -6,6 +6,8 @@
 # Varsler på låst skjerm (frivillig, se OPPDATERING.md):
 #   CLOUDFLARE_API_TOKEN      – lar GitHub publisere varseltjenesten (push/) på Cloudflare
 #   CLOUDFLARE_ACCOUNT_ID     – bare nødvendig hvis Cloudflare-brukeren har flere kontoer
+#   FIRESTORE_LESER           – nøkkel til en tjenestekonto som bare kan LESE databasen, så
+#                               påminnelser fra «Dagens plan» kommer på låst skjerm
 # Uten Cloudflare-nøkkelen publiseres appen som før, bare uten varsler på låst skjerm.
 name: Publiser appen
 
@@ -26,6 +28,7 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      FIRESTORE_LESER: ${{ secrets.FIRESTORE_LESER }}
     defaults:
       run:
         working-directory: push
@@ -66,6 +69,10 @@ jobs:
             npx wrangler secret bulk "$RUNNER_TEMP/vapid.json"
             rm -f "$RUNNER_TEMP/vapid.json"
           fi
+
+      - name: Lesetilgang for påminnelser fra Dagens plan
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.FIRESTORE_LESER != ''
+        run: printf '%s' "$FIRESTORE_LESER" | npx wrangler secret put FIRESTORE_READER
 
   publiser:
     needs: varsler
