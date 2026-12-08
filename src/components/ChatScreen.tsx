@@ -18,7 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddForm, TeamCalendar } from '@/components/TeamCalendar';
 import { Avatar, BigButton, Card, colors, radius, shadow } from '@/components/ui';
-import { eventTime } from '@/lib/calendar';
+import { eventOn, eventTime } from '@/lib/calendar';
 import { addEventAndAnnounce, useTeamEvents } from '@/lib/calendarStore';
 import {
   ABSENCE_TYPES,
@@ -390,7 +390,7 @@ export function ChatScreen({
   const week = weekDays(today);
   const awayToday = absentOn(current, today);
   const eventsToday = events
-    .filter((e) => e.day === today)
+    .filter((e) => eventOn(e, today))
     .sort((a, b) => (a.start ?? -1) - (b.start ?? -1));
 
   return (
@@ -502,8 +502,8 @@ export function ChatScreen({
               mode="event"
               chooseDay
               onCancel={() => setMode(null)}
-              onEvent={async (title, day, start) => {
-                await addEventAndAnnounce(me, { title, day, start });
+              onEvent={async (e) => {
+                await addEventAndAnnounce(me, e);
                 setMode(null);
                 setInfo('Lagt inn i kalenderen (📅 øverst).');
               }}

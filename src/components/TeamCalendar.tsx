@@ -7,6 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 
 import { BigButton, Card, colors, radius, shadow } from '@/components/ui';
 import {
+  EVENT_DURATIONS,
   EVENT_HOURS,
   EVENT_PRESETS,
   EVENT_QUARTERS,
@@ -35,6 +36,7 @@ import {
   type Absence,
   type ChatMsg,
 } from '@/lib/chat';
+import { durationText } from '@/lib/plan';
 import { addAbsence, removeAbsence } from '@/lib/chatStore';
 
 type Props = {
@@ -216,8 +218,8 @@ export function TeamCalendar({
                 mode={adding.mode}
                 onMode={(mode) => setAdding({ day, mode })}
                 onCancel={() => setAdding(null)}
-                onEvent={async (title, d, start) => {
-                  await addEventAndAnnounce(me, { title, day: d, start });
+                onEvent={async (e) => {
+                  await addEventAndAnnounce(me, e);
                   setAdding(null);
                   setInfo('Lagt inn. Teamet får beskjed i chatten.');
                 }}
@@ -343,13 +345,21 @@ export function AddForm({
   onMode?: (m: 'event' | 'away') => void;
   chooseDay?: boolean;
   onCancel: () => void;
-  onEvent: (title: string, day: string, start?: number) => Promise<void>;
+  onEvent: (e: {
+    title: string;
+    day: string;
+    start?: number;
+    minutes?: number;
+    to?: string;
+  }) => Promise<void>;
   onAway?: (sub: string, to: string) => Promise<void>;
 }) {
   const [day, setDay] = useState(startDay);
   const [title, setTitle] = useState('');
   const [hour, setHour] = useState<number | null>(null);
   const [quarter, setQuarter] = useState(0);
+  const [minutes, setMinutes] = useState(60);
+  const [lastDay, setLastDay] = useState(startDay);
   const [sub, setSub] = useState<string>('ferie');
   const [to, setTo] = useState(day);
   const [busy, setBusy] = useState(false);
@@ -369,7 +379,11 @@ export function AddForm({
     setBusy(true);
     try {
       if (mode === 'event')
-        await onEvent(title, day, hour === null ? undefined : hour * 60 + quarter);
+        await onEvent(
+          hour === null
+            ? { title, day, to: lastDay > day ? lastDay : undefined }
+            : { title, day, start: hour * 60 + quarter, minutes },
+        );
       else await onAway?.(sub, to);
     } catch {
       setProblem('Kunne ikke lagre. Sjekk at du er på nett og prøv igjen.');
@@ -421,7 +435,15 @@ export function AddForm({
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.chipRow}>
                 {nextDays(today, 60).map((d) => (
-                  <Chip key={d} label={short(d)} selected={day === d} onPress={() => setDay(d)} />
+                  <Chip
+                    key={d}
+                    label={short(d)}
+                    selected={day === d}
+                    onPress={() => {
+                      setDay(d);
+                      if (lastDay < d) setLastDay(d);
+                    }}
+                  />
                 ))}
               </ScrollView>
             </>
@@ -449,6 +471,38 @@ export function AddForm({
                 />
               ))}
             </View>
+          )}
+          {hour !== null ? (
+            <>
+              <Text style={styles.formLabel}>Hvor lenge?</Text>
+              <View style={styles.chips} accessibilityRole="radiogroup">
+                {EVENT_DURATIONS.map((m) => (
+                  <Chip
+                    key={m}
+                    label={durationText(m)}
+                    selected={minutes === m}
+                    onPress={() => setMinutes(m)}
+                  />
+                ))}
+              </View>
+            </>
+          ) : (
+            <>
+              <Text style={styles.formLabel}>Til og med</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.chipRow}>
+                {nextDays(day, 14).map((d) => (
+                  <Chip
+                    key={d}
+                    label={d === day ? 'Bare denne dagen' : short(d)}
+                    selected={(lastDay < day ? day : lastDay) === d}
+                    onPress={() => setLastDay(d)}
+                  />
+                ))}
+              </ScrollView>
+            </>
           )}
         </>
       ) : (

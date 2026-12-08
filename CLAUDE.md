@@ -168,6 +168,10 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   Teammøte, Samarbeidsmøte, Sosialt, eller kort tekst; klokkeslett time + kvarter eller Hele dagen)
   eller «🌴 Jeg er borte» (samme fravær som i chatten). Hurtigknappen «📌 Arrangement» i chatten
   gjør det samme med dagvalg (60 dager frem).
+- **Varighet (Rikard 8. des: «man må kunne sette hvor lenge noe varer»):** med klokkeslett velges
+  «Hvor lenge?» (30 min, 1 t, 1,5 t, 2 t, 3 t, 4 t; 1 t er valgt), vist som «12:00–13:00». Med
+  «Hele dagen» velges «Til og med» (inntil 14 dager), så arrangementet står på hver dag
+  (`eventOn`/`lastDay`) og slettes først etter siste dag.
 - Nytt arrangement sendes også som chatmelding «📌 Julelunsj · fre 11. des kl. 12:00»
   (`addEventAndAnnounce`), så varsel følger chatvalget under 🔔 uten ny varsellogikk.
 - **«I dag»-linja på hovedskjermen (8. des):** grønn linje under toppen, f.eks. «📌 I dag:
@@ -178,9 +182,9 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   `start` = nå + 15, og sender «📌 Julelunsj om 15 min · Kl. 12:00» (tag `event-<id>`) til alle
   på jobb i dag (ikke Borte) som har slått på varsler. «Hele dagen» gir ingen påminnelse. Logikk
   i `push/src/eventReminders.ts` (med tester). Uten nøkkelen `FIRESTORE_LESER`: ingen påminnelse.
-- Data: `teams/{team}/events/{id}` = `{ uid, name, title, day, start?, createdAt }`. title 2–40 tegn
+- Data: `teams/{team}/events/{id}` = `{ uid, name, title, day, start?, minutes?, to?, createdAt }`. title 2–40 tegn
   (fritekst med «Ikke skriv pasientinformasjon», stopper fødselsnummer), start = minutter etter
-  midnatt. Alle medlemmer lager; ingen endring; eier eller admin sletter. Passerte slettes når
+  midnatt, minutes 15–720 (bare med start), to = siste dag (bare uten start, etter day). Alle medlemmer lager; ingen endring; eier eller admin sletter. Passerte slettes når
   kalenderen åpnes (av eier/admin). Logikk i `src/lib/calendar.ts` (med tester), Firestore i
   `src/lib/calendarStore.ts`.
 

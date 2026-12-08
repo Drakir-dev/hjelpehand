@@ -988,6 +988,21 @@ describe('teamkalender', () => {
     await assertFails(setDoc(evRef('kari'), ev('kari', 'Kari', { note: 'x' })));
   });
 
+  it('varighet bare med klokkeslett, til og med bare for hele dagen', async () => {
+    await join('kari');
+    await assertSucceeds(setDoc(evRef('kari'), ev('kari', 'Kari', { minutes: 60 })));
+    await assertFails(setDoc(evRef('kari', 'e2'), ev('kari', 'Kari', { minutes: 10 })));
+    await assertFails(setDoc(evRef('kari', 'e2'), ev('kari', 'Kari', { minutes: 721 })));
+    await assertFails(setDoc(evRef('kari', 'e2'), ev('kari', 'Kari', { minutes: '60' })));
+    await assertFails(setDoc(evRef('kari', 'e2'), ev('kari', 'Kari', { to: '2026-12-18' })));
+    const flere = ev('kari', 'Kari', { title: 'Kurs', to: '2026-12-18' });
+    delete (flere as Record<string, unknown>).start;
+    await assertSucceeds(setDoc(evRef('kari', 'e3'), flere));
+    await assertFails(setDoc(evRef('kari', 'e4'), { ...flere, to: '2026-12-16' }));
+    await assertFails(setDoc(evRef('kari', 'e4'), { ...flere, to: '18.12.2026' }));
+    await assertFails(setDoc(evRef('kari', 'e4'), { ...flere, minutes: 60 }));
+  });
+
   it('bare eier eller admin kan slette, ingen kan endre', async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), 'teams', TEAM), { name: 'Fysio Ahus', admins: ['admin'] });
