@@ -24,7 +24,8 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   (frivillig) eget telefonnummer og (frivillig) kort tekst ved «Spørsmål»/«Annet». «Ta pasienter» har bare et antall, aldri hvem.
   Legges fritekst til senere, skal feltet vise «Ikke skriv pasientinformasjon».
 - Gratis: Firebase Spark-plan. Ingen betalte tjenester. (Spark har ikke Cloud Functions
-  eller planlagte jobber.)
+  eller planlagte jobber.) Varsler på låst skjerm sendes derfor av en liten gratis
+  Cloudflare Worker (`push/`, valgt 8. des).
 - Én Expo-kodebase, levert slik:
   - **Teamet bruker nettversjonen** (Firebase Hosting) og legger den på hjemskjermen
     («Legg til på Hjem-skjerm»). Den må virke godt som hjemskjerm-app (manifest, ikon, fullskjerm).
@@ -104,7 +105,24 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - Den som spurte får banner + vibrasjon når noen svarer, og kan «Avslutte» (`closed`) når som helst.
 - Ingen automatisk lukking utover nattlig nullstilling.
 - Ikke varsle deg selv om egen forespørsel.
-- Ekte push på låst skjerm avgjøres etter minitesten (se plan.md, steg 10).
+- **Varsler på låst skjerm (steg 10, valgt 8. des): web push.**
+  - Appen: `public/sw.js` (service worker viser varselet), `src/lib/push.web.ts` (abonnement,
+    `notifyPush`), `src/components/PushControl.tsx` (kort «Få varsel selv om telefonen er låst»
+    på hovedskjermen til man velger, og av/på under ⚙). Expo Go: `push.ts` gjør ingenting.
+  - Abonnement i `teams/{team}/pushSubs/{uid}`: `{ endpoint, p256dh, auth, updatedAt }`.
+    Bare eier skriver; alle medlemmer leser (tjenesten leser med avsenderens innlogging).
+  - Etter «Be om hjelp» kaller appen `notifyPush(team, id, 'ny')`, etter «Jeg kommer»
+    `notifyPush(team, id, 'kommer')`.
+  - Tjenesten (`push/src/index.ts`, Cloudflare Workers gratis): har ingen egen databasetilgang.
+    Den leser Firestore REST med brukerens ID-token, så reglene gjelder. Hvem som varsles og
+    teksten bestemmes i `push/src/logic.ts` (`planPush`, samme regler som `shouldAlertMe`, med
+    tester): «ny» bare fra avsender, mens åpen og under 3 min gammel; «kommer» bare fra en hjelper.
+    Bibliotek: `@block65/webcrypto-web-push` (aes128gcm + VAPID, virker med Apple).
+  - VAPID-nøkkelen lages automatisk av publiseringen første gang og ligger bare som hemmelighet
+    i Cloudflare. Adressen til tjenesten settes inn som `EXPO_PUBLIC_PUSH_URL` ved bygg.
+  - iPhone: bare fra hjemskjerm-appen (iOS 16.4+), og «Slå på varsler» må trykkes (krav fra Apple).
+  - Lokalt: `cd push && npx wrangler dev` med `push/.dev.vars` (ikke i Git). Playwright sin
+    Chromium kan ikke abonnere på push, så e2e-tester stubber `PushManager`.
 - Varsler i åpen app (steg 8): logikken i `src/lib/alerts.ts` (`computeAlerts`, med tester),
   `src/lib/useHelpAlerts.ts` (banner, lyd, vibrasjon), lyd i `src/lib/sound.web.ts` (Web Audio,
   ingen lydfil; låses opp ved første trykk). Expo Go har ingen lyd ennå (`sound.ts`), bare

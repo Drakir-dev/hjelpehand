@@ -16,6 +16,7 @@ import { ColleagueList } from '@/components/ColleagueList';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { HelpSection } from '@/components/HelpSection';
 import { PlaceButtons } from '@/components/PlaceButtons';
+import { PushControl } from '@/components/PushControl';
 import { SettingsPanel } from '@/components/SettingsPanel';
 import { StatusButtons } from '@/components/StatusButtons';
 import { Card, SectionLabel, colors, radius, shadow } from '@/components/ui';
@@ -146,6 +147,8 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
         </View>
 
         <ConnectionBanner problem={problem} onReload={onLeft} />
+
+        <PushControl team={team} uid={uid} variant="prompt" />
 
         {showSettings && (
           <SettingsPanel

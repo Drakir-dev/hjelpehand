@@ -22,6 +22,7 @@ import {
   splitRequests,
   type HelpRequest,
 } from '@/lib/requests';
+import { notifyPush } from '@/lib/push';
 import { ago } from '@/lib/time';
 import { shownStatus } from '@/lib/workDay';
 
@@ -95,7 +96,7 @@ export function HelpSection({
 
   function send(kind: HelpKind, count?: number, helpersNeeded?: number, text?: string) {
     run('send', async () => {
-      await sendRequest(team, uid, me.displayName, me.place, {
+      const ref = await sendRequest(team, uid, me.displayName, me.place, {
         kind,
         count,
         helpersNeeded,
@@ -103,6 +104,7 @@ export function HelpSection({
         to: askTarget ?? undefined,
         notifyAll,
       });
+      notifyPush(team, ref.id, 'ny');
       setNote('');
       closePicker();
     });
@@ -120,7 +122,8 @@ export function HelpSection({
   function accept(r: HelpRequest) {
     run(r.id, async () => {
       const ok = await acceptRequest(team, r.id, uid, me.displayName);
-      if (!ok) setNotice(`Nok hjelpere kommer allerede til ${r.fromName}.`);
+      if (ok) notifyPush(team, r.id, 'kommer');
+      else setNotice(`Nok hjelpere kommer allerede til ${r.fromName}.`);
     });
   }
 

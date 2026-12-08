@@ -504,3 +504,46 @@ describe('alt annet', () => {
     await assertFails(setDoc(doc(db('kari'), 'teams', TEAM, 'notater', 'n1'), { tekst: 'x' }));
   });
 });
+
+describe('varselabonnement (web push)', () => {
+  const sub = (overrides: Record<string, unknown> = {}) => ({
+    endpoint: 'https://web.push.apple.com/QGv1abcdefghijklmnop',
+    p256dh:
+      'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4',
+    auth: 'BTBZMqHH6r4Tts7J_aSIgg',
+    updatedAt: serverTimestamp(),
+    ...overrides,
+  });
+  const subRef = (as: string, uid: string) => doc(db(as), 'teams', TEAM, 'pushSubs', uid);
+
+  beforeEach(async () => {
+    await join('kari', 'Kari');
+    await join('per', 'Per');
+  });
+
+  it('medlem kan lagre sitt eget, og andre medlemmer kan lese det', async () => {
+    await assertSucceeds(setDoc(subRef('kari', 'kari'), sub()));
+    await assertSucceeds(getDoc(subRef('per', 'kari')));
+    await assertSucceeds(getDocs(collection(db('per'), 'teams', TEAM, 'pushSubs')));
+  });
+
+  it('kan ikke lagre for en annen, og ikke-medlem kan verken lagre eller lese', async () => {
+    await assertFails(setDoc(subRef('kari', 'per'), sub()));
+    await assertFails(setDoc(subRef('ola', 'ola'), sub()));
+    await setDoc(subRef('kari', 'kari'), sub());
+    await assertFails(getDoc(subRef('ola', 'kari')));
+  });
+
+  it('ugyldig adresse, ukjente felt eller feil tid stoppes', async () => {
+    await assertFails(setDoc(subRef('kari', 'kari'), sub({ endpoint: 'http://evil.example/x' })));
+    await assertFails(setDoc(subRef('kari', 'kari'), sub({ extra: 'x' })));
+    await assertFails(setDoc(subRef('kari', 'kari'), sub({ auth: 'ikke gyldig!' })));
+    await assertFails(setDoc(subRef('kari', 'kari'), sub({ updatedAt: new Date(0) })));
+  });
+
+  it('kan slette sitt eget, men ikke andres', async () => {
+    await setDoc(subRef('kari', 'kari'), sub());
+    await assertFails(deleteDoc(subRef('per', 'kari')));
+    await assertSucceeds(deleteDoc(subRef('kari', 'kari')));
+  });
+});

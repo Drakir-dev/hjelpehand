@@ -1,0 +1,13 @@
+# Varseltjenesten for Hjelpe(h)ånd. Publiseres automatisk fra GitHub (.github/workflows/publiser.yml).
+name = "hjelpehand-varsler"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+FIRESTORE_BASE = "https://firestore.googleapis.com/v1/projects/hjelphand/databases/(default)/documents"
+ALLOWED_ORIGINS = "https://hjelphand.web.app,https://hjelphand.firebaseapp.com"
+VAPID_SUBJECT = "https://hjelphand.web.app"
+
+# VAPID_PUBLIC_KEY og VAPID_PRIVATE_KEY er hemmeligheter i Cloudflare.
+# De lages av scripts/vapid-keys.mjs første gang tjenesten publiseres.

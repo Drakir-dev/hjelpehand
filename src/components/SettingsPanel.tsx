@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { PushControl } from '@/components/PushControl';
 import { BigButton, colors, radius, shadow } from '@/components/ui';
 import { renameMe, setMyPhone } from '@/lib/members';
 import { cleanPhone, formatPhone, isValidPhone } from '@/lib/phone';
@@ -118,9 +119,10 @@ export function SettingsPanel({
       />
 
       <Text style={styles.label}>Varsler</Text>
+      <PushControl team={team} uid={uid} variant="settings" />
       <Text style={styles.hint}>
-        Du får lyd og banner når appen er åpen. Ha telefonen på lyd. iPhone kan ikke vibrere fra
-        nettleseren.
+        Når appen er åpen, får du også lyd og banner. Ha telefonen på lyd. iPhone kan ikke vibrere
+        fra nettleseren.
       </Text>
       <BigButton title="🔔 Test varsel" variant="secondary" onPress={onTestAlert} />
 

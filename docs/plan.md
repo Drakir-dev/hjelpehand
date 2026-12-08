@@ -357,6 +357,9 @@ Gå gjennom hele appen før hele teamet skal teste.
 
 ### Steg 10 (ved behov): Ekte varsler på låst skjerm
 
+Valgt 8. des (før minitesten): web push via en gratis Cloudflare Worker (`push/`). Se CLAUDE.md
+(«Varsler på låst skjerm») og `OPPDATERING.md` for oppsett.
+
 Gjør dette bare hvis minitesten viser at varsel i åpen app ikke holder.
 
 ```text

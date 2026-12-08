@@ -47,3 +47,7 @@ yarn-error.*
 firebase-debug.log
 firestore-debug.log
 ui-debug.log
+
+# Varseltjenesten (lokale hemmeligheter og byggefiler)
+push/.dev.vars
+push/.wrangler/

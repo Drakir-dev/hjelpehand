@@ -80,6 +80,8 @@ export async function loadMembership(uid: string): Promise<Membership | null> {
 
 /** Forlater teamet: sletter mitt medlemsdokument og glemmer teamet på denne enheten. */
 export async function leaveTeam(uid: string, code: string): Promise<void> {
+  // Varselabonnementet først, mens jeg fortsatt er medlem (reglene krever det).
+  await deleteDoc(doc(db, 'teams', code, 'pushSubs', uid)).catch(() => {});
   await deleteDoc(doc(db, 'teams', code, 'members', uid));
   await AsyncStorage.removeItem(STORAGE_KEY);
 }
