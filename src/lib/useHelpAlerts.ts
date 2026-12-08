@@ -1,16 +1,17 @@
 // Viser banner, spiller lyd og vibrerer når appen er åpen og noe skjer.
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Vibration } from "react-native";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Vibration } from 'react-native';
 
-import { computeAlerts, emptyMemory, type Alert } from "./alerts";
-import type { HelpRequest } from "./requests";
-import { installSoundUnlock, playAlertSound } from "./sound";
+import { computeAlerts, emptyMemory, type Alert } from './alerts';
+import type { HelpRequest } from './requests';
+import { installSoundUnlock, playAlertSound } from './sound';
+import type { ShownStatus } from './workDay';
 
 export type Banner = {
   id: number;
   title: string;
   detail: string;
-  tone: "ny" | "kommer" | "test";
+  tone: 'ny' | 'kommer' | 'test';
 };
 
 const HIDE_AFTER_MS = 30_000;
@@ -28,7 +29,7 @@ export function signal() {
 export function useHelpAlerts(
   requests: HelpRequest[],
   myUid: string,
-  iAmFree: boolean,
+  myStatus: ShownStatus,
   describe: (r: HelpRequest) => string,
 ) {
   const memory = useRef(emptyMemory());
@@ -37,34 +38,35 @@ export function useHelpAlerts(
 
   useEffect(() => installSoundUnlock(), []);
 
-  const show = useCallback((b: Omit<Banner, "id">) => {
+  const show = useCallback((b: Omit<Banner, 'id'>) => {
     setBanner({ ...b, id: nextId.current++ });
     signal();
   }, []);
 
   useEffect(() => {
-    const result = computeAlerts(memory.current, requests, myUid, iAmFree);
+    const result = computeAlerts(memory.current, requests, myUid, myStatus);
     memory.current = result.memory;
     const last: Alert | undefined = result.alerts[result.alerts.length - 1];
     if (!last) return;
-    if (last.type === "ny") {
-      const more =
-        result.alerts.length > 1 ? ` (+${result.alerts.length - 1} til)` : "";
+    if (last.type === 'ny') {
+      const more = result.alerts.length > 1 ? ` (+${result.alerts.length - 1} til)` : '';
       show({
-        tone: "ny",
-        title: `🔔 ${last.request.fromName} trenger hjelp${more}`,
+        tone: 'ny',
+        title: last.request.toUid
+          ? `🔔 ${last.request.fromName} spør deg om hjelp${more}`
+          : `🔔 ${last.request.fromName} trenger hjelp${more}`,
         detail: describe(last.request),
       });
     } else {
       show({
-        tone: "kommer",
+        tone: 'kommer',
         title: `✓ ${last.name} kommer!`,
         detail: describe(last.request),
       });
     }
     // describe endres ved hver visning; varsler skal bare regnes ut når dataene endres.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [requests, myUid, iAmFree, show]);
+  }, [requests, myUid, myStatus, show]);
 
   // Skjul banneret av seg selv etter en stund.
   useEffect(() => {
@@ -76,9 +78,9 @@ export function useHelpAlerts(
   const test = useCallback(
     () =>
       show({
-        tone: "test",
-        title: "🔔 Test av varsel",
-        detail: "Hørte du lyden? (iPhone-nettlesere kan ikke vibrere.)",
+        tone: 'test',
+        title: '🔔 Test av varsel',
+        detail: 'Hørte du lyden? (iPhone-nettlesere kan ikke vibrere.)',
       }),
     [show],
   );

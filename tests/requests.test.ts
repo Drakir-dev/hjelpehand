@@ -41,7 +41,10 @@ describe('splitRequests', () => {
   });
 
   it('viser det jeg har sagt «Jeg kommer» til', () => {
-    const s = splitRequests([r('a', 'kari', 1, { state: 'accepted', helperUids: ['meg'], helperNames: ['Meg'] })], 'meg');
+    const s = splitRequests(
+      [r('a', 'kari', 1, { state: 'accepted', helperUids: ['meg'], helperNames: ['Meg'] })],
+      'meg',
+    );
     expect(s.helping.map((x) => x.id)).toEqual(['a']);
   });
 
@@ -82,5 +85,13 @@ describe('helpersText', () => {
     expect(helpersText(['Kari'])).toBe('Kari kommer');
     expect(helpersText(['Kari', 'Per'])).toBe('Kari og Per kommer');
     expect(helpersText(['Kari', 'Per', 'Ola'])).toBe('Kari, Per og Ola kommer');
+  });
+});
+
+describe('direkte forespørsler', () => {
+  it('vises bare for den som er spurt', () => {
+    const req = r('d', 'kari', 1, { toUid: 'meg', toName: 'Meg' });
+    expect(splitRequests([req], 'meg').open.map((x) => x.id)).toEqual(['d']);
+    expect(splitRequests([req], 'per').open).toEqual([]);
   });
 });

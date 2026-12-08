@@ -89,7 +89,7 @@ service cloud.firestore {
         // og «annet»), helpersNeeded,
         // helperUids, helperNames, createdAt, workDay, state.
         allow create: if isMember(team)
-          && request.resource.data.keys().hasOnly(['fromUid', 'fromName', 'place', 'kind', 'count', 'note', 'helpersNeeded', 'helperUids', 'helperNames', 'createdAt', 'workDay', 'state'])
+          && request.resource.data.keys().hasOnly(['fromUid', 'fromName', 'place', 'kind', 'count', 'note', 'toUid', 'toName', 'notifyAll', 'helpersNeeded', 'helperUids', 'helperNames', 'createdAt', 'workDay', 'state'])
           && request.resource.data.keys().hasAll(['fromUid', 'fromName', 'place', 'kind', 'helpersNeeded', 'helperUids', 'helperNames', 'createdAt', 'workDay', 'state'])
           && request.resource.data.fromUid == request.auth.uid
           && validName(request.resource.data.fromName)
@@ -109,6 +109,16 @@ service cloud.firestore {
                     && request.resource.data.note is string
                     && request.resource.data.note.trim().size() >= 1
                     && request.resource.data.note.size() <= 80))
+          // Direkte til én kollega («Spør»): toUid må være medlem, ikke meg selv, og ikke «Tung pasient».
+          && (!('toUid' in request.resource.data)
+                || (request.resource.data.toUid is string
+                    && request.resource.data.toUid != request.auth.uid
+                    && exists(/databases/$(database)/documents/teams/$(team)/members/$(request.resource.data.toUid))
+                    && validName(request.resource.data.toName)
+                    && request.resource.data.kind != 'tung'))
+          && (('toUid' in request.resource.data) == ('toName' in request.resource.data))
+          // «Varsle alle på jobb»: bare true eller ikke satt.
+          && (!('notifyAll' in request.resource.data) || request.resource.data.notifyAll == true)
           // «Tung pasient» trenger 2–4 hjelpere, alle andre én.
           && request.resource.data.helpersNeeded is int
           && (request.resource.data.kind == 'tung'
@@ -127,6 +137,8 @@ service cloud.firestore {
           && resource.data.state == 'open'
           && resource.data.fromUid != request.auth.uid
           && !(request.auth.uid in resource.data.helperUids)
+          // Direkte forespørsel: bare den som ble spurt kan svare.
+          && (!('toUid' in resource.data) || resource.data.toUid == request.auth.uid)
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['state', 'helperUids', 'helperNames'])
           && request.resource.data.helperUids == resource.data.helperUids.concat([request.auth.uid])

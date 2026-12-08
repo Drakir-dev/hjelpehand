@@ -1,17 +1,69 @@
-// Felles knapper og farger. Store trykkflater (minst 48 px).
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+// Felles designsystem: farger, kort, knapper. Rolig, moderne helsestil.
+// Store trykkflater (minst 48 px). Tekst i tillegg til farge.
+import type { ReactNode } from 'react';
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
 import { callPhone } from '@/lib/phone';
 
 export const colors = {
-  text: '#1A1A1A',
-  muted: '#555555',
-  border: '#B8B8B8',
-  primary: '#0B6E4F',
-  danger: '#B00020',
-  warningBg: '#FFF4D6',
-  background: '#FFFFFF',
+  text: '#0F172A',
+  muted: '#64748B',
+  border: '#E2E8F0',
+  borderStrong: '#CBD5E1',
+  primary: '#0F766E',
+  primarySoft: '#CCFBF1',
+  primaryDark: '#115E59',
+  help: '#0369A1',
+  helpSoft: '#E0F2FE',
+  danger: '#B91C1C',
+  warningBg: '#FEF3C7',
+  warningBorder: '#F59E0B',
+  successBg: '#DCFCE7',
+  successBorder: '#16A34A',
+  background: '#F1F5F9',
+  card: '#FFFFFF',
+  input: '#F8FAFC',
 };
+
+export const radius = { sm: 12, md: 16, lg: 22, pill: 999 };
+
+/** Myk skygge som virker på nett, iPhone og Android. */
+export const shadow: ViewStyle = Platform.select<ViewStyle>({
+  web: { boxShadow: '0 1px 2px rgba(15,23,42,0.06), 0 4px 16px rgba(15,23,42,0.06)' } as ViewStyle,
+  default: {
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
+  },
+})!;
+
+/** Hvitt kort med avrundede hjørner og myk skygge. */
+export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[styles.card, style]}>{children}</View>;
+}
+
+/** Liten overskrift over en seksjon («MIN STATUS»). */
+export function SectionLabel({ children, right }: { children: string; right?: ReactNode }) {
+  return (
+    <View style={styles.sectionRow}>
+      <Text style={styles.sectionLabel} accessibilityRole="header">
+        {children}
+      </Text>
+      {right}
+    </View>
+  );
+}
 
 type ButtonProps = {
   title: string;
@@ -43,47 +95,93 @@ export function BigButton({ title, onPress, disabled, busy, variant = 'primary' 
   );
 }
 
+/** Runde initialer, farget etter status. */
+export function Avatar({ name, color }: { name: string; color: string }) {
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('');
+  return (
+    <View style={[styles.avatar, { backgroundColor: color }]}>
+      <Text style={styles.avatarText}>{initials || '?'}</Text>
+    </View>
+  );
+}
+
+/** «Ring»-knapp (minst 48 px) som åpner telefonen. `compact` = bare ikon (i lister). */
+export function CallButton({
+  phone,
+  label = 'Ring',
+  compact = false,
+}: {
+  phone: string;
+  label?: string;
+  compact?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`${label} ${phone}`}
+      onPress={() => callPhone(phone)}
+      style={({ pressed }) => [
+        styles.call,
+        compact && styles.callCompact,
+        pressed && styles.pressed,
+      ]}>
+      <Text style={styles.callText}>{compact ? '📞' : `📞 ${label}`}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    padding: 16,
+    gap: 12,
+    ...shadow,
+  },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  sectionLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+    color: colors.muted,
+  },
   button: {
     minHeight: 56,
-    borderRadius: 12,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 20,
     alignSelf: 'stretch',
   },
   primary: { backgroundColor: colors.primary },
-  secondary: { backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: colors.border },
-  disabled: { opacity: 0.5 },
-  pressed: { opacity: 0.8 },
-  buttonText: { color: '#FFFFFF', fontSize: 20, fontWeight: '700' },
+  secondary: { backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: colors.borderStrong },
+  disabled: { opacity: 0.45 },
+  pressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },
+  buttonText: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
   secondaryText: { color: colors.text },
-});
-
-/** Liten «Ring»-knapp (minst 48 px) som åpner telefonen. */
-export function CallButton({ phone, label = 'Ring' }: { phone: string; label?: string }) {
-  return (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityLabel={`${label} ${phone}`}
-      onPress={() => callPhone(phone)}
-      style={({ pressed }) => [callStyles.button, pressed && { opacity: 0.7 }]}>
-      <Text style={callStyles.text}>📞 {label}</Text>
-    </Pressable>
-  );
-}
-
-const callStyles = StyleSheet.create({
-  button: {
-    minHeight: 48,
-    minWidth: 76,
-    paddingHorizontal: 12,
-    borderRadius: 24,
-    borderWidth: 2,
-    borderColor: colors.primary,
-    backgroundColor: '#FFFFFF',
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  text: { fontSize: 16, fontWeight: '700', color: colors.primary },
+  avatarText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  call: {
+    minHeight: 48,
+    minWidth: 76,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  callCompact: { minWidth: 48, width: 48, paddingHorizontal: 0 },
+  callText: { fontSize: 16, fontWeight: '700', color: colors.primaryDark },
 });

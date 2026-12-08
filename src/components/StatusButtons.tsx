@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { radius } from '@/components/ui';
 import { STATUS_INFO, STATUS_ORDER } from '@/config/statuses';
 import type { Status } from '@/lib/workDay';
 
@@ -20,12 +21,16 @@ export function StatusButtons({ current, onSelect }: Props) {
             onPress={() => onSelect(s)}
             style={({ pressed }) => [
               styles.button,
-              { borderColor: info.color },
-              selected && { backgroundColor: info.color },
+              { backgroundColor: selected ? info.color : info.tint, borderColor: info.color },
+              selected && styles.selected,
               pressed && styles.pressed,
             ]}>
-            <Text style={[styles.text, { color: selected ? info.textOn : '#1A1A1A' }]}>
-              {selected ? '✓ ' : ''}
+            {selected ? (
+              <Text style={[styles.check, { color: info.textOn }]}>✓</Text>
+            ) : (
+              <View style={[styles.dot, { backgroundColor: info.color }]} />
+            )}
+            <Text style={[styles.text, { color: selected ? info.textOn : '#0F172A' }]}>
               {info.label}
             </Text>
           </Pressable>
@@ -41,13 +46,17 @@ const styles = StyleSheet.create({
     flexBasis: '47%',
     flexGrow: 1,
     minHeight: 64,
-    borderWidth: 3,
-    borderRadius: 14,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 8,
+    gap: 8,
+    paddingHorizontal: 10,
   },
-  pressed: { opacity: 0.7 },
-  text: { fontSize: 20, fontWeight: '700' },
+  selected: { borderWidth: 0 },
+  pressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },
+  dot: { width: 12, height: 12, borderRadius: 6 },
+  check: { fontSize: 18, fontWeight: '900' },
+  text: { fontSize: 18, fontWeight: '700' },
 });

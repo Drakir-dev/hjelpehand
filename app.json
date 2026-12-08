@@ -23,7 +23,7 @@
       "output": "single",
       "favicon": "./public/icon-192.png",
       "lang": "nb",
-      "themeColor": "#0B6E4F",
+      "themeColor": "#0F766E",
       "description": "Se hvem som er ledig, og be om hjelp med ett trykk."
     },
     "plugins": [

@@ -327,6 +327,12 @@ Legg til varsler mens appen er åpen, slik CLAUDE.md beskriver.
 **Minitest:** Gi lenken og teamkoden til 2–3 kollegaer i 2–3 dager. Spør etterpå: Fikk du med deg
 forespørslene? Var appen åpen? Er svaret stort sett nei, gjør steg 10 før steg 9.
 
+### Ekstra: Nytt design, alle kollegaer, «Spør» og «Varsle alle» (ferdig)
+- Moderne helsedesign med kort, teal/blå farger, initialer og oppsummering («1 ledige · 3 på jobb»).
+- Kollegalisten viser alle, også Ikke på jobb. «Spør» ved ledige kollegaer sender direkte til én.
+- «Varsle alle på jobb» i «Be om hjelp» varsler alle på jobb uansett status.
+- Krever at reglene publiseres på nytt.
+
 ### Steg 9: Pynt og sikkerhetssjekk
 
 ```text

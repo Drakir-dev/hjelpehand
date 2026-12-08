@@ -15,7 +15,8 @@ export function homeScreenHint(): HomeScreenHint {
   if (standalone) return null;
   const ua = window.navigator.userAgent;
   // iPad med nyere iPadOS later som den er en Mac, men har berøringsskjerm.
-  const isIos = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const isIos =
+    /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   if (isIos) return 'iphone';
   if (/Android/.test(ua)) return 'android';
   return null;

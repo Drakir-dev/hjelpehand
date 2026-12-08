@@ -1,9 +1,17 @@
 // Velkommen-skjermen (bare første gang). Koden kommer helst fra invitasjonslenken,
 // så kollegaen bare skriver navnet sitt.
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
-import { BigButton, colors } from '@/components/ui';
+import { BigButton, colors, radius } from '@/components/ui';
 import { homeScreenHint } from '@/lib/homeScreen';
 import {
   MAX_NAME_LENGTH,
@@ -75,7 +83,12 @@ export function WelcomeScreen({ uid, inviteCode, onJoined }: Props) {
       style={styles.flex}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <View style={styles.logo}>
+          <Text style={styles.logoText}>H</Text>
+          <View style={styles.logoDot} />
+        </View>
         <Text style={styles.title}>Hjelpe(h)ånd</Text>
+        <Text style={styles.tagline}>Se hvem som er ledig, og få hjelp med ett trykk.</Text>
 
         {checkingInvite ? (
           <Text style={styles.lead}>Sjekker invitasjonen …</Text>
@@ -181,25 +194,58 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
-  title: { fontSize: 36, fontWeight: '700', color: colors.text, textAlign: 'center' },
+  title: {
+    fontSize: 34,
+    fontWeight: '800',
+    color: colors.text,
+    textAlign: 'center',
+    letterSpacing: -0.5,
+  },
+  logo: {
+    width: 72,
+    height: 72,
+    borderRadius: 22,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+  },
+  logoText: { color: '#FFFFFF', fontSize: 40, fontWeight: '900' },
+  logoDot: {
+    position: 'absolute',
+    top: 11,
+    right: 11,
+    width: 13,
+    height: 13,
+    borderRadius: 7,
+    backgroundColor: '#FACC15',
+  },
+  tagline: { fontSize: 17, color: colors.muted, textAlign: 'center', marginTop: -8 },
   lead: { fontSize: 20, color: colors.text, textAlign: 'center' },
   bold: { fontWeight: '700' },
-  warning: { backgroundColor: colors.warningBg, borderRadius: 12, padding: 16, gap: 6 },
+  warning: {
+    backgroundColor: colors.warningBg,
+    borderRadius: radius.md,
+    borderLeftWidth: 4,
+    borderLeftColor: colors.warningBorder,
+    padding: 16,
+    gap: 6,
+  },
   warningText: { fontSize: 18, fontWeight: '700', color: colors.text },
   warningSmall: { fontSize: 16, color: colors.text },
   field: { gap: 6 },
   label: { fontSize: 16, fontWeight: '600', color: colors.text },
   input: {
     minHeight: 52,
-    borderWidth: 2,
-    borderColor: colors.border,
-    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.sm,
     paddingHorizontal: 14,
     fontSize: 18,
     color: colors.text,
     backgroundColor: '#FFFFFF',
   },
-  tip: { backgroundColor: '#E6F2EE', borderRadius: 12, padding: 16, gap: 6 },
+  tip: { backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: 16, gap: 6 },
   tipTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
   tipText: { fontSize: 16, color: colors.text, lineHeight: 24 },
   tipSmall: { fontSize: 14, color: colors.muted },
