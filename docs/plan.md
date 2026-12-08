@@ -163,6 +163,13 @@ skriving. Meldinger blir liggende og kan søkes opp; fravær slettes når datoen
 tenkt som grunnlag for teamkalenderen. Detaljer i CLAUDE.md («Teamchat»). Varsel på låst skjerm
 om nye meldinger velges med 🔔 i chatten (standard: fravær og bytter alltid, resten bare på jobb).
 
+### Teamkalender (valgt 8. des)
+
+Erstatter teamets papirkalender og ligger inne i teamchatten (📅 øverst i chatten). Én uke om
+gangen med felles arrangementer, hvem som er borte, kommer sent og bytter vakt. Alle kan legge inn
+et arrangement med få trykk (hurtigvalg + klokkeslett), og teamet får beskjed i chatten. Det som
+er over, slettes. Detaljer i CLAUDE.md («Teamkalender»).
+
 ## Byggeprompter
 
 Ti steg. Steg 1 til 9 gir en ferdig testversjon, og steg 10 (ekte varsler) gjøres bare hvis
@@ -439,7 +446,6 @@ appen i uke to.
 - «Dagens plan» (8. des): møter, poliklinikk og fleks med påminnelse og statusforslag, synlig for
   teamet. Del 1 bygget (varsler når appen er åpen). Del 2 bygget: påminnelse på låst skjerm
   (varseltjenesten hvert 5. minutt, egen lesenøkkel `FIRESTORE_LESER`, se OPPDATERING.md).
-- Teamkalender (idé 8. des, etter bilde av teamets papirkalender; ikke bestemt, vent til etter
-  minitesten): felles hendelser for hele teamet (f.eks. Julelunsj 12:00, med påminnelse til alle)
-  og «Borte i dag / hele uka» (ferie, kurs) ved navnet. Ingen navn fra papirkalenderen lagres.
+- Teamkalender: bygget 8. des inne i teamchatten (se CLAUDE.md «Teamkalender»). Mulig senere:
+  påminnelse til alle før et arrangement, og «I dag: Julelunsj 12:00» på hovedskjermen.
 - Android-APK som ekte app, hvis noen foretrekker det fremfor hjemskjerm-lenken.

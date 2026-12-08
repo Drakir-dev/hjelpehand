@@ -946,3 +946,60 @@ describe('fravær', () => {
     await assertSucceeds(deleteDoc(absRef('kari')));
   });
 });
+
+describe('teamkalender', () => {
+  const evRef = (uid: string, id = 'e1') => doc(db(uid), 'teams', TEAM, 'events', id);
+  const ev = (uid: string, name: string, extra: Record<string, unknown> = {}) => ({
+    uid,
+    name,
+    title: 'Julelunsj',
+    day: '2026-12-16',
+    start: 720,
+    createdAt: serverTimestamp(),
+    ...extra,
+  });
+
+  it('medlem kan legge inn arrangement, teamet kan lese', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    await assertSucceeds(setDoc(evRef('kari'), ev('kari', 'Kari')));
+    const heleDagen = ev('kari', 'Kari', { title: 'Fagdag' });
+    delete (heleDagen as Record<string, unknown>).start;
+    await assertSucceeds(setDoc(evRef('kari', 'e2'), heleDagen));
+    await assertSucceeds(getDocs(collection(db('ola'), 'teams', TEAM, 'events')));
+  });
+
+  it('ikke-medlem kan verken lese eller skrive', async () => {
+    await join('kari');
+    await assertFails(getDocs(collection(db('per'), 'teams', TEAM, 'events')));
+    await assertFails(setDoc(evRef('per'), ev('per', 'Per')));
+  });
+
+  it('eget navn, kort tittel, gyldig dag og tid, ingen ekstra felt', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    await assertFails(setDoc(evRef('kari'), ev('ola', 'Ola')));
+    await assertFails(setDoc(evRef('kari'), ev('kari', 'Ola')));
+    await assertFails(setDoc(evRef('kari'), ev('kari', 'Kari', { title: 'x' })));
+    await assertFails(setDoc(evRef('kari'), ev('kari', 'Kari', { title: 'a'.repeat(41) })));
+    await assertFails(setDoc(evRef('kari'), ev('kari', 'Kari', { title: 'Møte 01019012345' })));
+    await assertFails(setDoc(evRef('kari'), ev('kari', 'Kari', { day: '16.12.2026' })));
+    await assertFails(setDoc(evRef('kari'), ev('kari', 'Kari', { start: 1440 })));
+    await assertFails(setDoc(evRef('kari'), ev('kari', 'Kari', { note: 'x' })));
+  });
+
+  it('bare eier eller admin kan slette, ingen kan endre', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'teams', TEAM), { name: 'Fysio Ahus', admins: ['admin'] });
+    });
+    await join('kari');
+    await join('ola', 'Ola');
+    await join('admin', 'Rikard');
+    await setDoc(evRef('kari'), ev('kari', 'Kari'));
+    await setDoc(evRef('kari', 'e2'), ev('kari', 'Kari'));
+    await assertFails(updateDoc(evRef('kari'), { title: 'Annet' }));
+    await assertFails(deleteDoc(evRef('ola')));
+    await assertSucceeds(deleteDoc(evRef('kari')));
+    await assertSucceeds(deleteDoc(evRef('admin', 'e2')));
+  });
+});
