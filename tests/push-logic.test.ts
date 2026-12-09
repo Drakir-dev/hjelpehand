@@ -136,6 +136,32 @@ describe('planPush «kommer»', () => {
       body: 'Kan ta 2 pasienter · S205',
     });
   });
+  it('tok bare noen av pasientene: antallet og det som gjenstår står i varselet', () => {
+    const r = req({
+      kind: 'pasienter',
+      count: 3,
+      left: 2,
+      takes: [1],
+      helperUids: ['kari'],
+      helperNames: ['Kari'],
+    });
+    expect(planPush('kommer', r, 'kari', members, 'S205', now)).toMatchObject({
+      title: '✓ Kari tar 1 pasient',
+      body: 'Trenger fortsatt 2 pasienter · S205',
+    });
+    const offer = req({
+      kind: 'kapasitet',
+      count: 2,
+      left: 1,
+      takes: [1],
+      helperUids: ['kari'],
+      helperNames: ['Kari'],
+    });
+    expect(planPush('kommer', offer, 'kari', members, 'S205', now)).toMatchObject({
+      title: '✓ Kari vil at du tar 1 pasient',
+      body: 'Kan ta 1 til · S205',
+    });
+  });
   it('bare en som faktisk er hjelper kan sende', () => {
     const r = req({ helperUids: ['kari'], helperNames: ['Kari'] });
     expect(planPush('kommer', r, 'per', members, 'X', now).ok).toBe(false);

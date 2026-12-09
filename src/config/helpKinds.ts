@@ -59,7 +59,23 @@ export function newAlertTitle(r: { kind: string; fromName: string; toUid?: strin
   return r.toUid ? `🔔 ${r.fromName} spør deg om hjelp` : `🔔 ${r.fromName} trenger hjelp`;
 }
 
-/** Overskrift på varsel når noen svarer. */
-export function answerTitle(kind: string, name: string): string {
-  return kind === 'kapasitet' ? `✓ ${name} tar imot tilbudet` : `✓ ${name} kommer!`;
+/** «1 pasient» / «2 pasienter». */
+export const patients = (n: number) => (n === 1 ? '1 pasient' : `${n} pasienter`);
+
+/**
+ * Overskrift på varsel når noen svarer. `took` = hvor mange av pasientene de tok
+ * (Rikard 9. des: man kan ta bare noen av dem).
+ */
+export function answerTitle(kind: string, name: string, took?: number): string {
+  if (kind === 'kapasitet') {
+    return took ? `✓ ${name} vil at du tar ${patients(took)}` : `✓ ${name} tar imot tilbudet`;
+  }
+  if (kind === 'pasienter' && took) return `✓ ${name} tar ${patients(took)}`;
+  return `✓ ${name} kommer!`;
+}
+
+/** Hva som gjenstår: «Trenger fortsatt 1 pasient» / «Kan ta 1 til». Tom når alt er tatt. */
+export function leftText(kind: string, left: number | undefined): string {
+  if (typeof left !== 'number' || left <= 0) return '';
+  return kind === 'kapasitet' ? `Kan ta ${left} til` : `Trenger fortsatt ${patients(left)}`;
 }

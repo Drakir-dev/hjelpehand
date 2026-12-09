@@ -100,3 +100,28 @@ describe('direkte forespørsler', () => {
     expect(splitRequests([req], 'per').open).toEqual([]);
   });
 });
+
+describe('ta noen av pasientene (Rikard 9. des)', async () => {
+  const { shownCount, takersText, tookAt } = await import('../src/lib/requestTypes');
+  const { answerTitle, leftText } = await import('../src/config/helpKinds');
+
+  it('viser det som gjenstår, og hvem som tok hva', () => {
+    const x = { count: 3, left: 1, takes: [2], helperNames: ['Kari'] };
+    expect(shownCount(x)).toBe(1);
+    expect(shownCount({ count: 3, left: 0 })).toBe(3);
+    expect(shownCount({ count: 3 })).toBe(3);
+    expect(takersText(x)).toBe('Kari tar 2');
+    expect(takersText({ helperNames: ['Kari'] })).toBe('Kari');
+    expect(tookAt(x, 0)).toBe(2);
+    expect(tookAt({}, 0)).toBeUndefined();
+  });
+
+  it('tekster for gjenstår og svar', () => {
+    expect(leftText('pasienter', 1)).toBe('Trenger fortsatt 1 pasient');
+    expect(leftText('kapasitet', 2)).toBe('Kan ta 2 til');
+    expect(leftText('pasienter', 0)).toBe('');
+    expect(answerTitle('pasienter', 'Kari', 2)).toBe('✓ Kari tar 2 pasienter');
+    expect(answerTitle('pasienter', 'Kari')).toBe('✓ Kari kommer!');
+    expect(answerTitle('kapasitet', 'Kari')).toBe('✓ Kari tar imot tilbudet');
+  });
+});

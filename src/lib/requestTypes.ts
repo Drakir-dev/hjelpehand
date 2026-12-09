@@ -46,4 +46,38 @@ export type HelpRequest = {
   helperNames: string[];
   /** Fritekstsvar, eldste først. */
   replies: Reply[];
+  /**
+   * «Ta noen av pasientene» (Rikard 9. des): hvor mange som gjenstår ved «Noen må ta pasienter»
+   * og «Kan ta X pasienter». Mangler på gamle forespørsler (da tar én alle).
+   */
+  left?: number;
+  /** Hvor mange hver hjelper tok, i samme rekkefølge som `helperUids`. */
+  takes?: number[];
 };
+
+/** Leser `takes` fra databasen (bare hele tall 1–10). */
+export function toTakes(v: unknown): number[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  return v.map((x) => (typeof x === 'number' ? x : 0));
+}
+
+/** Hvor mange `helperUids[i]` tok, eller undefined på gamle forespørsler. */
+export function tookAt(r: Pick<HelpRequest, 'takes'>, i: number): number | undefined {
+  const n = r.takes?.[i];
+  return typeof n === 'number' && n > 0 ? n : undefined;
+}
+
+/** Antallet som vises nå: det som gjenstår, ellers det opprinnelige. */
+export function shownCount(r: Pick<HelpRequest, 'count' | 'left'>): number | undefined {
+  return typeof r.left === 'number' && r.left > 0 ? r.left : r.count;
+}
+
+/** «Kari tar 1, Ola tar 2» (pasienter) eller bare navnene. */
+export function takersText(r: Pick<HelpRequest, 'helperNames' | 'takes'>): string {
+  return r.helperNames
+    .map((name, i) => {
+      const n = tookAt(r, i);
+      return n ? `${name} tar ${n}` : name;
+    })
+    .join(', ');
+}

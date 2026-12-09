@@ -1,10 +1,10 @@
 // Varsler mens appen er åpen: hvem skal varsles om hva. Ren logikk, testes i tests/alerts.test.ts.
-import type { HelpRequest } from './requestTypes';
+import { tookAt, type HelpRequest } from './requestTypes';
 import type { ShownStatus } from './workDay';
 
 export type Alert =
   | { type: 'ny'; request: HelpRequest }
-  | { type: 'kommer'; request: HelpRequest; name: string; text?: string }
+  | { type: 'kommer'; request: HelpRequest; name: string; text?: string; took?: number }
   | { type: 'svar'; request: HelpRequest; name: string; text: string };
 
 export type AlertMemory = {
@@ -70,7 +70,12 @@ export function computeAlerts(
       const before = helpersSeen.get(r.id);
       if (before !== undefined) {
         for (let i = before; i < r.helperNames.length; i++) {
-          const a = { type: 'kommer' as const, request: r, name: r.helperNames[i] };
+          const a = {
+            type: 'kommer' as const,
+            request: r,
+            name: r.helperNames[i],
+            took: tookAt(r, i),
+          };
           alerts.push(a);
           cameNow.set(r.helperUids[i], a);
         }

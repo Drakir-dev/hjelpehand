@@ -24,6 +24,7 @@ import {
   MAX_REPLIES,
   MAX_REPLY_LENGTH,
   toReplies,
+  toTakes,
   type HelpRequest,
   type RequestState,
 } from './requestTypes';
@@ -57,6 +58,8 @@ function toRequest(snap: QueryDocumentSnapshot): HelpRequest {
     helperUids: Array.isArray(d.helperUids) ? d.helperUids.map(String) : [],
     helperNames: Array.isArray(d.helperNames) ? d.helperNames.map(String) : [],
     replies: toReplies(d.replies),
+    left: typeof d.left === 'number' ? d.left : undefined,
+    takes: toTakes(d.takes),
   };
 }
 
@@ -116,7 +119,8 @@ export function sendRequest(
     fromName,
     place,
     kind,
-    ...(COUNT_KINDS.includes(kind) && count ? { count } : {}),
+    // Antallet trekkes fra etter hvert som noen tar noen av pasientene (Rikard 9. des).
+    ...(COUNT_KINDS.includes(kind) && count ? { count, left: count, takes: [] } : {}),
     ...(NOTE_KINDS.includes(kind) && cleanNote ? { note: cleanNote } : {}),
     ...(to && kind !== 'tung' ? { toUid: to.uid, toName: to.name } : {}),
     ...(notifyAll && !to ? { notifyAll: true } : {}),
@@ -132,6 +136,10 @@ export function sendRequest(
 /**
  * «Jeg kommer». Transaksjon, så det aldri blir flere hjelpere enn det trengs.
  * Gir `false` hvis nok hjelpere alt har meldt seg (eller den er avsluttet).
+ *
+ * «Noen må ta pasienter» og «Kan ta X pasienter» (med `left`): `take` sier hvor mange jeg tar.
+ * Antallet trekkes fra, og forespørselen står åpen til alt er tatt (Rikard 9. des). Gir `false`
+ * hvis det ikke er så mange igjen lenger.
  */
 export async function acceptRequest(
   team: string,
@@ -140,6 +148,8 @@ export async function acceptRequest(
   name: string,
   /** Frivillig kort svar i samme skriving, f.eks. «Kommer om 5 min». */
   text?: string,
+  /** Hvor mange pasienter jeg tar (standard: alle som gjenstår). */
+  take?: number,
 ) {
   const reply = text?.trim().slice(0, MAX_REPLY_LENGTH);
   const ref = doc(db, 'teams', team, 'requests', id);
@@ -150,16 +160,31 @@ export async function acceptRequest(
     const uids: string[] = Array.isArray(d.helperUids) ? d.helperUids : [];
     const names: string[] = Array.isArray(d.helperNames) ? d.helperNames : [];
     const needed = typeof d.helpersNeeded === 'number' ? d.helpersNeeded : 1;
-    if (d.state !== 'open' || uids.includes(uid) || uids.length >= needed) return false;
+    if (d.state !== 'open' || uids.includes(uid)) return false;
     const helperUids = [...uids, uid];
     const old: unknown[] = Array.isArray(d.replies) ? d.replies : [];
+    const withReply =
+      reply && old.length < MAX_REPLIES ? { replies: [...old, { uid, name, text: reply }] } : {};
+    if (typeof d.left === 'number') {
+      const n = take ?? d.left;
+      if (!Number.isInteger(n) || n < 1 || n > d.left) return false;
+      const left = d.left - n;
+      tx.update(ref, {
+        helperUids,
+        helperNames: [...names, name],
+        left,
+        takes: [...(Array.isArray(d.takes) ? d.takes : []), n],
+        state: left === 0 ? 'accepted' : 'open',
+        ...withReply,
+      });
+      return true;
+    }
+    if (uids.length >= needed) return false;
     tx.update(ref, {
       helperUids,
       helperNames: [...names, name],
       state: helperUids.length >= needed ? 'accepted' : 'open',
-      ...(reply && old.length < MAX_REPLIES
-        ? { replies: [...old, { uid, name, text: reply }] }
-        : {}),
+      ...withReply,
     });
     return true;
   });

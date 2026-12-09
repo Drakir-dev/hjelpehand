@@ -391,7 +391,7 @@ service cloud.firestore {
         // og «annet»), helpersNeeded,
         // helperUids, helperNames, createdAt, workDay, state.
         allow create: if isMember(team)
-          && request.resource.data.keys().hasOnly(['fromUid', 'fromName', 'place', 'kind', 'count', 'note', 'toUid', 'toName', 'notifyAll', 'helpersNeeded', 'helperUids', 'helperNames', 'createdAt', 'workDay', 'state'])
+          && request.resource.data.keys().hasOnly(['fromUid', 'fromName', 'place', 'kind', 'count', 'left', 'takes', 'note', 'toUid', 'toName', 'notifyAll', 'helpersNeeded', 'helperUids', 'helperNames', 'createdAt', 'workDay', 'state'])
           && request.resource.data.keys().hasAll(['fromUid', 'fromName', 'place', 'kind', 'helpersNeeded', 'helperUids', 'helperNames', 'createdAt', 'workDay', 'state'])
           && request.resource.data.fromUid == request.auth.uid
           && request.resource.data.fromName == memberName(team, request.auth.uid)
@@ -405,6 +405,13 @@ service cloud.firestore {
                    && request.resource.data.count >= 1
                    && request.resource.data.count <= 10)
                 : !('count' in request.resource.data))
+          // «Ta noen av pasientene» (Rikard 9. des): `left` = det som gjenstår, starter på count,
+          // og `takes` = hvor mange hver hjelper tok, starter tom. Begge eller ingen (gamle appen).
+          && (('left' in request.resource.data) == ('takes' in request.resource.data))
+          && (!('left' in request.resource.data)
+                || (request.resource.data.kind in ['pasienter', 'kapasitet']
+                    && request.resource.data.left == request.resource.data.count
+                    && request.resource.data.takes == []))
           // Frivillig kort tekst (maks 80 tegn) bare ved «Spørsmål» og «Annet».
           // Appen viser «Ikke skriv pasientinformasjon» ved feltet.
           && (!('note' in request.resource.data)
@@ -445,7 +452,7 @@ service cloud.firestore {
           // Direkte forespørsel: bare den som ble spurt kan svare.
           && (!('toUid' in resource.data) || resource.data.toUid == request.auth.uid)
           && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['state', 'helperUids', 'helperNames', 'replies'])
+               .hasOnly(['state', 'helperUids', 'helperNames', 'replies', 'left', 'takes'])
           // Frivillig svar i samme skriving («Kommer om 5 min»).
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['replies'])
                 || validNewReply(team, resource.data.get('replies', []), request.resource.data.replies))
@@ -455,8 +462,20 @@ service cloud.firestore {
                == resource.data.helperNames.concat([request.resource.data.helperNames[resource.data.helperNames.size()]])
           && request.resource.data.helperNames[resource.data.helperNames.size()]
                == memberName(team, request.auth.uid)
-          && request.resource.data.state
-               == (request.resource.data.helperUids.size() >= resource.data.helpersNeeded ? 'accepted' : 'open');
+          && ('left' in resource.data
+                // Pasienter med antall: jeg tar 1 til det som gjenstår. Det trekkes fra, og
+                // forespørselen står åpen til alt er tatt (Rikard 9. des).
+                ? (request.resource.data.left is int
+                   && request.resource.data.left >= 0
+                   && request.resource.data.left < resource.data.left
+                   && request.resource.data.takes
+                        == resource.data.takes.concat([resource.data.left - request.resource.data.left])
+                   && request.resource.data.state
+                        == (request.resource.data.left == 0 ? 'accepted' : 'open'))
+                // Ellers: nok hjelpere gjør den «accepted».
+                : (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['left', 'takes'])
+                   && request.resource.data.state
+                        == (request.resource.data.helperUids.size() >= resource.data.helpersNeeded ? 'accepted' : 'open')));
 
         // Fritekstsvar (valgt 8. des): et medlem legger ett kort svar bakerst i `replies`
         // ({ uid, name, text }, maks 80 tegn, maks 30 svar). Ingenting annet endres. Direkte

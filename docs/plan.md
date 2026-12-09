@@ -374,6 +374,9 @@ forespørslene? Var appen åpen? Er svaret stort sett nei, gjør steg 10 før st
 ### Ekstra: Tydeligere pasienthjelp og ledig kapasitet (8. des)
 - «Ta pasienter» heter «Noen må ta pasienter» («Trenger at noen tar 3 pasienter»).
 - «Jeg kan ta pasienter»: merke «Kan ta X pas.» ved navnet, og valgfritt varsel til alle på jobb.
+- Ta noen av pasientene (Rikard 9. des): den som svarer velger antall («Ta 1 · Ta 2 · Alle 3»).
+  Antallet trekkes fra, den som spurte får beskjed («✓ Kari tar 1 pasient»), og kortet står åpent
+  med det som gjenstår til alt er tatt. Gjelder både «Noen må ta pasienter» og «Kan ta X pasienter».
 
 ### Steg 9: Pynt og sikkerhetssjekk (ferdig)
 
