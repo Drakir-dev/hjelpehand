@@ -62,6 +62,11 @@ type Confirm = {
   note: string;
   /** Stedet forespørselen gjelder. Starter som mitt sted. */
   place: string;
+  /** «Hvor?» er åpnet (Rikard 9. des: stedet er et valg, ikke en del av Send-knappen). */
+  placeOpen?: boolean;
+  /** «Til hvem?» → «Én person»: valgt kollega, og om lista er åpen. */
+  to?: { uid: string; name: string };
+  pickPerson?: boolean;
 };
 
 type Props = {
@@ -244,8 +249,8 @@ export function HelpSection({
         count: c.count,
         helpersNeeded: c.helpers,
         note: NOTE_KINDS.includes(c.kind) ? c.note : undefined,
-        to: askTarget ?? undefined,
-        notifyAll,
+        to: c.to ?? askTarget ?? undefined,
+        notifyAll: c.to || askTarget ? false : notifyAll,
       });
       notifyPush(team, ref.id, 'ny');
       // «Nye i DIPS» teller også som «Sist sjekket DIPS» (Rikard 9. des).
@@ -600,9 +605,7 @@ export function HelpSection({
       <View style={[styles.card, styles.cardChoose]}>
         <View style={styles.nameRow}>
           <Text style={[styles.bigLine, styles.flex]}>
-            {offer
-              ? `Tilby ${askTarget?.name ?? 'teamet'} å ta pasienter`
-              : `${askTarget ? `Spør ${askTarget.name}: ` : ''}${helpKindName(c.kind)}`}
+            {offer ? `Tilby ${askTarget?.name ?? 'teamet'} å ta pasienter` : helpKindName(c.kind)}
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -670,6 +673,9 @@ export function HelpSection({
           </>
         )}
 
+        {!offer && c.kind !== 'dips' && placeRow(c, placeText)}
+        {!offer && recipientRow(c)}
+
         <Pressable
           accessibilityRole="button"
           disabled={!ready || busy === 'send'}
@@ -688,36 +694,47 @@ export function HelpSection({
                   : needsCount
                     ? 'Velg antall først'
                     : 'Velg antall hjelpere først'
-                : c.place === NO_PLACE || offer
-                  ? 'Send'
-                  : `Send – ${placeText}`}
+                : 'Send'}
           </Text>
         </Pressable>
+      </View>
+    );
+  }
 
-        {!offer && c.kind !== 'dips' && (
-          <>
-            <Text style={styles.placeHint}>
-              {c.place === NO_PLACE
-                ? 'Uten sted. Gjelder det ett bestemt sted? Velg post (frivillig):'
-                : c.kind === 'pasienter'
-                  ? `Gjelder ${placeText}.`
-                  : 'Feil sted? Trykk riktig post. Rom er frivillig.'}
-            </Text>
+  /** Én linje «Hvor?  S205 · rom 07 ▾». Trykk åpner postene og rom under (Rikard 9. des). */
+  function placeRow(c: Confirm, placeText: string) {
+    const value = c.place === NO_PLACE ? 'Ingen bestemt plass' : placeText;
+    return (
+      <View style={[styles.choiceBox, c.placeOpen && styles.choiceBoxOpen]}>
+        <Pressable
+          accessibilityRole="button"
+          aria-expanded={!!c.placeOpen}
+          accessibilityLabel={`Hvor? ${value}. Trykk for å endre.`}
+          onPress={() => setConfirm({ ...c, placeOpen: !c.placeOpen })}
+          style={({ pressed }) => [styles.choiceRow, pressed && { opacity: 0.7 }]}>
+          <Text style={styles.choiceLabel}>Hvor?</Text>
+          <Text style={styles.choiceValue} numberOfLines={1}>
+            {value}
+          </Text>
+          <Text style={styles.choiceArrow}>{c.placeOpen ? '▴' : '▾'}</Text>
+        </Pressable>
+        {c.placeOpen && (
+          <View style={styles.choiceBody}>
             <View style={styles.placeLinks}>
-              {splitRoom(c.place).room !== null && (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setConfirm({ ...c, place: splitRoom(c.place).base })}
-                  style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
-                  <Text style={styles.linkText}>Uten rom</Text>
-                </Pressable>
-              )}
               {c.place !== NO_PLACE && (
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => setConfirm({ ...c, place: NO_PLACE })}
                   style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
                   <Text style={styles.linkText}>Ingen bestemt plass</Text>
+                </Pressable>
+              )}
+              {splitRoom(c.place).room !== null && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setConfirm({ ...c, place: splitRoom(c.place).base })}
+                  style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
+                  <Text style={styles.linkText}>Uten rom</Text>
                 </Pressable>
               )}
             </View>
@@ -730,33 +747,110 @@ export function HelpSection({
                 setConfirm((cur) => (cur ? { ...cur, place: id } : cur));
               }}
             />
-          </>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setConfirm({ ...c, placeOpen: false })}
+              style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
+              <Text style={styles.linkText}>Ferdig ▴</Text>
+            </Pressable>
+          </View>
         )}
+      </View>
+    );
+  }
 
-        {!askTarget && !offer && (
-          <Pressable
-            accessibilityRole="switch"
-            aria-checked={notifyAll}
-            onPress={() => setNotifyAll((v) => !v)}
-            style={({ pressed }) => [
-              styles.toggle,
-              notifyAll && styles.toggleOn,
-              pressed && { opacity: 0.8 },
-            ]}>
-            <View style={[styles.toggleBox, notifyAll && styles.toggleBoxOn]}>
-              {notifyAll && <Text style={styles.toggleCheck}>✓</Text>}
-            </View>
-            <View style={styles.flex}>
-              <Text style={styles.toggleTitle}>Varsle alle på jobb</Text>
-              <Text style={styles.toggleSub}>
-                {!anyoneFree
-                  ? 'Ingen er Ledig nå, så alle på jobb bør få varsel.'
-                  : notifyAll
-                    ? 'Alle på jobb får varsel, uansett status.'
-                    : 'Ellers får bare de som er Ledig varsel.'}
-              </Text>
-            </View>
-          </Pressable>
+  /**
+   * «Til hvem?»: Ledige / Alle på jobb / Én person (Rikard 9. des). Erstatter avkrysningen
+   * «Varsle alle på jobb». «Tungt løft» kan ikke gå til én person.
+   */
+  function recipientRow(c: Confirm) {
+    const target = c.to ?? askTarget;
+    const freeCount = members.filter(
+      (m) => m.uid !== uid && shownStatus(m, now) === 'ledig',
+    ).length;
+    const onDuty = members
+      .filter((m) => m.uid !== uid && shownStatus(m, now) !== 'ikke_pa_jobb')
+      .sort((a, b) => a.displayName.localeCompare(b.displayName, 'nb'));
+    const mode = target ? 'en' : notifyAll ? 'alle' : 'ledige';
+    const options: { id: 'ledige' | 'alle' | 'en'; text: string }[] = [
+      { id: 'ledige', text: `Ledige (${freeCount})` },
+      { id: 'alle', text: 'Alle på jobb' },
+      ...(c.kind === 'tung' ? [] : [{ id: 'en' as const, text: 'Én person' }]),
+    ];
+    function pick(id: 'ledige' | 'alle' | 'en') {
+      if (id === 'en') {
+        setConfirm({ ...c, pickPerson: true });
+        return;
+      }
+      if (askTarget) onClearTarget();
+      setNotifyAll(id === 'alle');
+      setConfirm({ ...c, to: undefined, pickPerson: false });
+    }
+    return (
+      <View style={styles.choiceBox}>
+        <View style={styles.choiceRow}>
+          <Text style={styles.choiceLabel}>Til hvem?</Text>
+          <Text style={styles.choiceValue} numberOfLines={1}>
+            {target
+              ? `Bare ${target.name}`
+              : mode === 'alle'
+                ? 'Alle på jobb'
+                : freeCount === 0
+                  ? 'Ingen er Ledig nå'
+                  : `${freeCount} ledige`}
+          </Text>
+        </View>
+        <View style={[styles.choiceBody, styles.segments]}>
+          {options.map((o) => {
+            const on = o.id === 'en' ? !!target || !!c.pickPerson : !c.pickPerson && mode === o.id;
+            return (
+              <Pressable
+                key={o.id}
+                accessibilityRole="radio"
+                aria-checked={on}
+                onPress={() => pick(o.id)}
+                style={({ pressed }) => [
+                  styles.segment,
+                  on && styles.segmentOn,
+                  pressed && { opacity: 0.7 },
+                ]}>
+                <Text style={[styles.segmentText, on && styles.segmentTextOn]}>{o.text}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        {c.pickPerson && (
+          <View style={[styles.choiceBody, styles.segments]}>
+            {onDuty.length === 0 && <Text style={styles.detail}>Ingen andre er på jobb nå.</Text>}
+            {onDuty.map((m) => {
+              const on = target?.uid === m.uid;
+              return (
+                <Pressable
+                  key={m.uid}
+                  accessibilityRole="radio"
+                  aria-checked={on}
+                  onPress={() =>
+                    setConfirm({
+                      ...c,
+                      to: { uid: m.uid, name: m.displayName },
+                      pickPerson: false,
+                    })
+                  }
+                  style={({ pressed }) => [
+                    styles.segment,
+                    on && styles.segmentOn,
+                    pressed && { opacity: 0.7 },
+                  ]}>
+                  <Text style={[styles.segmentText, on && styles.segmentTextOn]}>
+                    {m.displayName}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+        {mode === 'ledige' && freeCount === 0 && !c.pickPerson && (
+          <Text style={styles.toggleSub}>Ingen får varsel. Velg «Alle på jobb».</Text>
         )}
       </View>
     );
@@ -1242,6 +1336,38 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.45 },
   placeLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   placeHint: { ...font.body, fontWeight: '600', color: colors.text },
+  choiceBox: {
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+  },
+  choiceBoxOpen: { borderColor: HELP_BLUE },
+  choiceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 52,
+    paddingHorizontal: 14,
+  },
+  choiceLabel: { ...font.small, fontWeight: '700', color: colors.muted, minWidth: 72 },
+  choiceValue: { ...font.body, fontWeight: '700', color: colors.text, flex: 1, textAlign: 'right' },
+  choiceArrow: { ...font.body, fontWeight: '700', color: colors.link },
+  choiceBody: { paddingHorizontal: 12, paddingBottom: 12, gap: 8 },
+  segments: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  segment: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: 22,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  segmentOn: { backgroundColor: HELP_BLUE, borderColor: HELP_BLUE },
+  segmentText: { ...font.body, fontWeight: '700', color: colors.text },
+  segmentTextOn: { color: '#FFFFFF' },
   cardNeed: { borderColor: HELP_BLUE, borderWidth: 3, backgroundColor: colors.card },
   cardOffer: {
     borderColor: colors.successBorder,

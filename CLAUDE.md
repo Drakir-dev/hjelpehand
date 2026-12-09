@@ -276,9 +276,12 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 
 ## Hjelpeforespørsler
 - «Be om hjelp» viser seks store hurtigknapper (Forflytning, Tungt løft, Noen må ta pasienter,
-  Nye i DIPS, Spørsmål, Annet). Etter valget bekreftes stedet: stor knapp
-  «Send – S205 · rom 07», med post/rom under for å bytte (oppdaterer også mitt sted). To trykk
-  (valgt 8. des, så feil sted ikke følger med). «Noen må ta pasienter» spør om antall (1–6),
+  Nye i DIPS, Spørsmål, Annet). Etter valget kommer ett kort (Rikard 9. des, skisse A
+  https://claude.ai/artifact/HeBhosY6PjHHg2VeHcPHqK): antall/tekst der det trengs, så linja
+  «Hvor?  S205 · rom 07 ▾» (mitt sted på forhånd; trykk åpner postene, rom, «Ingen bestemt plass»;
+  oppdaterer også mitt sted), så «Til hvem?» med Ledige (N) / Alle på jobb / Én person (liste over
+  alle på jobb; ikke for Tungt løft), og nederst bare «Send». Fortsatt to trykk når alt stemmer.
+  «Til hvem?» erstatter avkrysningen «Varsle alle på jobb». «Noen må ta pasienter» spør om antall (1–6),
   «Tungt løft» om antall hjelpere (1–4), «Spørsmål» og «Annet» gir et frivillig tekstfelt. Mitt sted følger med automatisk.
 - Alle på jobb ser åpne forespørsler. Varsel (lyd + vibrasjon der det støttes + banner) bare
   til dem med status Ledig.
