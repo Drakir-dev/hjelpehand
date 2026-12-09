@@ -1,0 +1,243 @@
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { BigButton, colors, radius } from '@/components/ui';
+import {
+  FEEDBACK_KINDS,
+  FEEDBACK_MAX,
+  feedbackProblem,
+  type Feedback,
+  type FeedbackKind,
+} from '@/lib/feedback';
+import { removeFeedback, sendFeedback, setFeedbackDone, useFeedback } from '@/lib/feedbackStore';
+import { ago } from '@/lib/time';
+
+type Props = { team: string; uid: string; name: string; isAdmin: boolean; now: Date };
+
+/**
+ * Under ⚙ Meny: «💬 Gi tilbakemelding» (forslag eller noe som ikke virker). Alle kan sende.
+ * Admin ser i tillegg alle tilbakemeldingene og kan merke dem som ferdige eller slette dem.
+ */
+export function FeedbackSection({ team, uid, name, isAdmin, now }: Props) {
+  const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState<FeedbackKind>('forslag');
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const problem = text.trim() ? feedbackProblem(text) : null;
+  const canSend = !busy && text.trim().length > 0 && !problem;
+
+  async function send() {
+    const p = feedbackProblem(text);
+    if (p) {
+      setError(p);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await sendFeedback({ team, uid, name }, kind, text);
+      setText('');
+      setOpen(false);
+      setMessage('Takk! Tilbakemeldingen er sendt.');
+    } catch {
+      setError('Kunne ikke sende. Sjekk at du er på nett.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View style={styles.box}>
+      <Text style={styles.label}>Forslag eller feil?</Text>
+      {!open ? (
+        <>
+          <Text style={styles.hint}>Si fra hva som kan bli bedre, eller hva som ikke virker.</Text>
+          <BigButton
+            title="💬 Gi tilbakemelding"
+            variant="secondary"
+            onPress={() => {
+              setOpen(true);
+              setMessage(null);
+            }}
+          />
+          {message && <Text style={styles.ok}>{message}</Text>}
+        </>
+      ) : (
+        <>
+          <View style={styles.row} accessibilityRole="radiogroup">
+            {FEEDBACK_KINDS.map((k) => {
+              const on = kind === k.kind;
+              return (
+                <Pressable
+                  key={k.kind}
+                  accessibilityRole="radio"
+                  aria-checked={on}
+                  onPress={() => setKind(k.kind)}
+                  style={({ pressed }) => [
+                    styles.chip,
+                    on && styles.chipOn,
+                    pressed && { opacity: 0.7 },
+                  ]}>
+                  <Text style={[styles.chipText, on && styles.chipTextOn]}>{k.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <TextInput
+            style={styles.input}
+            value={text}
+            onChangeText={(t) => {
+              setText(t);
+              setError(null);
+            }}
+            placeholder={kind === 'feil' ? 'Hva skjedde, og hvor i appen?' : 'Hva kan bli bedre?'}
+            placeholderTextColor={colors.muted}
+            maxLength={FEEDBACK_MAX}
+            multiline
+            autoFocus
+          />
+          <Text style={styles.warn}>
+            {problem ?? 'Ikke skriv pasientinformasjon.'} {text.length}/{FEEDBACK_MAX}
+          </Text>
+          <BigButton title="Send tilbakemelding" onPress={send} disabled={!canSend} busy={busy} />
+          <BigButton
+            title="Avbryt"
+            variant="secondary"
+            onPress={() => {
+              setOpen(false);
+              setError(null);
+            }}
+          />
+          {error && <Text style={styles.error}>{error}</Text>}
+        </>
+      )}
+
+      {isAdmin && <AdminFeedback team={team} now={now} />}
+    </View>
+  );
+}
+
+/** Bare for admin. Lytter bare mens menyen er åpen. */
+function AdminFeedback({ team, now }: { team: string; now: Date }) {
+  const list = useFeedback(team, true);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const fresh = list.filter((f) => !f.done).length;
+
+  function run(p: Promise<unknown>) {
+    setError(null);
+    p.catch(() => setError('Kunne ikke lagre. Sjekk at du er på nett.'));
+  }
+
+  return (
+    <View style={styles.box}>
+      <Text style={styles.label}>Tilbakemeldinger (admin){fresh > 0 ? ` · ${fresh} nye` : ''}</Text>
+      {list.length === 0 && <Text style={styles.hint}>Ingen tilbakemeldinger ennå.</Text>}
+      {list.map((f: Feedback) => (
+        <View key={f.id} style={[styles.item, f.done && styles.itemDone]}>
+          <Text style={styles.meta}>
+            {f.kind === 'feil' ? '🐞' : '💡'} {f.name}
+            {f.createdAt ? ` · ${ago(f.createdAt, now)}` : ''}
+            {f.done ? ' · ✓ Ferdig' : ''}
+          </Text>
+          <Text style={[styles.text, f.done && { color: colors.muted }]} selectable>
+            {f.text}
+          </Text>
+          <View style={styles.actions}>
+            {confirmId === f.id ? (
+              <>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setConfirmId(null);
+                    run(removeFeedback(team, f.id));
+                  }}
+                  style={({ pressed }) => [styles.yes, pressed && { opacity: 0.8 }]}>
+                  <Text style={styles.yesText}>Ja, slett</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setConfirmId(null)}
+                  style={styles.action}>
+                  <Text style={styles.mutedText}>Avbryt</Text>
+                </Pressable>
+              </>
+            ) : (
+              <>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => run(setFeedbackDone(team, f.id, !f.done))}
+                  style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}>
+                  <Text style={styles.linkText}>{f.done ? 'Angre ferdig' : '✓ Ferdig'}</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setConfirmId(f.id)}
+                  style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}>
+                  <Text style={styles.dangerText}>Slett</Text>
+                </Pressable>
+              </>
+            )}
+          </View>
+        </View>
+      ))}
+      {error && <Text style={styles.error}>{error}</Text>}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: { gap: 8 },
+  label: { fontSize: 16, fontWeight: '600', color: colors.text },
+  hint: { fontSize: 15, color: colors.muted },
+  ok: { fontSize: 15, fontWeight: '700', color: colors.green },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: {
+    flexGrow: 1,
+    minHeight: 48,
+    paddingHorizontal: 12,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chipOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  chipText: { fontSize: 16, fontWeight: '700', color: colors.text },
+  chipTextOn: { color: colors.primaryDark },
+  input: {
+    minHeight: 96,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.sm,
+    padding: 12,
+    fontSize: 17,
+    backgroundColor: colors.card,
+    color: colors.text,
+    textAlignVertical: 'top',
+  },
+  warn: { fontSize: 13, fontWeight: '700', color: colors.danger },
+  error: { fontSize: 15, fontWeight: '700', color: colors.danger },
+  item: { gap: 4, padding: 12, borderRadius: radius.sm, backgroundColor: colors.input },
+  itemDone: { opacity: 0.75 },
+  meta: { fontSize: 14, color: colors.muted, fontWeight: '600' },
+  text: { fontSize: 16, color: colors.text },
+  actions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 4 },
+  action: { minHeight: 44, minWidth: 72, alignItems: 'center', justifyContent: 'center' },
+  linkText: { fontSize: 15, fontWeight: '700', color: colors.link },
+  dangerText: { fontSize: 15, fontWeight: '700', color: colors.danger },
+  mutedText: { fontSize: 15, fontWeight: '600', color: colors.muted },
+  yes: {
+    minHeight: 44,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    backgroundColor: colors.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  yesText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+});

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AdminMembers } from '@/components/AdminMembers';
+import { FeedbackSection } from '@/components/FeedbackSection';
 import { PushControl } from '@/components/PushControl';
 import { BigButton, colors, radius, shadow } from '@/components/ui';
 import { renameMe, setMyPhone, type Member } from '@/lib/members';
@@ -118,6 +119,8 @@ export function SettingsPanel({
   return (
     <View style={styles.panel}>
       <Text style={styles.heading}>Innstillinger</Text>
+
+      <FeedbackSection team={team} uid={uid} name={currentName} isAdmin={isAdmin} now={now} />
 
       <Text style={styles.label}>Testbank Fysio</Text>
       <Text style={styles.hint}>

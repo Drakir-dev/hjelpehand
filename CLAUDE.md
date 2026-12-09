@@ -22,10 +22,10 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - ENKELT OG RASKT: færrest mulig trykk, store knapper.
 - ALDRI pasientinformasjon. Eneste fritekstfelt er visningsnavn, navn på nytt sted,
   (frivillig) eget telefonnummer, (frivillig) kort tekst ved «Spørsmål»/«Annet», korte svar («💬 Svar») og
-  meldinger i teamchatten (maks 200 tegn, stopper noe som ligner fødselsnummer) og navn på
-  arrangement i teamkalenderen (maks 40 tegn). «Noen må ta pasienter» har bare et antall, aldri hvem.
+  meldinger i teamchatten (maks 200 tegn, stopper noe som ligner fødselsnummer), navn på
+  arrangement i teamkalenderen (maks 40 tegn) og tilbakemeldinger (maks 300 tegn). «Noen må ta pasienter» har bare et antall, aldri hvem.
   Legges fritekst til senere, skal feltet vise «Ikke skriv pasientinformasjon».
-  Alle fritekstfelt (svar, notat, chat, arrangement) stopper noe som ligner fødselsnummer, både i
+  Alle fritekstfelt (svar, notat, chat, arrangement, tilbakemelding) stopper noe som ligner fødselsnummer, både i
   appen (`src/lib/privacy.ts`) og i reglene (`noIdNumber`) (UX-gjennomgang 8. des).
 - Gratis: Firebase Spark-plan. Ingen betalte tjenester. (Spark har ikke Cloud Functions
   eller planlagte jobber.) Varsler på låst skjerm sendes derfor av en liten gratis
@@ -191,6 +191,16 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   midnatt, minutes 15–720 (bare med start), to = siste dag (bare uten start, etter day). Alle medlemmer lager; ingen endring; eier eller admin sletter. Passerte slettes når
   kalenderen åpnes (av eier/admin). Logikk i `src/lib/calendar.ts` (med tester), Firestore i
   `src/lib/calendarStore.ts`.
+
+## Tilbakemeldinger (Rikard 9. des)
+- Øverst under ⚙ «Meny»: «💬 Gi tilbakemelding» → 💡 Forslag / 🐞 Noe virker ikke → kort tekst
+  (3–300 tegn, «Ikke skriv pasientinformasjon», stopper fødselsnummer) → Send. Med navn.
+- Bare admin leser: «Tilbakemeldinger (admin) · N nye» rett under knappen, ikke ferdige først,
+  med «✓ Ferdig» (kan angres) og «Slett» (Ja, slett). Lytter bare mens menyen er åpen.
+- Data: `teams/{team}/feedback/{id}` = `{ uid, name, kind: 'forslag'|'feil', text, createdAt, done? }`.
+  Reglene: medlem lager i eget navn; bare admin leser, endrer bare `done` og sletter.
+- Logikk i `src/lib/feedback.ts` (med tester), Firestore i `src/lib/feedbackStore.ts`, visning i
+  `src/components/FeedbackSection.tsx`. Ingen varsel til admin ennå.
 
 ## Testbank Fysio (8. des)
 - Rikards egen testside (CFS, Berg, TUG, SPPB m.m. med normverdier og ferdig DIPS-tekst) utvikles i
