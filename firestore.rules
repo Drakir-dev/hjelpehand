@@ -159,6 +159,23 @@ service cloud.firestore {
         allow delete: if signedIn() && (uid == request.auth.uid || isAdmin(team));
       }
 
+      // Gjenopprettingskode (Rikard 9. des): én per medlem, dokument-id = uid. Bare eieren
+      // (og admin, som reserve når koden er borte) kan lese den. Varseltjenesten slår opp
+      // koden med lesenøkkelen og logger personen inn som samme bruker (push/src/recover.ts).
+      match /recovery/{uid} {
+        allow get: if signedIn() && (uid == request.auth.uid || isAdmin(team));
+        allow list: if false;
+        allow create, update: if signedIn()
+          && uid == request.auth.uid
+          && isMember(team)
+          && request.resource.data.keys().hasOnly(['code', 'createdAt'])
+          && request.resource.data.keys().hasAll(['code', 'createdAt'])
+          && request.resource.data.code is string
+          && request.resource.data.code.matches('^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$')
+          && request.resource.data.createdAt == request.time;
+        allow delete: if signedIn() && (uid == request.auth.uid || isAdmin(team));
+      }
+
       // Egne steder som teamet legger til selv («+ Nytt sted»). Kort navn, ingen andre felt.
       match /places/{placeId} {
         allow read: if isMember(team);

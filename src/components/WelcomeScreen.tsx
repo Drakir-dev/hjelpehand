@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,8 +12,10 @@ import {
   View,
 } from 'react-native';
 
+import { RecoverForm } from '@/components/RecoverForm';
 import { BigButton, colors, radius } from '@/components/ui';
-import { homeScreenHint } from '@/lib/homeScreen';
+import { RecoverError, recoverAccount } from '@/lib/recoveryStore';
+import { homeScreenHint, shouldHoldBackJoin } from '@/lib/homeScreen';
 import {
   MAX_NAME_LENGTH,
   fetchTeamName,
@@ -52,6 +55,30 @@ export function WelcomeScreen({ uid, inviteCode, onJoined }: Props) {
   }, [inviteCode]);
 
   const [hint] = useState(homeScreenHint);
+  // iPhone i Safari / app-nettleser: navnefeltet ligger bak «Bruk nettleseren likevel»,
+  // fordi brukeren ellers blir borte når appen legges på hjemskjermen (Rikard 9. des).
+  const [useAnyway, setUseAnyway] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const holdBack = shouldHoldBackJoin(hint) && !useAnyway;
+  const [showRecover, setShowRecover] = useState(false);
+
+  // «Har du vært med før?»: logg inn som den gamle brukeren med gjenopprettingskoden.
+  async function recover(recoveryCode: string) {
+    const team = fromInvite && inviteCode ? inviteCode : normalizeTeamCode(code);
+    if (!isValidTeamCodeFormat(team)) {
+      throw new RecoverError('teamkode');
+    }
+    await recoverAccount(team, recoveryCode);
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
   const fromInvite = inviteCode !== null && !inviteInvalid;
   const nameOk = name.trim().length > 0;
 
@@ -114,15 +141,41 @@ export function WelcomeScreen({ uid, inviteCode, onJoined }: Props) {
         </View>
 
         {hint === 'iphone' && (
-          <View style={styles.tip}>
-            <Text style={styles.tipTitle}>Først: legg appen på hjemskjermen</Text>
+          <View style={[styles.tip, holdBack && styles.tipStrong]}>
+            <Text style={styles.tipTitle}>
+              {holdBack ? 'Legg appen på hjemskjermen først' : 'Legg appen på hjemskjermen'}
+            </Text>
             <Text style={styles.tipText}>
               1. Trykk Del-knappen (firkant med pil opp) nederst i Safari.{'\n'}
               2. Velg «Legg til på Hjem-skjerm» og trykk «Legg til».{'\n'}
               3. Lukk Safari og åpne Hjelpe(h)ånd fra hjemskjermen. Skriv navnet ditt der.
             </Text>
             <Text style={styles.tipSmall}>
-              På iPhone husker hjemskjerm-appen deg ikke fra Safari, så bli med derfra.
+              På iPhone husker hjemskjerm-appen deg ikke fra Safari. Blir du med her, må du lage ny
+              bruker når du åpner appen fra hjemskjermen.
+            </Text>
+          </View>
+        )}
+        {(hint === 'inapp-iphone' || hint === 'inapp-android') && (
+          <View style={[styles.tip, holdBack && styles.tipStrong]}>
+            <Text style={styles.tipTitle}>
+              Åpne lenken i {hint === 'inapp-iphone' ? 'Safari' : 'Chrome'} først
+            </Text>
+            <Text style={styles.tipText}>
+              Lenken er åpnet inne i en annen app. Der blir du glemt, og appen kan ikke legges på
+              hjemskjermen.{'\n'}
+              {hint === 'inapp-iphone'
+                ? 'Trykk ⋯ eller kompass-ikonet og velg «Åpne i Safari».'
+                : 'Trykk ⋮ og velg «Åpne i Chrome» (eller «Åpne i nettleser»).'}
+            </Text>
+            <BigButton
+              title={copied ? '✓ Lenken er kopiert' : 'Kopier lenken'}
+              variant="secondary"
+              onPress={copyLink}
+            />
+            <Text style={styles.tipSmall}>
+              Finner du ikke valget: kopier lenken og lim den inn i{' '}
+              {hint === 'inapp-iphone' ? 'Safari' : 'Chrome'}.
             </Text>
           </View>
         )}
@@ -136,7 +189,16 @@ export function WelcomeScreen({ uid, inviteCode, onJoined }: Props) {
           </View>
         )}
 
-        {!fromInvite && !checkingInvite && (
+        {holdBack && (
+          <Pressable
+            onPress={() => setUseAnyway(true)}
+            accessibilityRole="button"
+            style={styles.anyway}>
+            <Text style={styles.anywayText}>Bruk nettleseren likevel</Text>
+          </Pressable>
+        )}
+
+        {!holdBack && !fromInvite && !checkingInvite && (
           <View style={styles.field}>
             <Text style={styles.label}>Teamkode</Text>
             <TextInput
@@ -156,33 +218,59 @@ export function WelcomeScreen({ uid, inviteCode, onJoined }: Props) {
           </View>
         )}
 
-        <View style={styles.field}>
-          <Text style={styles.label}>Navnet ditt (kallenavn er greit)</Text>
-          <TextInput
-            style={styles.input}
-            value={name}
-            onChangeText={setName}
-            placeholder="f.eks. Kari"
-            aria-label="Navnet ditt"
-            maxLength={MAX_NAME_LENGTH}
-            autoCorrect={false}
-            autoComplete="off"
-            returnKeyType="done"
-            onSubmitEditing={() => nameOk && handleJoin()}
-          />
-          <Text style={styles.counter}>
-            {name.length}/{MAX_NAME_LENGTH}
-          </Text>
-        </View>
+        {!holdBack && (
+          <View style={styles.field}>
+            <Text style={styles.label}>Navnet ditt (kallenavn er greit)</Text>
+            <TextInput
+              style={styles.input}
+              value={name}
+              onChangeText={setName}
+              placeholder="f.eks. Kari"
+              aria-label="Navnet ditt"
+              maxLength={MAX_NAME_LENGTH}
+              autoCorrect={false}
+              autoComplete="off"
+              returnKeyType="done"
+              onSubmitEditing={() => nameOk && handleJoin()}
+            />
+            <Text style={styles.counter}>
+              {name.length}/{MAX_NAME_LENGTH}
+            </Text>
+          </View>
+        )}
 
         {error && <Text style={styles.error}>{error}</Text>}
 
-        <BigButton
-          title="Bli med"
-          onPress={handleJoin}
-          busy={busy}
-          disabled={!nameOk || checkingInvite || (!fromInvite && code.trim() === '')}
-        />
+        {!holdBack && (
+          <BigButton
+            title="Bli med"
+            onPress={handleJoin}
+            busy={busy}
+            disabled={!nameOk || checkingInvite || (!fromInvite && code.trim() === '')}
+          />
+        )}
+        {!holdBack && !checkingInvite && (
+          <View style={styles.recover}>
+            <Pressable
+              onPress={() => setShowRecover((v) => !v)}
+              accessibilityRole="button"
+              aria-expanded={showRecover}
+              style={styles.anyway}>
+              <Text style={styles.anywayText}>
+                Har du vært med før? Hent tilbake brukeren din {showRecover ? '▴' : '▾'}
+              </Text>
+            </Pressable>
+            {showRecover && (
+              <>
+                <Text style={styles.hint}>
+                  Skriv gjenopprettingskoden din. Den står under ⚙ Meny i den gamle appen, eller
+                  spør admin. {!fromInvite ? 'Skriv teamkoden over først.' : ''}
+                </Text>
+                <RecoverForm onRecover={recover} />
+              </>
+            )}
+          </View>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -251,6 +339,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
   },
   tip: { backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: 16, gap: 6 },
+  recover: { gap: 10, marginTop: 8 },
+  tipStrong: { borderWidth: 2, borderColor: colors.primary },
+  anyway: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  anywayText: { fontSize: 16, color: colors.link, textDecorationLine: 'underline' },
   tipTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
   tipText: { fontSize: 16, color: colors.text, lineHeight: 24 },
   tipSmall: { fontSize: 14, color: colors.muted },

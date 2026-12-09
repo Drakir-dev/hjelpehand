@@ -2,11 +2,27 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 
+import { auth } from './auth';
 import { db } from './firebaseApp';
 import { workDayFor } from './workDay';
 
 const STORAGE_KEY = 'hjelpehand.teamCode';
 export const MAX_NAME_LENGTH = 30;
+
+// Mens man logger inn med gjenopprettingskode (recoveryStore.ts): ikke glem teamet når den
+// gamle, doble brukeren slettes.
+let switchingAccount = false;
+export function setSwitchingAccount(on: boolean) {
+  switchingAccount = on;
+}
+export function isSwitchingAccount(): boolean {
+  return switchingAccount;
+}
+
+/** Husker teamet på denne enheten. */
+export function rememberTeam(code: string): Promise<void> {
+  return AsyncStorage.setItem(STORAGE_KEY, code);
+}
 
 /** Rydder en kode fra lenke eller tastatur: små bokstaver, uten mellomrom. */
 export function normalizeTeamCode(raw: string): string {
@@ -83,6 +99,8 @@ export async function loadMembership(uid: string): Promise<Membership | null> {
       fetchTeam(code),
     ]);
     if (!memberSnap.exists() || teamInfo === null) {
+      // Under bytte av bruker (eller svar for en bruker som ikke er innlogget lenger): ikke glem teamet.
+      if (switchingAccount || (auth && auth.currentUser?.uid !== uid)) return null;
       await AsyncStorage.removeItem(STORAGE_KEY);
       return null;
     }
@@ -103,6 +121,7 @@ export async function loadMembership(uid: string): Promise<Membership | null> {
 export async function leaveTeam(uid: string, code: string): Promise<void> {
   // Varselabonnementet først, mens jeg fortsatt er medlem (reglene krever det).
   await deleteDoc(doc(db, 'teams', code, 'pushSubs', uid)).catch(() => {});
+  await deleteDoc(doc(db, 'teams', code, 'recovery', uid)).catch(() => {});
   await deleteDoc(doc(db, 'teams', code, 'members', uid));
   await AsyncStorage.removeItem(STORAGE_KEY);
 }
@@ -110,5 +129,6 @@ export async function leaveTeam(uid: string, code: string): Promise<void> {
 /** Admin fjerner en kollega fra teamet (gammel bruker eller falskt medlem). */
 export async function removeMember(code: string, memberUid: string): Promise<void> {
   await deleteDoc(doc(db, 'teams', code, 'pushSubs', memberUid)).catch(() => {});
+  await deleteDoc(doc(db, 'teams', code, 'recovery', memberUid)).catch(() => {});
   await deleteDoc(doc(db, 'teams', code, 'members', memberUid));
 }

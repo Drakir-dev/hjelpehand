@@ -771,6 +771,65 @@ describe('telefonnummer', () => {
   });
 });
 
+describe('gjenopprettingskode', () => {
+  const rec = (as: string, uid: string) => doc(db(as), 'teams', TEAM, 'recovery', uid);
+  async function makeAdmin(uid: string) {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'teams', TEAM), { name: 'Fysio Ahus', admins: [uid] });
+    });
+  }
+
+  it('medlem lager, leser, bytter og sletter sin egen kode', async () => {
+    await join('kari');
+    await assertSucceeds(
+      setDoc(rec('kari', 'kari'), { code: 'K7QM4XTB', createdAt: serverTimestamp() }),
+    );
+    await assertSucceeds(getDoc(rec('kari', 'kari')));
+    await assertSucceeds(
+      setDoc(rec('kari', 'kari'), { code: 'ABCD2345', createdAt: serverTimestamp() }),
+    );
+    await assertSucceeds(deleteDoc(rec('kari', 'kari')));
+  });
+
+  it('bare gyldig kode, og ikke uten å være medlem', async () => {
+    await join('kari');
+    await assertFails(setDoc(rec('kari', 'kari'), { code: 'kort', createdAt: serverTimestamp() }));
+    await assertFails(
+      setDoc(rec('kari', 'kari'), { code: 'K7QM4XT0', createdAt: serverTimestamp() }),
+    );
+    await assertFails(
+      setDoc(rec('kari', 'kari'), { code: 'K7QM4XTB', createdAt: serverTimestamp(), uid: 'x' }),
+    );
+    await assertFails(
+      setDoc(rec('ukjent', 'ukjent'), { code: 'K7QM4XTB', createdAt: serverTimestamp() }),
+    );
+  });
+
+  it('andre kan ikke lese, liste eller lage koden min', async () => {
+    await join('kari');
+    await join('per', 'Per');
+    await assertSucceeds(
+      setDoc(rec('kari', 'kari'), { code: 'K7QM4XTB', createdAt: serverTimestamp() }),
+    );
+    await assertFails(getDoc(rec('per', 'kari')));
+    await assertFails(getDocs(collection(db('per'), 'teams', TEAM, 'recovery')));
+    await assertFails(
+      setDoc(rec('per', 'kari'), { code: 'ABCD2345', createdAt: serverTimestamp() }),
+    );
+  });
+
+  it('admin kan lese og slette en kollegas kode (reserve)', async () => {
+    await join('kari');
+    await join('per', 'Per');
+    await makeAdmin('per');
+    await assertSucceeds(
+      setDoc(rec('kari', 'kari'), { code: 'K7QM4XTB', createdAt: serverTimestamp() }),
+    );
+    await assertSucceeds(getDoc(rec('per', 'kari')));
+    await assertSucceeds(deleteDoc(rec('per', 'kari')));
+  });
+});
+
 describe('alt annet', () => {
   it('ukjente samlinger er stengt', async () => {
     await join('kari');

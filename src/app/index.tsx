@@ -5,7 +5,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { HomeScreen } from '@/components/HomeScreen';
 import { colors } from '@/components/ui';
 import { WelcomeScreen } from '@/components/WelcomeScreen';
-import { loadMembership, normalizeTeamCode, type Membership } from '@/lib/team';
+import { isSwitchingAccount, loadMembership, normalizeTeamCode, type Membership } from '@/lib/team';
 import { useAnonymousUser } from '@/lib/useAnonymousUser';
 
 // Koden fra invitasjonslenken huskes her mens appen er åpen, fordi siden lastes på nytt
@@ -40,6 +40,8 @@ export default function StartScreen() {
     if (!uid) return;
     setPhase({ kind: 'laster' });
     const membership = await loadMembership(uid);
+    // Bytter til gammel bruker med kode: vent på ny innlogging (refresh kjøres da på nytt).
+    if (!membership && isSwitchingAccount()) return;
     if (membership) pendingInvite = null;
     setPhase(membership ? { kind: 'med', membership } : { kind: 'velkommen' });
   }, [uid]);

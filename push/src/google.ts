@@ -73,3 +73,30 @@ export async function accessToken(sa: ServiceAccount, now = new Date()): Promise
   if (!res.ok) throw new Error(`google token ${res.status}`);
   return ((await res.json()) as { access_token: string }).access_token;
 }
+
+const CUSTOM_TOKEN_AUD =
+  'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit';
+
+/**
+ * Firebase «custom token» for en bestemt bruker (gjenopprettingskode, push/src/recover.ts).
+ * Signeres lokalt med tjenestekontoens nøkkel, slik Firebase beskriver for egne JWT-bibliotek
+ * (https://firebase.google.com/docs/auth/admin/create-custom-tokens). Gyldig i én time.
+ */
+export async function customToken(sa: ServiceAccount, uid: string, now: Date): Promise<string> {
+  const iat = Math.floor(now.getTime() / 1000);
+  const unsigned = `${b64urlJson({ alg: 'RS256', typ: 'JWT' })}.${b64urlJson({
+    iss: sa.client_email,
+    sub: sa.client_email,
+    aud: CUSTOM_TOKEN_AUD,
+    iat,
+    exp: iat + 3600,
+    uid,
+  })}`;
+  const key = await importKey(sa.private_key);
+  const sig = await crypto.subtle.sign(
+    'RSASSA-PKCS1-v1_5',
+    key,
+    new TextEncoder().encode(unsigned),
+  );
+  return `${unsigned}.${b64url(new Uint8Array(sig))}`;
+}
