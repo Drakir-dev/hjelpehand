@@ -40,7 +40,10 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
     gjøres om til `.env` av `scripts/write-env.mjs`). `npm run deploy` virker fortsatt for hånd.
     Rikard trenger altså ikke hjemme-PC-en for å publisere (valgt 8. des).
     iPhone: hjemskjerm-appen har egen lagring, så man må bli med fra hjemskjermen. Derfor står
-    `?team=` i adressen til man har blitt med, og manifestet har ingen `start_url`.
+    `?team=` i adressen til man har blitt med, og manifestet har ingen `start_url`. Safari sletter
+    dessuten lagringen etter 7 dager uten bruk (hjemskjerm-apper er unntatt). Derfor (Rikard 9. des)
+    viser velkomstskjermen i Safari på iPhone og i app-nettlesere (Messenger o.l., `homeScreen.ts`)
+    bare hjemskjerm-stegene; navnefeltet ligger bak «Bruk nettleseren likevel».
   - **Expo Go er bare for Rikard under utvikling.** Siden 2026 kan Expo Go ikke åpne andres
     prosjekter uten at de er med i samme Expo-organisasjon, så kollegaer bruker ikke Expo Go.
   - **Android-APK** (EAS Build, gratis) kan komme senere hvis vi trenger ekte push på Android.
@@ -384,6 +387,19 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   får «Fjern kolleger» under ⚙ (`AdminMembers.tsx`), som sletter medlemsdokumentet og
   varselabonnementet. Reglene: `isAdmin(team)` gir lov til å slette andres `members` og `pushSubs`.
   Den som fjernes kan bli med igjen med lenken.
+- **Gjenopprettingskode (Rikard 9. des, «kombinasjon»):** hver bruker får automatisk en kode på 8 tegn
+  (`K7QM-4XTB`, uten I/O/0/1, `src/lib/recovery.ts`), lagret i `teams/{team}/recovery/{uid}` =
+  `{ code, createdAt }` og vist under ⚙ «🔑 Din gjenopprettingskode» (ta skjermbilde). Reglene: bare
+  eieren lager/leser; admin kan lese og slette (reserve når koden er borte: «Kode» i Fjern kolleger).
+  Med koden («Har du vært med før?» på velkomstskjermen) sender appen teamkode + kode til
+  varseltjenesten (`POST /gjenopprett`, `push/src/recover.ts`), som slår opp koden med lesenøkkelen
+  (`FIRESTORE_LESER`) og gir tilbake en Firebase custom token for den gamle brukeren
+  (`customToken` i `push/src/google.ts`). Da er man samme bruker igjen, så alt følger med (Min plan,
+  chat, fravær, varselvalg, admin). Uten nøkkelen virker ikke koden.
+- **«Er du Kari fra før?» (`duplicates.ts`, `OldMeCard.tsx`):** når en ny bruker har samme navn som en
+  eldre som ikke er brukt siden, vises kortet øverst med kodefeltet. Uten kode skjer ingenting, så
+  ingen kan ta over en annens navn. «Nei, vi er to» huskes på enheten. Ved gjenoppretting slettes den
+  nye, doble brukeren først. Admin ser «samme navn som en annen» i Fjern kolleger.
 
 ## Steder
 - Faste steder i `src/config/places.ts`, enkel å redigere (endret 8. des):

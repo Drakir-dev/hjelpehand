@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, radius } from '@/components/ui';
+import { hasTwin } from '@/lib/duplicates';
 import { isInactive } from '@/lib/inactive';
+import { formatRecoveryCode } from '@/lib/recovery';
+import { colleagueRecoveryCode } from '@/lib/recoveryStore';
 import type { Member } from '@/lib/members';
 import { removeMember } from '@/lib/team';
 import { ago } from '@/lib/time';
@@ -17,6 +20,18 @@ export function AdminMembers({ team, myUid, members, now }: Props) {
   const [confirmUid, setConfirmUid] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Reserve når en kollega har mistet koden sin: admin kan se den (Rikard 9. des).
+  const [codes, setCodes] = useState<Record<string, string>>({});
+
+  async function showCode(uid: string) {
+    setError(null);
+    try {
+      const code = await colleagueRecoveryCode(team, uid);
+      setCodes((c) => ({ ...c, [uid]: code ? formatRecoveryCode(code) : 'Ingen kode ennå' }));
+    } catch {
+      setError('Kunne ikke hente koden. Sjekk at du er på nett.');
+    }
+  }
   const others = members
     .filter((m) => m.uid !== myUid)
     .sort((a, b) => a.displayName.localeCompare(b.displayName, 'nb'));
@@ -38,7 +53,8 @@ export function AdminMembers({ team, myUid, members, now }: Props) {
     <View style={styles.box}>
       <Text style={styles.label}>Fjern kolleger (admin)</Text>
       <Text style={styles.hint}>
-        For gamle brukere eller noen som ikke hører til. De kan bli med igjen med lenken.
+        For gamle brukere eller noen som ikke hører til. De kan bli med igjen med lenken. «Kode»
+        viser gjenopprettingskoden, hvis en kollega har mistet sin.
       </Text>
       {others.length === 0 && <Text style={styles.hint}>Ingen andre i teamet.</Text>}
       {others.map((m) => (
@@ -50,7 +66,13 @@ export function AdminMembers({ team, myUid, members, now }: Props) {
             <Text style={styles.detail}>
               Sist aktiv {ago(m.updatedAt, now)}
               {isInactive(m.updatedAt, now) ? ' · skjult' : ''}
+              {hasTwin(m, members) ? ' · samme navn som en annen' : ''}
             </Text>
+            {codes[m.uid] && (
+              <Text style={styles.code} selectable>
+                🔑 {codes[m.uid]}
+              </Text>
+            )}
           </View>
           {confirmUid === m.uid ? (
             <View style={styles.actions}>
@@ -70,13 +92,24 @@ export function AdminMembers({ team, myUid, members, now }: Props) {
               </Pressable>
             </View>
           ) : (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Fjern ${m.displayName}`}
-              onPress={() => setConfirmUid(m.uid)}
-              style={({ pressed }) => [styles.button, pressed && { opacity: 0.6 }]}>
-              <Text style={styles.removeText}>Fjern</Text>
-            </Pressable>
+            <View style={styles.actions}>
+              {!codes[m.uid] && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Vis koden til ${m.displayName}`}
+                  onPress={() => showCode(m.uid)}
+                  style={({ pressed }) => [styles.button, pressed && { opacity: 0.6 }]}>
+                  <Text style={styles.codeText}>Kode</Text>
+                </Pressable>
+              )}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Fjern ${m.displayName}`}
+                onPress={() => setConfirmUid(m.uid)}
+                style={({ pressed }) => [styles.button, pressed && { opacity: 0.6 }]}>
+                <Text style={styles.removeText}>Fjern</Text>
+              </Pressable>
+            </View>
           )}
         </View>
       ))}
@@ -103,6 +136,8 @@ const styles = StyleSheet.create({
   detail: { fontSize: 14, color: colors.muted },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 6 },
   button: { minHeight: 48, minWidth: 72, alignItems: 'center', justifyContent: 'center' },
+  codeText: { fontSize: 16, fontWeight: '700', color: colors.link },
+  code: { fontSize: 18, fontWeight: '800', letterSpacing: 2, color: colors.text },
   removeText: { fontSize: 16, fontWeight: '700', color: colors.danger },
   yes: {
     minHeight: 44,

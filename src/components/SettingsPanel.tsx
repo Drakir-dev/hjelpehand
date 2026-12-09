@@ -10,6 +10,7 @@ import { cleanPhone, formatPhone, isValidPhone } from '@/lib/phone';
 import { removePlace, type Place } from '@/lib/places';
 import { shareInvite } from '@/lib/invite';
 import { openTestbank } from '@/lib/testbank';
+import { formatRecoveryCode } from '@/lib/recovery';
 import { MAX_NAME_LENGTH, leaveTeam } from '@/lib/team';
 import { THEME_LABELS, type ThemeMode } from '@/config/theme';
 import { getThemeMode, setThemeMode, themeChoiceAvailable } from '@/lib/themeMode';
@@ -20,6 +21,8 @@ type Props = {
   uid: string;
   currentName: string;
   currentPhone?: string;
+  /** Gjenopprettingskoden min (undefined = laster, null = kunne ikke hentes). */
+  recoveryCode?: string | null;
   places: Place[];
   /** Admin ser «Fjern kolleger». */
   isAdmin: boolean;
@@ -36,6 +39,7 @@ export function SettingsPanel({
   uid,
   currentName,
   currentPhone,
+  recoveryCode,
   places,
   isAdmin,
   members,
@@ -52,6 +56,17 @@ export function SettingsPanel({
   const [message, setMessage] = useState<string | null>(null);
   const [inviteMsg, setInviteMsg] = useState<string | null>(null);
   const [theme, setTheme] = useState<ThemeMode>(getThemeMode);
+  const [codeCopied, setCodeCopied] = useState(false);
+
+  async function copyCode() {
+    if (!recoveryCode || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(formatRecoveryCode(recoveryCode));
+      setCodeCopied(true);
+    } catch {
+      setCodeCopied(false);
+    }
+  }
 
   function chooseTheme(mode: ThemeMode) {
     setThemeMode(mode);
@@ -165,6 +180,32 @@ export function SettingsPanel({
         busy={busy}
       />
 
+      <Text style={styles.label}>🔑 Din gjenopprettingskode</Text>
+      <Text style={styles.hint}>
+        Bytter du telefon, eller må du bli med på nytt? Trykk «Har du vært med før?» når du blir
+        med, og skriv koden. Da får du tilbake alt: Min plan, meldinger og innstillinger.
+      </Text>
+      <View style={styles.codeBox}>
+        <Text style={styles.code} selectable accessibilityLabel="Gjenopprettingskode">
+          {recoveryCode === undefined
+            ? '…'
+            : recoveryCode === null
+              ? 'Kunne ikke hente koden'
+              : formatRecoveryCode(recoveryCode)}
+        </Text>
+      </View>
+      <Text style={styles.hint}>
+        Ta skjermbilde eller skriv koden i Notater. Ikke del den: den som har koden, kan bruke appen
+        som deg. Mister du den, kan admin se den.
+      </Text>
+      {recoveryCode && (
+        <BigButton
+          title={codeCopied ? '✓ Koden er kopiert' : 'Kopier koden'}
+          variant="secondary"
+          onPress={copyCode}
+        />
+      )}
+
       <Text style={styles.label}>Varsler</Text>
       <PushControl team={team} uid={uid} variant="settings" />
       <Text style={styles.hint}>
@@ -264,6 +305,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     color: colors.text,
   },
+  codeBox: {
+    borderRadius: radius.md,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  code: { fontSize: 28, fontWeight: '800', letterSpacing: 3, color: colors.text },
   themeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   themeChip: {
     flexGrow: 1,

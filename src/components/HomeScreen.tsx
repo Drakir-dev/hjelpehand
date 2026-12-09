@@ -16,6 +16,7 @@ import { AlertBanner } from '@/components/AlertBanner';
 import { ColleagueList, type ColleagueTab } from '@/components/ColleagueList';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { HelpSection } from '@/components/HelpSection';
+import { OldMeCard } from '@/components/OldMeCard';
 import { PlaceButtons } from '@/components/PlaceButtons';
 import { PlanPanel } from '@/components/PlanPanel';
 import { PlanPrompt } from '@/components/PlanPrompt';
@@ -45,6 +46,9 @@ import { placeNameFrom } from '@/lib/places';
 import { clearListenError, useConnectionProblem } from '@/lib/connection';
 import { useHelpAlerts } from '@/lib/useHelpAlerts';
 import { isInactive } from '@/lib/inactive';
+import { possibleOldMe } from '@/lib/duplicates';
+import { useNotMe } from '@/lib/duplicatesStore';
+import { recoverAccount, useMyRecoveryCode } from '@/lib/recoveryStore';
 import type { Membership } from '@/lib/team';
 import { useNow } from '@/lib/useNow';
 import { activeItem, busyText, itemsForDay } from '@/lib/plan';
@@ -62,6 +66,9 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   const places = useTeamPlaces(team);
   // Kolleger som ikke har brukt appen på 14 dager skjules (admin ser dem under ⚙).
   const activeMembers = members.filter((m) => m.uid === uid || !isInactive(m.updatedAt, now));
+  // «Er du Kari fra før?» og gjenopprettingskoden (Rikard 9. des).
+  const { notMe, addNotMe } = useNotMe(team, uid);
+  const recoveryCode = useMyRecoveryCode(team, uid);
   const requests = useTodaysRequests(team, today);
   const plan = useTeamPlan(team);
   const myPlan = plan.filter((i) => i.uid === uid);
@@ -169,6 +176,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   }
 
   const myShown = shownStatus(me, now);
+  const oldMe = notMe === null ? null : possibleOldMe(me, members, notMe, now);
   const freeNow = members.filter((m) => m.uid !== uid && shownStatus(m, now) === 'ledig').length;
   // «Møte til 10:00» ved navnet til kolleger med en avtale som pågår nå.
   const nowMin = osloMinutes(now);
@@ -260,6 +268,15 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
         <View style={styles.column}>
           <ConnectionBanner problem={problem} onReload={onLeft} />
 
+          {oldMe && (
+            <OldMeCard
+              old={oldMe}
+              now={now}
+              onRecover={(code) => recoverAccount(team, code, uid)}
+              onNo={() => addNotMe(oldMe.uid)}
+            />
+          )}
+
           {todayText !== '' && (
             <Pressable
               accessibilityRole="button"
@@ -325,6 +342,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
               uid={uid}
               currentName={me.displayName}
               currentPhone={me.phone}
+              recoveryCode={recoveryCode}
               onTestAlert={alerts.test}
               places={places}
               isAdmin={membership.isAdmin}

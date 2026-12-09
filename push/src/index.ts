@@ -26,7 +26,8 @@ import {
   type PushSub,
   type PushEvent,
 } from './logic';
-import { accessToken, parseServiceAccount } from './google';
+import { accessToken, customToken, parseServiceAccount } from './google';
+import { parseRecoverBody, recoveryQuery } from './recover';
 import {
   reminderSlot,
   planReminders,
@@ -241,6 +242,51 @@ async function notifyChat(
   return json({ sent, of: plan.recipients.length }, 200, headers);
 }
 
+// ---------- Gjenopprettingskode → innlogging som samme bruker ----------
+
+async function recover(req: Request, env: Env, headers: Record<string, string>) {
+  const input = parseRecoverBody(await req.json().catch(() => null));
+  if (!input) return json({ error: 'ugyldig' }, 400, headers);
+  const sa = parseServiceAccount(env.FIRESTORE_READER);
+  const token = await readerToken(env);
+  if (!token || (!sa && !env.DEV_FIRESTORE_TOKEN)) {
+    return json({ error: 'ikke satt opp' }, 503, headers);
+  }
+  const res = await fetch(`${env.FIRESTORE_BASE}/teams/${input.team}:runQuery`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify(recoveryQuery(input.code)),
+  });
+  if (!res.ok) throw new Error(`firestore query ${res.status}`);
+  const rows = (await res.json()) as { document?: FsDoc }[];
+  const found = rows.map((r) => r.document).find((d): d is FsDoc => !!d);
+  // Litt venting ved feil kode, så det ikke lønner seg å prøve mange koder.
+  if (!found) {
+    await new Promise((r) => setTimeout(r, 800));
+    return json({ error: 'ukjent' }, 404, headers);
+  }
+  const uid = docId(found);
+  // Brukeren må fortsatt være med i teamet (ikke fjernet av admin).
+  const member = await fsGet(env, `teams/${input.team}/members/${uid}`, token);
+  if (!member.ok) return json({ error: 'ukjent' }, 404, headers);
+  if (!sa) {
+    // Bare lokalt mot emulatoren: Auth-emulatoren godtar usignerte tokens.
+    const b64 = (v: unknown) =>
+      btoa(JSON.stringify(v)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const iat = Math.floor(Date.now() / 1000);
+    const claims = {
+      iss: 'dev@demo.iam.gserviceaccount.com',
+      sub: 'dev@demo.iam.gserviceaccount.com',
+      aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit',
+      iat,
+      exp: iat + 3600,
+      uid,
+    };
+    return json({ token: `${b64({ alg: 'none', typ: 'JWT' })}.${b64(claims)}.` }, 200, headers);
+  }
+  return json({ token: await customToken(sa, uid, new Date()) }, 200, headers);
+}
+
 // ---------- Påminnelser fra «Dagens plan» (cron hvert 5. minutt) ----------
 
 async function readerToken(env: Env): Promise<string | null> {
@@ -400,6 +446,13 @@ export default {
     if (req.method === 'POST' && pathname === '/notify') {
       try {
         return await notify(req, env, headers);
+      } catch {
+        return json({ error: 'feil' }, 502, headers);
+      }
+    }
+    if (req.method === 'POST' && pathname === '/gjenopprett') {
+      try {
+        return await recover(req, env, headers);
       } catch {
         return json({ error: 'feil' }, 502, headers);
       }

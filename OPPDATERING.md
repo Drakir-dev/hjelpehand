@@ -88,6 +88,8 @@ lese** databasen. Den kan ikke endre eller slette noe.
 8. Gå til **Actions** → «Publiser appen» → **Run workflow**. Når den er grønn, er påminnelsene på.
 
 Uten denne nøkkelen virker alt annet som før; påminnelsene kommer da bare mens appen er åpen.
+Den samme nøkkelen brukes også til **gjenopprettingskoden** (⚙ «🔑 Din gjenopprettingskode»): uten
+den sier appen «Gjenoppretting er ikke slått på ennå» når noen prøver en kode.
 
 ## For hånd fra PC (gammel måte, virker fortsatt)
 
