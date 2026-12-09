@@ -21,7 +21,7 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 ## Faste rammer (endres bare hvis Rikard ber om det)
 - ENKELT OG RASKT: færrest mulig trykk, store knapper.
 - ALDRI pasientinformasjon. Eneste fritekstfelt er visningsnavn, navn på nytt sted,
-  (frivillig) eget telefonnummer, (frivillig) kort tekst ved «Spørsmål»/«Annet», korte svar («💬 Svar») og
+  (frivillig) eget telefonnummer, (frivillig) kort tekst ved «Spørsmål»/«Annet» og «Jeg kan hjelpe», korte svar («💬 Svar») og
   meldinger i teamchatten (maks 200 tegn, stopper noe som ligner fødselsnummer), navn på
   arrangement i teamkalenderen (maks 40 tegn), «Hva er det?» i Min plan (maks 40 tegn) og tilbakemeldinger (maks 300 tegn). «Noen må ta pasienter» har bare et antall, aldri hvem.
   Legges fritekst til senere, skal feltet vise «Ikke skriv pasientinformasjon».
@@ -87,7 +87,8 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
     velger «Ta 1 · Ta 2 · Alle 3»; antallet trekkes fra, og forespørselen står `open` til `left` er 0
     (da `accepted`). Reglene sjekker at `takes` får `gammel left − ny left` bakerst. Gamle
     forespørsler uten `left` virker som før (én tar alle).
-  - note: frivillig kort tekst (1–80 tegn) bare for `sporsmal` og `annet` (valgt 8. des).
+  - note: frivillig kort tekst (1–80 tegn) bare for `sporsmal`, `annet` (valgt 8. des) og tilbudene
+    `kapasitet`/`kanhjelpe` (Rikard 9. des).
     Feltet viser «Ikke skriv pasientinformasjon».
   - toUid/toName: «Spør» en bestemt kollega direkte (valgt 8. des). «Spør» vises ved alle på jobb,
     ikke bare Ledige (tilbakemelding 8. des). Bare den kan svare og se den i «Trenger hjelp nå», og
@@ -304,11 +305,15 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   sender en forespørsel med `kind: 'kapasitet'` og `notifyAll` (vises som «TILBYR HJELP» med
   «Ja, ta mine pasienter»; å ta imot gjør deg ikke Opptatt). Velger noen «Noen må ta pasienter»,
   vises «Har plass nå: Kari (2)». Overskrifter på varsler: `newAlertTitle`/`answerTitle` i helpKinds.
-- **«🙋 Jeg kan hjelpe» (Rikard 9. des, erstatter knappen «Jeg kan ta pasienter»):** knappen åpner to valg:
-  «Ta pasienter» (antall, som før, merke «Kan ta X») eller «Hjelpe med noe» (merke «Kan hjelpe»,
-  felt `canHelp: true` på medlemmet, `setMyCanHelp`; ett merke om gangen, nullstilles om natten).
-  «Varsle alle på jobb» sender da et generelt tilbud `kind: 'kanhjelpe'` (uten antall og tekst).
-  Andre ser grønt «TILBYR HJELP · Andrea · Kan hjelpe» med «Ja, trenger hjelp», som åpner «Spør
+- **«🙋 Jeg kan hjelpe» (Rikard 9. des, erstatter knappen «Jeg kan ta pasienter»):** knappen åpner
+  ett skjema (Rikard 9. des: «Hjelpe med noe» lot deg ikke velge eller skrive noe): frivillig antall
+  pasienter (1–6, trykk igjen for å fjerne) og frivillig kort tekst («Hva kan du hjelpe med?», maks 80,
+  «Ikke skriv pasientinformasjon», stopper fødselsnummer), så «Varsle alle på jobb» eller lenken
+  «Bare vis det ved navnet mitt». Med antall: merket «Kan ta X» og tilbudet `kapasitet`; uten antall:
+  merket «Kan hjelpe» (`canHelp: true`, `setMyCanHelp`) og tilbudet `kind: 'kanhjelpe'`. Teksten lagres
+  som `note` på tilbudet (reglene tillater `note` på `kapasitet` og `kanhjelpe`), ikke på medlemmet.
+  Ett merke om gangen, nullstilles om natten.
+  Andre ser grønt «TILBYR HJELP · Andrea · Kan hjelpe» med teksten og «Ja, trenger hjelp», som åpner «Spør
   Andrea» (hjelpetypene rettet direkte til henne, `askTarget.offer`). Kortet og merket vises bare
   mens hun er Ledig. Varsel: «🙋 Andrea er ledig og kan hjelpe». Tidligere skrev folk «Noen som
   trenger hjelp?» under «Spørsmål», som ble en forespørsel med «Jeg kommer» (feil vei).
