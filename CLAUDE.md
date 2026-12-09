@@ -483,9 +483,12 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   `src/components/ui.tsx` (`colors`, `radius`, `shadow`, `Card`, `SectionLabel`, `BigButton`,
   `Avatar`, `CallButton`). Bruk disse i stedet for nye farger i hver fil. Ikoner i
   `src/components/icons.tsx` (react-native-svg).
-- Toppen (`TopBar.tsx`): blått felt med teamnavn, «Hei, navn», stedsknapp (åpner «Hvor er du?»),
-  runde knapper med tekst under (UX-gjennomgang 8. des): 📋 «Min plan», 💬 «Chat», ⚙ «Meny», og
-  «N ledige nå» (hopper til fanen Ledige). Chatten har også tekst under knappene (Kalender,
+- Toppen (`TopBar.tsx`): blått felt med teamnavn, «Hei, navn» og «N ledige» (hopper til fanen
+  Ledige), så stedsknappen (åpner «Hvor er du?»).
+- **Bunnmeny (Rikard 9. des, idé fra Samønsk):** `BottomNav.tsx` er en flytende hvit pille nederst
+  med Hjem · Min plan · Chat · Meny (strek-ikon + tekst, tall for dagens avtaler og nye meldinger).
+  Min plan og Meny åpner panelene øverst på hjem som før; Chat åpner chatskjermen (der vises ikke
+  menyen). Den faste «Be om hjelp»-knappen står rett over bunnmenyen. Chatten har også tekst under knappene (Kalender,
   Søk, Varsler); tilbake er en tydelig pil ‹ rett før tittelen, som i WhatsApp (Rikard 9. des: den runde
   knappen med tynn ← så rar ut; `ChevronLeft` i icons.tsx). 📅 betyr bare teamkalenderen; Min plan bruker 📋 overalt. Under: smal statusstripe med fire valg
   (Ledig/Opptatt/Pause/Borte), der valgt har statusfargen.
