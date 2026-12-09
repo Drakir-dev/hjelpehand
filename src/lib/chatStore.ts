@@ -9,6 +9,7 @@ import {
   arrayUnion,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   onSnapshot,
@@ -27,6 +28,7 @@ import {
   type AbsenceKind,
   type ChatKind,
   type ChatMsg,
+  type ReactionId,
 } from './chat';
 import { reportListenError } from './connection';
 import { notifyChat } from './push';
@@ -37,7 +39,13 @@ const monthRef = (team: string, month: string) => doc(db, 'teams', team, 'chat',
 
 function msgsFrom(month: string, data: Record<string, unknown> | undefined): ChatMsg[] {
   const list = Array.isArray(data?.msgs) ? (data!.msgs as unknown[]) : [];
-  return list.map((r) => toChatMsg(month, r)).filter((m): m is ChatMsg => m !== null);
+  const reacts = (data?.reacts ?? {}) as Record<string, unknown>;
+  return list
+    .map((r) => {
+      const id = (r as { id?: unknown } | null)?.id;
+      return toChatMsg(month, r, typeof id === 'string' ? reacts[id] : undefined);
+    })
+    .filter((m): m is ChatMsg => m !== null);
 }
 
 /** Lytter på meldingene i noen måneder (f.eks. forrige og denne). */
@@ -71,19 +79,51 @@ export async function loadMonth(team: string, month: string): Promise<ChatMsg[]>
 
 type Sender = { team: string; uid: string; name: string };
 
-/** Sender en melding: legges bakerst i denne månedens liste. */
-export async function sendChat(
+/**
+ * Sender en melding: legges bakerst i denne månedens liste.
+ * Meldingen vises med en gang (Firestore viser den lokalt), men `done` blir først ferdig når
+ * serveren har tatt imot den. Uten nett venter `done` til nettet er tilbake («Sender…»), og
+ * avvises den, er meldingen ikke sendt («Ikke sendt – prøv igjen»).
+ */
+export function sendChatNow(
   { team, uid, name }: Sender,
   content: { text?: string; kind?: ChatKind; day?: string; sub?: string },
-) {
+): { id: string; done: Promise<void> } {
   const msg: Record<string, unknown> = { id: newMsgId(), uid, name, at: Timestamp.now() };
   if (content.text) msg.text = content.text.trim();
   if (content.kind) msg.kind = content.kind;
   if (content.day) msg.day = content.day;
   if (content.sub) msg.sub = content.sub;
   const month = monthOf(workDayFor());
-  await setDoc(monthRef(team, month), { msgs: arrayUnion(msg) }, { merge: true });
-  notifyChat(team, { type: 'msg', month, id: msg.id as string });
+  const id = msg.id as string;
+  const done = setDoc(monthRef(team, month), { msgs: arrayUnion(msg) }, { merge: true }).then(() =>
+    notifyChat(team, { type: 'msg', month, id }),
+  );
+  return { id, done };
+}
+
+/** Som `sendChatNow`, men venter til meldingen er sendt. */
+export function sendChat(
+  sender: Sender,
+  content: { text?: string; kind?: ChatKind; day?: string; sub?: string },
+) {
+  return sendChatNow(sender, content).done;
+}
+
+/** Min reaksjon på en melding (null = fjern). Gir ikke varsel. */
+export function reactToMsg(team: string, uid: string, msg: ChatMsg, r: ReactionId | null) {
+  return updateDoc(monthRef(team, msg.month), {
+    [`reacts.${msg.id}.${uid}`]: r ?? deleteField(),
+    // Reglene trenger å vite hvilken melding som endres.
+    reactMsg: msg.id,
+  });
+}
+
+/** Min reaksjon på et fravær (f.eks. ❤️ på «Syk»). Gir ikke varsel. */
+export function reactToAbsence(team: string, uid: string, abs: Absence, r: ReactionId | null) {
+  return updateDoc(doc(db, 'teams', team, 'absences', abs.id), {
+    [`reacts.${uid}`]: r ?? deleteField(),
+  });
 }
 
 /** Sletter én melding (egen, eller alle hvis admin). */

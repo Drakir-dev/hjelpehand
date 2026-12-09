@@ -22,6 +22,8 @@ export type ChatMsg = {
   day?: string;
   /** «Kommer sent»: klokkeslett. */
   sub?: string;
+  /** Reaksjoner: uid → reaksjon (lagret i `reacts.{id}` i månedsdokumentet). */
+  reacts?: Reacts;
   /** Måneden meldingen er lagret i (for sletting). */
   month: string;
   /** Det lagrede objektet, så sletting kan fjerne nøyaktig det. */
@@ -38,6 +40,8 @@ export type Absence = {
   from: string;
   to: string;
   at: Date;
+  /** Reaksjoner: uid → reaksjon (felt `reacts` i fraværsdokumentet). */
+  reacts?: Reacts;
 };
 
 export const ABSENCE_TYPES = [
@@ -157,6 +161,70 @@ export function unreadCount(items: TimelineItem[], myUid: string, lastSeen: numb
   }).length;
 }
 
+// Reaksjoner (chatforbedring 9. des): rask kvittering uten å skrive, og uten varsel.
+// Lagres som korte id-er (ikke selve emojien), så reglene kan sjekke dem enkelt.
+export const REACTIONS = [
+  { id: 'tommel', emoji: '👍', navn: 'Tommel opp' },
+  { id: 'ok', emoji: '✅', navn: 'Ok' },
+  { id: 'hjerte', emoji: '❤️', navn: 'Hjerte' },
+  { id: 'ler', emoji: '😂', navn: 'Ler' },
+  { id: 'takk', emoji: '🙏', navn: 'Takk' },
+] as const;
+export type ReactionId = (typeof REACTIONS)[number]['id'];
+export type Reacts = Record<string, ReactionId>;
+
+const isReaction = (v: unknown): v is ReactionId => REACTIONS.some((r) => r.id === v);
+
+/** Leser et reaksjonskart (uid → id). Ukjente verdier hoppes over. */
+export function toReacts(raw: unknown): Reacts | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const out: Reacts = {};
+  for (const [uid, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (isReaction(v)) out[uid] = v;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+export type ReactionCount = {
+  id: ReactionId;
+  emoji: string;
+  count: number;
+  mine: boolean;
+  /** Hvem som har reagert (navn der vi kjenner dem). */
+  who: string[];
+};
+
+/** Reaksjonene på en melding, gruppert og i fast rekkefølge. */
+export function reactionCounts(
+  reacts: Reacts | undefined,
+  myUid: string,
+  names: Record<string, string> = {},
+): ReactionCount[] {
+  if (!reacts) return [];
+  return REACTIONS.map((r) => {
+    const uids = Object.keys(reacts).filter((u) => reacts[u] === r.id);
+    return {
+      id: r.id,
+      emoji: r.emoji,
+      count: uids.length,
+      mine: reacts[myUid] === r.id,
+      who: uids.map((u) => (u === myUid ? 'Deg' : (names[u] ?? 'En kollega'))),
+    };
+  }).filter((c) => c.count > 0);
+}
+
+/** Trykk på en reaksjon: samme som jeg har fra før → fjern, ellers sett ny. */
+export const nextReaction = (current: ReactionId | undefined, tapped: ReactionId) =>
+  current === tapped ? null : tapped;
+
+/** Første innslag fra andre som er nyere enn `lastSeen` (for «Nye meldinger»-linja). */
+export function firstUnreadIndex(items: TimelineItem[], myUid: string, lastSeen: number): number {
+  return items.findIndex((i) => {
+    const uid = i.type === 'msg' ? i.msg.uid : i.abs.uid;
+    return uid !== myUid && i.at.getTime() > lastSeen;
+  });
+}
+
 /** Kort, tilfeldig id for en melding i månedslisten. */
 export function newMsgId(): string {
   const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -166,7 +234,7 @@ export function newMsgId(): string {
 }
 
 /** Leser ett element fra `msgs`-listen. Ukjent form → null. */
-export function toChatMsg(month: string, raw: unknown): ChatMsg | null {
+export function toChatMsg(month: string, raw: unknown, reacts?: unknown): ChatMsg | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   const at = r.at as { toDate?: () => Date } | undefined;
@@ -182,6 +250,7 @@ export function toChatMsg(month: string, raw: unknown): ChatMsg | null {
     kind: r.kind === 'bytte' || r.kind === 'sent' ? r.kind : undefined,
     day: typeof r.day === 'string' ? r.day : undefined,
     sub: typeof r.sub === 'string' ? r.sub : undefined,
+    reacts: toReacts(reacts),
     month,
     raw: r,
   };
@@ -200,6 +269,7 @@ export function toAbsence(id: string, d: Record<string, unknown>): Absence | nul
     sub: typeof d.sub === 'string' ? d.sub : undefined,
     from: d.from,
     to: d.to,
+    reacts: toReacts(d.reacts),
     // createdAt er null rett etter sending (servertid kommer straks).
     at: at && typeof at.toDate === 'function' ? at.toDate() : new Date(),
   };

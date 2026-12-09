@@ -145,10 +145,10 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   samling `absences`, som er tenkt som datakilden for teamkalenderen. Eieren eller admin sletter
   utløpte når chatten åpnes. «Syk» beholdes som ord (Rikard: ansatte deler det de vil).
 - Etter «Syk»/fravær: «Husk å si fra til leder som vanlig».
-- Data: `teams/{team}/chat/{YYYY-MM}` = `{ msgs: [{ id, uid, name, at, text? | kind: 'bytte'|'sent', day?, sub? }] }`
+- Data: `teams/{team}/chat/{YYYY-MM}` = `{ msgs: [{ id, uid, name, at, text? | kind: 'bytte'|'sent', day?, sub? }], reacts?, reactMsg? }`
   (én lesing per måned; hovedskjermen lytter bare på denne måneden). Reglene: legg til én melding
   bakerst i eget navn (`validChatMsg`), eller fjern én (egen, eller admin). Maks 2000 per måned.
-  `teams/{team}/absences/{id}` = `{ uid, name, kind: 'syk'|'fravaer', sub?, from, to, createdAt }`.
+  `teams/{team}/absences/{id}` = `{ uid, name, kind: 'syk'|'fravaer', sub?, from, to, createdAt, reacts? }`.
 - Logikk i `src/lib/chat.ts` (med tester), Firestore i `src/lib/chatStore.ts`.
 - **Varsel på låst skjerm fra chatten (8. des):** 🔔 i chatten velger «Alle meldinger» / «Fravær
   og bytter» (standard, `viktig`: syk, fravær, vaktbytte og «kommer sent» hele døgnet, andre
@@ -159,6 +159,19 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   innen 3 min. Logikk i `push/src/chatPush.ts` (`planChatPush`, med tester), valgene i
   `src/lib/chatPref.ts`. «Jeg kan» på et vaktbytte er en vanlig melding (ikke «viktig»).
 - Leder er foreløpig ikke med, og én admin (Rikard) holder (Rikard 8. des).
+- **Chatforbedringer etter beste praksis (Rikard 9. des, rapport https://claude.ai/artifact/RWExF4G2BH8KxSgPHVNQQ1):**
+  - Reaksjoner 👍 ✅ ❤️ 😂 🙏: trykk på en melding (eller et fravær) → velg. Vises som «👍 2» under;
+    trykk på den for å slå av/på din egen. Gir **ikke** varsel. Lagres som korte id-er
+    (`tommel`/`ok`/`hjerte`/`ler`/`takk`): i månedsdokumentet som `reacts.{meldings-id}.{uid}` sammen
+    med `reactMsg` = meldings-id (reglene kan ikke hente nøkkelen ut av et sett), og i fraværet som
+    `reacts.{uid}`. Reglene (`onlyMyReact`, `validMsgReact`): bare egen nøkkel, kjente verdier.
+  - «Nye meldinger»-linje der man slapp sist (`firstUnreadIndex`, «sist sett» fra da chatten ble åpnet),
+    og chatten åpner der. Listen følger bare med nedover når man står nederst; ellers vises
+    «⬇ Nye meldinger».
+  - Sendestatus: meldingen vises med en gang med «Sender…», etter 4 sek «Venter på nett…» (sendes av seg
+    selv når nettet kommer, så lenge appen er åpen). Avvist → rød «Ikke sendt» med «Prøv igjen» / «Fjern»
+    (`sendChatNow` i chatStore). Hurtigknapper og fravær uten dekning: «Ingen dekning nå. Sendes av seg selv…».
+  - Neste (Rikard sa ja): «Ordnet ✅» på vaktbytte og svar på en bestemt melding.
 
 ## Teamkalender (valgt 8. des)
 - Erstatter papirkalenderen. Ligger **inne i teamchatten** (Rikard 8. des: papirkalenderen har bare
