@@ -311,6 +311,13 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   «Du tar 1 pasient for Eva». Samme person kan bare svare én gang. «Kommer om 5 min» vises ikke
   på pasientkort. Logikk: `acceptRequest(…, take)`, `shownCount`/`takersText`/`tookAt` i
   `requestTypes.ts`, `leftText`/`answerTitle` i `helpKinds.ts`.
+- **Angre og «Jeg kan likevel ikke» (Rikard 9. des: «tok automatisk alle, kunne ikke angre»):**
+  etter «Jeg kommer», «Ta 1», «Alle 3» eller «Ja, ta mine pasienter» står en stripe øverst i 10 sek:
+  «✓ Du tar 1 pasient for Eva · Angre (9)». Senere har hjelpekortet lenken «Jeg kan likevel ikke
+  (gi tilbake 1)». Begge tar meg ut av hjelperlisten (`withdrawRequest` i requests.ts, transaksjon),
+  legger det jeg tok tilbake i `left`, og forespørselen blir `open` igjen. Satte «Jeg kommer» meg
+  Opptatt, går jeg tilbake til forrige status (Angre) eller Ledig (likevel ikke). Gir ikke varsel;
+  kortet til den som spurte oppdateres bare. Virker ikke når forespørselen er avsluttet.
 - **Nye i DIPS (Rikard 9. des):** den som sjekker DIPS (journalsystemet) og ikke kan ta alle selv,
   trykker «📋 Nye i DIPS» under «Be om hjelp», velger antall (1–6, aldri hvem) og trykker «Send – DIPS». Stedet er alltid DIPS
   (`DIPS_PLACE` = `dips` i places.ts, ikke i stedslista; Rikard 9. des), så det er ingen stedsvalg. «Varsle
@@ -374,6 +381,9 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   Andre kan bare legge seg selv til bakerst i `helperUids`/`helperNames` mens den er `open`,
   og bare endre de feltene + `state` (bruk `diff().affectedKeys()`).
   Avsender kan sette `closed`, og bare endre `state`.
+  En hjelper kan ta seg selv ut igjen (Angre): samme plass fjernes fra `helperUids`,
+  `helperNames` og `takes`, `left` får tilbake det jeg tok, og state blir `open`
+  (`validWithdraw`; reglene prøver plass 0–5, da de ikke kan søke i lister).
 - Navn kan ikke forfalskes: `fromName`, `toName` og nytt navn i `helperNames` må være lik
   `displayName` i medlemsdokumentet (`memberName()` i reglene).
 - Reglene testes automatisk (emulator + `@firebase/rules-unit-testing`) fra første gang de skrives.

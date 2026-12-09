@@ -377,6 +377,9 @@ forespørslene? Var appen åpen? Er svaret stort sett nei, gjør steg 10 før st
 - Ta noen av pasientene (Rikard 9. des): den som svarer velger antall («Ta 1 · Ta 2 · Alle 3»).
   Antallet trekkes fra, den som spurte får beskjed («✓ Kari tar 1 pasient»), og kortet står åpent
   med det som gjenstår til alt er tatt. Gjelder både «Noen må ta pasienter» og «Kan ta X pasienter».
+- Angre (Rikard 9. des): etter «Jeg kommer» / «Ta 1» / «Ja, ta mine pasienter» står «Angre» i 10 sek.
+  Senere: «Jeg kan likevel ikke (gi tilbake 1)» på hjelpekortet. Antallet legges tilbake og kortet
+  blir åpent igjen for de andre.
 - Nye i DIPS (Rikard 9. des): egen hjelpeknapp «📋 Nye i DIPS» med antall til vurdering, varsel til
   alle på jobb, og kolleger tar med «Ta 1 · Ta 2». Gjør deg ikke Opptatt.
   «✓ Sjekket, ingen nye» og linja «Sist sjekket DIPS 11:40 · Rikard» på forsiden (valgt 9. des).

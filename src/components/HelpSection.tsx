@@ -26,6 +26,7 @@ import { placeNameFrom, type Place } from '@/lib/places';
 import {
   acceptRequest,
   closeRequest,
+  withdrawRequest,
   helpersText,
   replyToRequest,
   sendRequest,
@@ -44,6 +45,9 @@ const HELP_BLUE = colors.help;
 
 /** Hurtigvalg under «Jeg kommer»: kommer + kort svar i ett trykk (valgt 8. des). */
 const QUICK_COME = ['Kommer om 5 min', 'Kommer om 10 min'];
+
+/** Så lenge «Angre» vises etter Ta / Jeg kommer (Rikard 9. des). */
+const UNDO_MS = 10_000;
 
 /** Så mange «Trenger hjelp nå»-kort vises før «+N forespørsler til» (UX-gjennomgang 8. des). */
 const MAX_OPEN_SHOWN = 2;
@@ -121,6 +125,23 @@ export function HelpSection({
   const [showAllOpen, setShowAllOpen] = useState(false);
   // Borte: andres forespørsler er samlet i én linje til man trykker «Vis» (UX-gjennomgang 8. des).
   const [showWhileOff, setShowWhileOff] = useState(false);
+  // «Angre» i 10 sekunder etter Ta / Jeg kommer (Rikard 9. des).
+  const [undo, setUndo] = useState<{
+    id: string;
+    text: string;
+    until: number;
+    prevStatus?: Status;
+  } | null>(null);
+  const [tick, setTick] = useState(Date.now());
+  useEffect(() => {
+    if (!undo) return;
+    const t = setInterval(() => {
+      const n = Date.now();
+      setTick(n);
+      if (n >= undo.until) setUndo(null);
+    }, 500);
+    return () => clearInterval(t);
+  }, [undo]);
 
   // Har jeg selv byttet status etter «Jeg kommer», skal appen ikke spørre «Ferdig?».
   useEffect(() => {
@@ -228,11 +249,43 @@ export function HelpSection({
         return;
       }
       notifyPush(team, r.id, 'kommer');
+      const n = take ?? (partial(r) ? r.left : undefined);
+      const undoText =
+        r.kind === 'kapasitet'
+          ? `${r.fromName} tar ${n ? patients(n) : 'pasientene dine'} for deg`
+          : r.kind === 'dips'
+            ? `Du tar ${n ? patients(n) : 'pasientene'} fra DIPS`
+            : r.kind === 'pasienter' && n
+              ? `Du tar ${patients(n)} for ${r.fromName}`
+              : `Du kommer til ${r.fromName}`;
+      const until = Date.now() + UNDO_MS;
       // Å ta imot et tilbud, eller ta en ny fra DIPS (vurderes senere), gjør meg ikke opptatt.
-      if (NOT_BUSY_KINDS.includes(r.kind)) return;
+      if (NOT_BUSY_KINDS.includes(r.kind)) {
+        setUndo({ id: r.id, text: undoText, until });
+        return;
+      }
       // «Jeg kommer» setter meg Opptatt (valgt 8. des), så ingen andre spør meg imens.
-      if (me.status !== 'opptatt') await onSetStatus('opptatt');
+      const prevStatus = me.status !== 'opptatt' ? me.status : undefined;
+      setUndo({ id: r.id, text: undoText, until, prevStatus });
+      if (prevStatus) await onSetStatus('opptatt');
       updateMemory((m) => markBusy(m, r.id, Date.now()));
+    });
+  }
+
+  /**
+   * «Angre» (de første 10 sekundene) eller «Jeg kan likevel ikke» (senere): tar meg ut, og det
+   * jeg tok legges tilbake på kortet. Satte «Jeg kommer» meg Opptatt, går jeg tilbake.
+   */
+  function withdraw(r: { id: string; kind: string; fromName: string }, backTo?: Status) {
+    run(`angre-${r.id}`, async () => {
+      setUndo(null);
+      const ok = await withdrawRequest(team, r.id, uid);
+      if (!ok) {
+        setNotice(`Kunne ikke angre: ${r.fromName} har avsluttet forespørselen.`);
+        return;
+      }
+      updateMemory((m) => markDone(m, [r.id]));
+      if (backTo && me.status === 'opptatt') await onSetStatus(backTo);
     });
   }
 
@@ -738,6 +791,25 @@ export function HelpSection({
     <View style={styles.wrap}>
       {notice && <Text style={styles.notice}>{notice}</Text>}
 
+      {undo && (
+        <View style={styles.undoBar} aria-live="polite">
+          <Text style={[styles.undoText, styles.flex]}>✓ {undo.text}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Angre"
+            disabled={busy === `angre-${undo.id}`}
+            onPress={() => {
+              const r = requests.find((x) => x.id === undo.id);
+              if (r) withdraw(r, undo.prevStatus);
+            }}
+            style={({ pressed }) => [styles.undoButton, pressed && { opacity: 0.7 }]}>
+            <Text style={styles.undoButtonText}>
+              Angre ({Math.max(1, Math.ceil((undo.until - tick) / 1000))})
+            </Text>
+          </Pressable>
+        </View>
+      )}
+
       {offDuty && !mine && (
         <View style={[styles.card, styles.startCard]}>
           <Text style={styles.bigLine} accessibilityRole="header">
@@ -806,6 +878,19 @@ export function HelpSection({
               busy={busy === `ferdig-${r.id}`}
               onPress={() => finish([r.id], !NOT_BUSY_KINDS.includes(r.kind))}
             />
+            <Pressable
+              accessibilityRole="button"
+              disabled={busy === `angre-${r.id}`}
+              onPress={() => withdraw(r, NOT_BUSY_KINDS.includes(r.kind) ? undefined : 'ledig')}
+              style={({ pressed }) => [
+                styles.linkButton,
+                styles.center,
+                pressed && { opacity: 0.6 },
+              ]}>
+              <Text style={styles.linkText}>
+                {took ? `Jeg kan likevel ikke (gi tilbake ${took})` : 'Jeg kan likevel ikke'}
+              </Text>
+            </Pressable>
           </View>
         );
       })}
@@ -1062,6 +1147,27 @@ const styles = StyleSheet.create({
   numberBox: { gap: 8 },
   numbers: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   takeBox: { gap: 6 },
+  undoBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: radius.md,
+    backgroundColor: colors.primarySoft,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+  },
+  undoText: { fontSize: 16, fontWeight: '700', color: colors.text },
+  undoButton: {
+    minHeight: 44,
+    paddingHorizontal: 16,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  undoButtonText: { fontSize: 16, fontWeight: '800', color: '#FFFFFF' },
   dipsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

@@ -541,6 +541,87 @@ describe('hjelpeforespørsler', () => {
       await assertSucceeds(updateDoc(reqRef('kari'), come('kari', 'Kari')));
     });
   });
+
+  describe('angre / «Jeg kan likevel ikke» (Rikard 9. des)', () => {
+    const pas = () => request('anna', { kind: 'pasienter', count: 3, left: 3, takes: [] });
+
+    it('hjelper kan trekke seg, og antallet legges tilbake', async () => {
+      await setDoc(reqRef('anna'), pas());
+      await updateDoc(reqRef('kari'), {
+        ...come('kari', 'Kari', [], [], 'open'),
+        left: 2,
+        takes: [1],
+      });
+      await updateDoc(reqRef('per'), {
+        ...come('per', 'Per', ['kari'], ['Kari'], 'accepted'),
+        left: 0,
+        takes: [1, 2],
+      });
+      // Feil antall tilbake eller feil liste stoppes.
+      await assertFails(
+        updateDoc(reqRef('kari'), {
+          helperUids: ['per'],
+          helperNames: ['Per'],
+          takes: [2],
+          left: 2,
+          state: 'open',
+        }),
+      );
+      await assertFails(
+        updateDoc(reqRef('kari'), {
+          helperUids: ['per'],
+          helperNames: ['Per'],
+          takes: [1, 2],
+          left: 1,
+          state: 'open',
+        }),
+      );
+      // Kan ikke fjerne en annen.
+      await assertFails(
+        updateDoc(reqRef('kari'), {
+          helperUids: ['kari'],
+          helperNames: ['Kari'],
+          takes: [1],
+          left: 2,
+          state: 'open',
+        }),
+      );
+      // Må bli åpen igjen.
+      await assertFails(
+        updateDoc(reqRef('kari'), {
+          helperUids: ['per'],
+          helperNames: ['Per'],
+          takes: [2],
+          left: 1,
+          state: 'accepted',
+        }),
+      );
+      await assertSucceeds(
+        updateDoc(reqRef('kari'), {
+          helperUids: ['per'],
+          helperNames: ['Per'],
+          takes: [2],
+          left: 1,
+          state: 'open',
+        }),
+      );
+      const d = (await getDoc(reqRef('anna'))).data()!;
+      expect(d.left).toBe(1);
+      expect(d.state).toBe('open');
+    });
+
+    it('vanlig «Jeg kommer» kan angres, men ikke av andre eller når den er lukket', async () => {
+      await setDoc(reqRef('anna'), request('anna'));
+      await updateDoc(reqRef('kari'), come('kari', 'Kari'));
+      const back = { helperUids: [], helperNames: [], state: 'open' };
+      await assertFails(updateDoc(reqRef('per'), back));
+      await assertFails(updateDoc(reqRef('kari'), { ...back, left: 1, takes: [] }));
+      await assertSucceeds(updateDoc(reqRef('kari'), back));
+      await updateDoc(reqRef('kari'), come('kari', 'Kari'));
+      await updateDoc(reqRef('anna'), { state: 'closed' });
+      await assertFails(updateDoc(reqRef('kari'), back));
+    });
+  });
 });
 
 describe('spør direkte og varsle alle', () => {
