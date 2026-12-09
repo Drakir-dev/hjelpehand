@@ -86,6 +86,10 @@ type Props = {
   onSetCanTake: (count: number | null) => Promise<void>;
   /** Peker på «Be om hjelp», så den faste knappen nederst vet om den synes (valgt 8. des). */
   askRef?: RefObject<HostInstance | null>;
+  /** Forespørsler jeg har skjult med «Kan ikke nå». */
+  hidden: string[];
+  onHide: (id: string) => void;
+  onShowHidden: () => void;
 };
 
 export function HelpSection({
@@ -105,8 +109,14 @@ export function HelpSection({
   onSetStatus,
   onSetCanTake,
   askRef,
+  hidden,
+  onHide,
+  onShowHidden,
 }: Props) {
-  const { mine, open, helping: helpingAll, helped } = splitRequests(requests, uid);
+  const { mine, open: openAll, helping: helpingAll, helped } = splitRequests(requests, uid);
+  // «Kan ikke nå» (Rikard 9. des): skjult bare for meg, på denne enheten.
+  const open = openAll.filter((r) => !hidden.includes(r.id));
+  const hiddenCount = openAll.length - open.length;
   const dipsCheck = useDipsCheck(team);
   const [memory, updateMemory] = useHelpMemory(team, uid);
   // Hjelpekort jeg har trykket «Ferdig» på, vises ikke mer.
@@ -1012,6 +1022,19 @@ export function HelpSection({
                   />
                 ),
               )}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Kan ikke nå: skjul ${offer ? 'tilbudet' : 'forespørselen'} fra ${r.fromName}`}
+                onPress={() => onHide(r.id)}
+                style={({ pressed }) => [
+                  styles.linkButton,
+                  styles.center,
+                  pressed && { opacity: 0.6 },
+                ]}>
+                <Text style={styles.hideText}>
+                  {offer ? 'Trenger ikke nå – skjul' : 'Kan ikke nå – skjul'}
+                </Text>
+              </Pressable>
             </View>
           );
         },
@@ -1026,6 +1049,17 @@ export function HelpSection({
             {showAllOpen
               ? 'Vis færre'
               : `+${open.length - MAX_OPEN_SHOWN} ${open.length - MAX_OPEN_SHOWN === 1 ? 'forespørsel' : 'forespørsler'} til ▾`}
+          </Text>
+        </Pressable>
+      )}
+      {hiddenCount > 0 && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onShowHidden}
+          style={({ pressed }) => [styles.hiddenRow, pressed && { opacity: 0.7 }]}>
+          <Text style={styles.hiddenText}>
+            {hiddenCount === 1 ? '1 skjult forespørsel' : `${hiddenCount} skjulte forespørsler`} ·{' '}
+            <Text style={styles.hiddenLink}>Vis igjen</Text>
           </Text>
         </Pressable>
       )}
@@ -1088,6 +1122,10 @@ const styles = StyleSheet.create({
   heading: { fontSize: 20, fontWeight: '800', color: colors.text },
   linkButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   linkText: { fontSize: 16, fontWeight: '700', color: colors.link },
+  hideText: { fontSize: 15, fontWeight: '700', color: colors.muted },
+  hiddenRow: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
+  hiddenText: { fontSize: 15, color: colors.muted },
+  hiddenLink: { fontWeight: '800', color: colors.link },
   startCard: { borderWidth: 2, borderColor: '#15803D' },
   startButton: {
     minHeight: 72,

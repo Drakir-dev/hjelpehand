@@ -57,6 +57,8 @@ export function computeAlerts(
   requests: HelpRequest[],
   myUid: string,
   myStatus: ShownStatus,
+  /** Skjult med «Kan ikke nå»: ingen varsel om ny forespørsel eller svar (Rikard 9. des). */
+  hidden: string[] = [],
 ): { alerts: Alert[]; memory: AlertMemory } {
   const alerts: Alert[] = [];
   const alerted = new Set(memory.alerted);
@@ -64,6 +66,7 @@ export function computeAlerts(
   const repliesSeen = new Map(memory.repliesSeen);
 
   for (const r of requests) {
+    const isHidden = hidden.includes(r.id) && r.fromUid !== myUid && !r.helperUids.includes(myUid);
     // Nye hjelpere på min forespørsel (svar de skrev samtidig, følger med i samme varsel).
     const cameNow = new Map<string, Alert & { type: 'kommer' }>();
     if (r.fromUid === myUid && r.state !== 'closed') {
@@ -90,7 +93,7 @@ export function computeAlerts(
         const came = cameNow.get(x.uid);
         if (came && came.text === undefined) {
           came.text = x.text;
-        } else if (x.uid !== myUid && inConversation(r, myUid, i)) {
+        } else if (!isHidden && x.uid !== myUid && inConversation(r, myUid, i)) {
           alerts.push({ type: 'svar', request: r, name: x.name, text: x.text });
         }
       }
@@ -98,6 +101,11 @@ export function computeAlerts(
     repliesSeen.set(r.id, r.replies.length);
 
     if (r.fromUid === myUid) continue;
+    if (isHidden) {
+      // Vises den igjen senere, skal den ikke varsle på nytt.
+      alerted.add(r.id);
+      continue;
+    }
     const needsMe = r.state === 'open' && !r.helperUids.includes(myUid);
     if (needsMe && shouldAlertMe(r, myUid, myStatus) && !alerted.has(r.id)) {
       alerts.push({ type: 'ny', request: r });

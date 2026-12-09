@@ -318,6 +318,13 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   legger det jeg tok tilbake i `left`, og forespørselen blir `open` igjen. Satte «Jeg kommer» meg
   Opptatt, går jeg tilbake til forrige status (Angre) eller Ledig (likevel ikke). Gir ikke varsel;
   kortet til den som spurte oppdateres bare. Virker ikke når forespørselen er avsluttet.
+- **«Kan ikke nå – skjul» (Rikard 9. des: «si at jeg ikke har kapasitet uten at det går varsel»):**
+  liten grå lenke nederst på andres kort i «Trenger hjelp nå» (på tilbud: «Trenger ikke nå – skjul»).
+  Kortet forsvinner bare for meg, og banneret lukkes. Ingen får beskjed, og ingenting skrives til
+  Firestore: skjulte id-er huskes på enheten for dagens arbeidsdag (`src/lib/hiddenRequests.ts`).
+  Skjulte gir ingen nye varsler i åpen app (heller ikke når jeg blir Ledig, eller om nye svar;
+  `hidden` i `computeAlerts`), og varsler ikke når de vises igjen. Under kortene står
+  «1 skjult forespørsel · Vis igjen». Varselet på låst skjerm er allerede sendt og påvirkes ikke.
 - **Nye i DIPS (Rikard 9. des):** den som sjekker DIPS (journalsystemet) og ikke kan ta alle selv,
   trykker «📋 Nye i DIPS» under «Be om hjelp», velger antall (1–6, aldri hvem) og trykker «Send – DIPS». Stedet er alltid DIPS
   (`DIPS_PLACE` = `dips` i places.ts, ikke i stedslista; Rikard 9. des), så det er ingen stedsvalg. «Varsle

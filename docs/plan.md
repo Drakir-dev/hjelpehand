@@ -380,6 +380,8 @@ forespørslene? Var appen åpen? Er svaret stort sett nei, gjør steg 10 før st
 - Angre (Rikard 9. des): etter «Jeg kommer» / «Ta 1» / «Ja, ta mine pasienter» står «Angre» i 10 sek.
   Senere: «Jeg kan likevel ikke (gi tilbake 1)» på hjelpekortet. Antallet legges tilbake og kortet
   blir åpent igjen for de andre.
+- «Kan ikke nå – skjul» (Rikard 9. des): skjuler et kort bare for meg, uten varsel til noen og uten
+  lagring i databasen. «1 skjult forespørsel · Vis igjen» henter det fram.
 - Nye i DIPS (Rikard 9. des): egen hjelpeknapp «📋 Nye i DIPS» med antall til vurdering, varsel til
   alle på jobb, og kolleger tar med «Ta 1 · Ta 2». Gjør deg ikke Opptatt.
   «✓ Sjekket, ingen nye» og linja «Sist sjekket DIPS 11:40 · Rikard» på forsiden (valgt 9. des).
