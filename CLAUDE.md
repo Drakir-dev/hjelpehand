@@ -149,7 +149,7 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   samling `absences`, som er tenkt som datakilden for teamkalenderen. Eieren eller admin sletter
   utløpte når chatten åpnes. «Syk» beholdes som ord (Rikard: ansatte deler det de vil).
 - Etter «Syk»/fravær: «Husk å si fra til leder som vanlig».
-- Data: `teams/{team}/chat/{YYYY-MM}` = `{ msgs: [{ id, uid, name, at, text? | kind: 'bytte'|'sent', day?, sub? }], reacts?, reactMsg? }`
+- Data: `teams/{team}/chat/{YYYY-MM}` = `{ msgs: [{ id, uid, name, at, text? | kind: 'bytte'|'sent', day?, sub?, re? }], reacts?, reactMsg?, ordnet?, ordnetAt? }`
   (én lesing per måned; hovedskjermen lytter bare på denne måneden). Reglene: legg til én melding
   bakerst i eget navn (`validChatMsg`), eller fjern én (egen, eller admin). Maks 2000 per måned.
   `teams/{team}/absences/{id}` = `{ uid, name, kind: 'syk'|'fravaer', sub?, from, to, createdAt, reacts? }`.
@@ -175,7 +175,15 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   - Sendestatus: meldingen vises med en gang med «Sender…», etter 4 sek «Venter på nett…» (sendes av seg
     selv når nettet kommer, så lenge appen er åpen). Avvist → rød «Ikke sendt» med «Prøv igjen» / «Fjern»
     (`sendChatNow` i chatStore). Hurtigknapper og fravær uten dekning: «Ingen dekning nå. Sendes av seg selv…».
-  - Neste (Rikard sa ja): «Ordnet ✅» på vaktbytte og svar på en bestemt melding.
+  - «Ordnet ✅» på vaktbytte: den som spurte (eller admin) trykker «✅ Ordnet» på kortet. Da står det
+    «har byttet vakt · ✅ Ordnet», «Jeg kan» forsvinner og kalenderen viser ikke byttet. Angres i menyen
+    («Ikke ordnet likevel»). Lagres som `ordnet.{meldings-id}` = true i månedsdokumentet, med `ordnetAt` =
+    plassen i listen (reglene sjekker eier og type der, `validOrdnet`).
+  - Svar på en melding: trykk på meldingen → «↩️ Svar». Feltet får stripen «Svar til Kari», og svaret
+    viser et lite sitat. Bare id-en lagres (`re` i meldingen, bare på tekst), aldri en kopi av teksten.
+    «Jeg kan» på vaktbytte er et svar på byttet. Den som fikk svar, varsles på låst skjerm uansett
+    chatvalg, unntatt «Aldri» (bare når den opprinnelige meldingen er i samme måned; `replyToUid` i
+    `planChatPush`).
 
 ## Teamkalender (valgt 8. des)
 - Erstatter papirkalenderen. Ligger **inne i teamchatten** (Rikard 8. des: papirkalenderen har bare

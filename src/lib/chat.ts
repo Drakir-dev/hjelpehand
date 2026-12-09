@@ -24,6 +24,12 @@ export type ChatMsg = {
   sub?: string;
   /** Reaksjoner: uid → reaksjon (lagret i `reacts.{id}` i månedsdokumentet). */
   reacts?: Reacts;
+  /** Svar på en annen melding (dens id). Bare tekstmeldinger. */
+  re?: string;
+  /** Vaktbytte som er ordnet (`ordnet.{id}` i månedsdokumentet). */
+  ordnet?: boolean;
+  /** Plassen i månedens liste (reglene trenger den for «Ordnet»). */
+  index?: number;
   /** Måneden meldingen er lagret i (for sletting). */
   month: string;
   /** Det lagrede objektet, så sletting kan fjerne nøyaktig det. */
@@ -225,6 +231,21 @@ export function firstUnreadIndex(items: TimelineItem[], myUid: string, lastSeen:
   });
 }
 
+/** Kort tekst om en melding, til «Svar til …»-stripen. */
+export function msgPreview(m: ChatMsg, today?: string): string {
+  const t =
+    m.kind === 'bytte'
+      ? `🔁 Vil bytte vakt ${m.day ? dayLabel(m.day, today).toLowerCase() : ''}`.trim()
+      : m.kind === 'sent'
+        ? `⏰ Kommer sent ${m.day ? dayLabel(m.day, today).toLowerCase() : ''}`.trim()
+        : (m.text ?? '');
+  return t.length > 60 ? `${t.slice(0, 59)}…` : t;
+}
+
+/** Meldingen et svar gjelder, hvis den er lastet. */
+export const findMsg = (msgs: ChatMsg[], id: string | undefined) =>
+  id ? msgs.find((m) => m.id === id) : undefined;
+
 /** Kort, tilfeldig id for en melding i månedslisten. */
 export function newMsgId(): string {
   const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -234,7 +255,11 @@ export function newMsgId(): string {
 }
 
 /** Leser ett element fra `msgs`-listen. Ukjent form → null. */
-export function toChatMsg(month: string, raw: unknown, reacts?: unknown): ChatMsg | null {
+export function toChatMsg(
+  month: string,
+  raw: unknown,
+  extra: { reacts?: unknown; ordnet?: unknown; index?: number } = {},
+): ChatMsg | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   const at = r.at as { toDate?: () => Date } | undefined;
@@ -250,7 +275,10 @@ export function toChatMsg(month: string, raw: unknown, reacts?: unknown): ChatMs
     kind: r.kind === 'bytte' || r.kind === 'sent' ? r.kind : undefined,
     day: typeof r.day === 'string' ? r.day : undefined,
     sub: typeof r.sub === 'string' ? r.sub : undefined,
-    reacts: toReacts(reacts),
+    reacts: toReacts(extra.reacts),
+    re: typeof r.re === 'string' && !r.kind ? r.re : undefined,
+    ordnet: r.kind === 'bytte' && extra.ordnet === true ? true : undefined,
+    index: extra.index,
     month,
     raw: r,
   };

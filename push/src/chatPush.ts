@@ -22,6 +22,8 @@ export type ChatPushMsg = {
   kind?: string;
   day?: string;
   sub?: string;
+  /** Svar på denne meldingen (id). */
+  re?: string;
 };
 
 const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
@@ -43,6 +45,7 @@ export function toChatMsgPush(raw: unknown): ChatPushMsg | null {
     kind: str(r.kind),
     day: str(r.day),
     sub: str(r.sub),
+    re: str(r.re),
   };
 }
 
@@ -105,6 +108,7 @@ export type ChatPlan =
 /**
  * Hvem skal ha varsel. Bare den som skrev, rett etter sending, kan be om det.
  * `prefs`: valget til hver som har slått på varsler (uid → valg).
+ * `replyToUid`: den som fikk svar (9. des). Varsles uansett valg, unntatt «Aldri».
  */
 export function planChatPush(
   i: ChatItem,
@@ -112,6 +116,7 @@ export function planChatPush(
   members: PushMember[],
   prefs: Map<string, ChatPref>,
   now: Date,
+  replyToUid?: string,
 ): ChatPlan {
   const owner = i.type === 'msg' ? i.msg.uid : i.abs.uid;
   const at = i.type === 'msg' ? i.msg.at : i.abs.at;
@@ -125,7 +130,7 @@ export function planChatPush(
     .filter((m) => {
       const pref = prefs.get(m.uid)!;
       if (pref === 'aldri') return false;
-      if (pref === 'alltid') return true;
+      if (pref === 'alltid' || m.uid === replyToUid) return true;
       if (pref === 'viktig' && important) return true;
       return shownStatus(m, now) !== 'ikke_pa_jobb';
     })

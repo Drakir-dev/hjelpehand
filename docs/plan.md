@@ -165,7 +165,8 @@ om nye meldinger velges med 🔔 i chatten (standard: fravær og bytter alltid, 
 
 Forbedret etter beste praksis fra Slack/WhatsApp/helseapper (9. des): reaksjoner 👍 ✅ ❤️ 😂 🙏
 uten varsel (også på fravær), en «Nye meldinger»-linje der du slapp, og «Sender…» / «Venter på
-nett…» / «Ikke sendt – prøv igjen». Neste: «Ordnet ✅» på vaktbytte og svar på en bestemt melding.
+nett…» / «Ikke sendt – prøv igjen». Deretter «Ordnet ✅» på vaktbytte og svar på en bestemt
+melding (den som får svar, varsles).
 
 ### Teamkalender (valgt 8. des)
 

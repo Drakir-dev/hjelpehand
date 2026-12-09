@@ -963,6 +963,63 @@ describe('teamchat', () => {
   });
 });
 
+describe('teamchat: svar og ordnet', () => {
+  const MONTH = '2026-12';
+  const chatRef = (uid: string) => doc(db(uid), 'teams', TEAM, 'chat', MONTH);
+  const msg = (uid: string, name: string, id: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    uid,
+    name,
+    at: Timestamp.now(),
+    text: 'Hei alle',
+    ...extra,
+  });
+  const send = (uid: string, m: Record<string, unknown>) =>
+    setDoc(chatRef(uid), { msgs: arrayUnion(m) }, { merge: true });
+
+  it('svar på melding: bare id, bare på tekst', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    await send('kari', msg('kari', 'Kari', 'aaaaaaaa1'));
+    await assertSucceeds(send('ola', msg('ola', 'Ola', 'bbbbbbbb1', { re: 'aaaaaaaa1' })));
+    await assertFails(send('ola', msg('ola', 'Ola', 'bbbbbbbb2', { re: 'IKKE GYLDIG' })));
+    await assertFails(
+      send(
+        'ola',
+        msg('ola', 'Ola', 'bbbbbbbb3', { re: 'aaaaaaaa1', kind: 'bytte', day: '2026-12-11' }),
+      ),
+    );
+  });
+
+  it('ordnet på vaktbytte: bare eier eller admin, bare bytte', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    const bytte: Record<string, unknown> = msg('kari', 'Kari', 'bytte0001', {
+      kind: 'bytte',
+      day: '2026-12-11',
+    });
+    delete bytte.text;
+    await send('kari', bytte);
+    await send('kari', msg('kari', 'Kari', 'tekst0001'));
+    // Ola kan ikke merke Karis bytte.
+    await assertFails(updateDoc(chatRef('ola'), { 'ordnet.bytte0001': true, ordnetAt: 0 }));
+    // Kari kan ikke merke en vanlig melding, eller med feil plass.
+    await assertFails(updateDoc(chatRef('kari'), { 'ordnet.tekst0001': true, ordnetAt: 1 }));
+    await assertFails(updateDoc(chatRef('kari'), { 'ordnet.bytte0001': true, ordnetAt: 1 }));
+    await assertFails(updateDoc(chatRef('kari'), { 'ordnet.bytte0001': 'ja', ordnetAt: 0 }));
+    // Kari kan merke og angre sitt eget.
+    await assertSucceeds(updateDoc(chatRef('kari'), { 'ordnet.bytte0001': true, ordnetAt: 0 }));
+    await assertSucceeds(
+      updateDoc(chatRef('kari'), { 'ordnet.bytte0001': deleteField(), ordnetAt: 0 }),
+    );
+    // Admin kan merke andres.
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'teams', TEAM), { name: 'Fysio Ahus', admins: ['ola'] });
+    });
+    await assertSucceeds(updateDoc(chatRef('ola'), { 'ordnet.bytte0001': true, ordnetAt: 0 }));
+  });
+});
+
 describe('fravær', () => {
   const absRef = (uid: string, id = 'a1') => doc(db(uid), 'teams', TEAM, 'absences', id);
   const abs = (uid: string, name: string, extra: Record<string, unknown> = {}) => ({

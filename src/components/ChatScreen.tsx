@@ -13,6 +13,7 @@ import {
   TextInput,
   View,
   type ScrollViewInstance,
+  type TextInputInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -42,7 +43,9 @@ import {
   type ChatMsg,
   type TimelineItem,
   REACTIONS,
+  findMsg,
   firstUnreadIndex,
+  msgPreview,
   nextReaction,
   reactionCounts,
   type ReactionId,
@@ -57,6 +60,7 @@ import {
   reactToMsg,
   sendChat,
   sendChatNow,
+  setOrdnet,
   useAbsences,
   useChatMonths,
 } from '@/lib/chatStore';
@@ -81,7 +85,7 @@ type Props = {
   startInCalendar?: boolean;
 };
 
-type PendingMsg = { state: 'sending' | 'slow' | 'failed'; text: string; at: Date };
+type PendingMsg = { state: 'sending' | 'slow' | 'failed'; text: string; at: Date; re?: string };
 
 /** Så lenge venter vi på serveren før vi sier «Venter på nett». */
 const OFFLINE_MS = 4000;
@@ -158,6 +162,7 @@ export function ChatScreen({
   const [oldestLoaded, setOldestLoaded] = useState(month > FIRST_MONTH ? prevMonth(month) : month);
   const current = absences.filter((a) => a.to >= today);
   const items = timeline(live, current);
+  const allMsgs = older.length ? [...older, ...live] : live;
   const [text, setText] = useState('');
   const [mode, setMode] = useState<Mode>(null);
   const [error, setError] = useState<string | null>(null);
@@ -181,6 +186,9 @@ export function ChatScreen({
   const [seenAtOpen] = useState(() => lastSeen ?? null);
   /** Meldinger jeg har sendt som serveren ikke har tatt imot ennå, eller som feilet. */
   const [pending, setPending] = useState<Record<string, PendingMsg>>({});
+  /** Meldingen jeg svarer på (vises som stripe over feltet). */
+  const [replyTo, setReplyTo] = useState<ChatMsg | null>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   /** Er listen scrollet helt ned? Da følger den med nye meldinger. */
   const atBottom = useRef(true);
   const didFirstScroll = useRef(false);
@@ -237,10 +245,10 @@ export function ChatScreen({
   }
 
   /** Sender en tekstmelding og viser «Sender…» / «Ikke sendt» ved den. */
-  function postText(t: string) {
-    const { id, done } = sendChatNow(me, { text: t });
+  function postText(t: string, re?: string) {
+    const { id, done } = sendChatNow(me, { text: t, re });
     atBottom.current = true;
-    setPending((p) => ({ ...p, [id]: { state: 'sending', text: t, at: new Date() } }));
+    setPending((p) => ({ ...p, [id]: { state: 'sending', text: t, at: new Date(), re } }));
     const timer = setTimeout(
       () =>
         setPending((p) =>
@@ -266,7 +274,19 @@ export function ChatScreen({
       const { [id]: _gone, ...rest } = all;
       return rest;
     });
-    postText(p.text);
+    postText(p.text, p.re);
+  }
+
+  function markOrdnet(m: ChatMsg, done: boolean) {
+    setSelected(null);
+    setOrdnet(team, m, done).catch(() => setError('Kunne ikke lagre. Prøv igjen.'));
+  }
+
+  function startReply(m: ChatMsg) {
+    setSelected(null);
+    setMode(null);
+    setReplyTo(m);
+    setTimeout(() => inputRef.current?.focus(), 50);
   }
 
   function dropFailed(id: string) {
@@ -296,7 +316,8 @@ export function ChatScreen({
     }
     setError(null);
     setText('');
-    postText(text.trim());
+    postText(text.trim(), replyTo?.id);
+    setReplyTo(null);
   }
 
   async function loadOlder() {
@@ -384,15 +405,29 @@ export function ChatScreen({
       textStyle = styles.text;
       body = (
         <>
-          <Text style={styles.eventTitle}>🔁 {m.name} vil bytte vakt</Text>
+          <Text style={styles.eventTitle}>
+            🔁 {m.name} {m.ordnet ? 'har byttet vakt' : 'vil bytte vakt'}
+          </Text>
           <Text style={styles.eventSub}>{m.day ? dayLabel(m.day, today) : ''}</Text>
           {m.text ? <Text style={styles.text}>{m.text}</Text> : null}
-          {!mine && !inSearch && m.day && (
+          {m.ordnet && <Text style={styles.ordnet}>✅ Ordnet</Text>}
+          {!m.ordnet && !inSearch && canDelete(m.uid) && m.index !== undefined && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => markOrdnet(m, true)}
+              style={({ pressed }) => [styles.small, pressed && styles.pressed]}>
+              <Text style={styles.smallText}>✅ Ordnet</Text>
+            </Pressable>
+          )}
+          {!m.ordnet && !mine && !inSearch && m.day && (
             <Pressable
               accessibilityRole="button"
               onPress={() =>
                 run(() =>
-                  sendChat(me, { text: `🙋 Jeg kan ta vakta di ${dayLabel(m.day!)}, ${m.name}` }),
+                  sendChat(me, {
+                    text: `🙋 Jeg kan ta vakta di ${dayLabel(m.day!)}, ${m.name}`,
+                    re: m.id,
+                  }),
                 )
               }
               style={({ pressed }) => [styles.small, pressed && styles.pressed]}>
@@ -417,6 +452,20 @@ export function ChatScreen({
       body = (
         <>
           {!mine && <Text style={styles.name}>{i.msg.name}</Text>}
+          {i.msg.re &&
+            (() => {
+              const orig = findMsg(allMsgs, i.msg.re);
+              return (
+                <View style={[styles.quote, mine && styles.quoteMe]}>
+                  <Text style={[styles.quoteName, mine && styles.quoteTextMe]} numberOfLines={1}>
+                    ↩️ {orig ? orig.name : 'Svar'}
+                  </Text>
+                  <Text style={[styles.quoteText, mine && styles.quoteTextMe]} numberOfLines={1}>
+                    {orig ? msgPreview(orig, today) : 'en eldre melding'}
+                  </Text>
+                </View>
+              );
+            })()}
           <Text style={textStyle}>{i.msg.text}</Text>
         </>
       );
@@ -509,6 +558,22 @@ export function ChatScreen({
                   {c.emoji} {c.who.join(', ')}
                 </Text>
               ))}
+              {i.type === 'msg' && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => startReply(i.msg)}
+                  style={({ pressed }) => [styles.small, pressed && styles.pressed]}>
+                  <Text style={styles.smallText}>↩️ Svar</Text>
+                </Pressable>
+              )}
+              {i.type === 'msg' && i.msg.ordnet && canDelete(i.msg.uid) && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => markOrdnet(i.msg, false)}
+                  style={({ pressed }) => [styles.small, pressed && styles.pressed]}>
+                  <Text style={styles.smallText}>Ikke ordnet likevel</Text>
+                </Pressable>
+              )}
               {deletable && (
                 <Pressable
                   accessibilityRole="button"
@@ -896,8 +961,28 @@ export function ChatScreen({
                     </Pressable>
                   ))}
                 </View>
+                {replyTo && (
+                  <View style={styles.replyBar}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={styles.quoteName} numberOfLines={1}>
+                        ↩️ Svar til {replyTo.uid === uid ? 'deg selv' : replyTo.name}
+                      </Text>
+                      <Text style={styles.quoteText} numberOfLines={1}>
+                        {msgPreview(replyTo, today)}
+                      </Text>
+                    </View>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Ikke svar likevel"
+                      onPress={() => setReplyTo(null)}
+                      style={({ pressed }) => [styles.replyClose, pressed && styles.pressed]}>
+                      <Text style={styles.replyCloseText}>✕</Text>
+                    </Pressable>
+                  </View>
+                )}
                 <View style={styles.inputRow}>
                   <TextInput
+                    ref={inputRef}
                     value={text}
                     onChangeText={(t) => {
                       setText(t);
@@ -1251,6 +1336,35 @@ const styles = StyleSheet.create({
   },
   pickEmoji: { fontSize: 26 },
   pickWho: { fontSize: 14, color: colors.muted },
+  ordnet: { fontSize: 15, fontWeight: '800', color: colors.green },
+  quote: {
+    borderLeftWidth: 3,
+    borderLeftColor: colors.primary,
+    backgroundColor: colors.neutralBg,
+    borderRadius: 6,
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    marginBottom: 2,
+  },
+  quoteMe: { borderLeftColor: '#FFFFFF', backgroundColor: 'rgba(255,255,255,0.18)' },
+  quoteName: { fontSize: 13, fontWeight: '800', color: colors.primaryDark },
+  quoteText: { fontSize: 14, color: colors.muted },
+  quoteTextMe: { color: '#FFFFFF' },
+  replyBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderLeftWidth: 3,
+    borderLeftColor: colors.primary,
+    backgroundColor: colors.neutralBg,
+    borderRadius: 8,
+    paddingLeft: 10,
+    maxWidth: 560,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  replyClose: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  replyCloseText: { fontSize: 18, fontWeight: '800', color: colors.muted },
   failed: {
     backgroundColor: colors.redBg,
     borderRadius: 18,

@@ -198,6 +198,7 @@ async function notifyChat(
   const doc = (await res.json()) as FsDoc;
 
   let item: ChatItem | null = null;
+  let replyToUid: string | undefined;
   if (type === 'abs') {
     const abs = toChatAbsence(id, fsFields(doc.fields));
     if (abs) item = { type: 'abs', abs };
@@ -206,6 +207,13 @@ async function notifyChat(
     const raw = Array.isArray(msgs) ? msgs.find((m) => (m as { id?: unknown })?.id === id) : null;
     const msg = raw ? toChatMsgPush(raw) : null;
     if (msg) item = { type: 'msg', msg };
+    // Svar på en melding i samme måned: den som fikk svar, varsles.
+    const target =
+      msg?.re && Array.isArray(msgs)
+        ? msgs.find((m) => (m as { id?: unknown })?.id === msg.re)
+        : null;
+    const t = (target as { uid?: unknown } | null)?.uid;
+    if (typeof t === 'string') replyToUid = t;
   }
   if (!item) return json({ error: 'finnes ikke' }, 404, headers);
 
@@ -217,7 +225,7 @@ async function notifyChat(
   const prefs = new Map<string, ChatPref>();
   for (const s of subs) if (s.sub) prefs.set(s.sub.uid, s.pref);
 
-  const plan = planChatPush(item, uid, memberDocs.map(toMember), prefs, new Date());
+  const plan = planChatPush(item, uid, memberDocs.map(toMember), prefs, new Date(), replyToUid);
   if (!plan.ok) return json({ error: plan.reason }, plan.status, headers);
   const wanted = new Set(plan.recipients);
   const targets = subs

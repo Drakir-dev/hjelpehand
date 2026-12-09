@@ -40,10 +40,12 @@ const monthRef = (team: string, month: string) => doc(db, 'teams', team, 'chat',
 function msgsFrom(month: string, data: Record<string, unknown> | undefined): ChatMsg[] {
   const list = Array.isArray(data?.msgs) ? (data!.msgs as unknown[]) : [];
   const reacts = (data?.reacts ?? {}) as Record<string, unknown>;
+  const ordnet = (data?.ordnet ?? {}) as Record<string, unknown>;
   return list
-    .map((r) => {
+    .map((r, index) => {
       const id = (r as { id?: unknown } | null)?.id;
-      return toChatMsg(month, r, typeof id === 'string' ? reacts[id] : undefined);
+      const key = typeof id === 'string' ? id : '';
+      return toChatMsg(month, r, { reacts: reacts[key], ordnet: ordnet[key], index });
     })
     .filter((m): m is ChatMsg => m !== null);
 }
@@ -87,13 +89,14 @@ type Sender = { team: string; uid: string; name: string };
  */
 export function sendChatNow(
   { team, uid, name }: Sender,
-  content: { text?: string; kind?: ChatKind; day?: string; sub?: string },
+  content: { text?: string; kind?: ChatKind; day?: string; sub?: string; re?: string },
 ): { id: string; done: Promise<void> } {
   const msg: Record<string, unknown> = { id: newMsgId(), uid, name, at: Timestamp.now() };
   if (content.text) msg.text = content.text.trim();
   if (content.kind) msg.kind = content.kind;
   if (content.day) msg.day = content.day;
   if (content.sub) msg.sub = content.sub;
+  if (content.re && !content.kind) msg.re = content.re;
   const month = monthOf(workDayFor());
   const id = msg.id as string;
   const done = setDoc(monthRef(team, month), { msgs: arrayUnion(msg) }, { merge: true }).then(() =>
@@ -105,7 +108,7 @@ export function sendChatNow(
 /** Som `sendChatNow`, men venter til meldingen er sendt. */
 export function sendChat(
   sender: Sender,
-  content: { text?: string; kind?: ChatKind; day?: string; sub?: string },
+  content: { text?: string; kind?: ChatKind; day?: string; sub?: string; re?: string },
 ) {
   return sendChatNow(sender, content).done;
 }
@@ -116,6 +119,15 @@ export function reactToMsg(team: string, uid: string, msg: ChatMsg, r: ReactionI
     [`reacts.${msg.id}.${uid}`]: r ?? deleteField(),
     // Reglene trenger å vite hvilken melding som endres.
     reactMsg: msg.id,
+  });
+}
+
+/** «Ordnet ✅» på et vaktbytte (eier eller admin). `index` = plassen i månedens liste. */
+export function setOrdnet(team: string, msg: ChatMsg, done: boolean) {
+  return updateDoc(monthRef(team, msg.month), {
+    [`ordnet.${msg.id}`]: done ? true : deleteField(),
+    // Reglene sjekker eier og type på meldingen på denne plassen.
+    ordnetAt: msg.index ?? -1,
   });
 }
 
