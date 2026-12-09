@@ -57,6 +57,7 @@ import { useNow } from '@/lib/useNow';
 import { activeItem, busyText, itemsForDay } from '@/lib/plan';
 import { useTeamPlan } from '@/lib/planStore';
 import { needsDailyReset, osloMinutes, shownStatus, workDayFor } from '@/lib/workDay';
+import { setErrorReporter } from '@/lib/errorReporter';
 import { font } from '@/config/typography';
 
 type Props = { uid: string; membership: Membership; onLeft: () => void };
@@ -147,6 +148,14 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   useEffect(() => {
     if (me === null) onLeft();
   }, [me, onLeft]);
+
+  // Automatiske feilrapporter sendes i mitt navn (errorReporter.ts).
+  const myName = me?.displayName;
+  useEffect(() => {
+    if (!myName) return;
+    setErrorReporter({ team, uid, name: myName });
+    return () => setErrorReporter(null);
+  }, [team, uid, myName]);
 
   // Nattlig nullstilling: én skriving per ny arbeidsdag, aldri i løkke.
   const resetDoneFor = useRef<string | null>(null);
