@@ -102,7 +102,7 @@ export function ColleagueList({
             {isNew && <Text style={styles.newBadge}>Ny</Text>}
           </View>
           <View style={styles.detailLine}>
-            <Text style={[styles.pill, { backgroundColor: info.tint, color: '#0F172A' }]}>
+            <Text style={[styles.pill, { backgroundColor: info.tint, color: colors.text }]}>
               {info.label}
             </Text>
             {active && <Text style={styles.where}>{placeNameFrom(places, m.place)}</Text>}
@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
     gap: 4,
     padding: 4,
     borderRadius: 999,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.neutralBg,
     marginBottom: 4,
   },
   tab: {
@@ -224,13 +224,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 4,
   },
-  tabOn: { backgroundColor: '#FFFFFF', boxShadow: '0 1px 4px rgba(15,23,42,0.12)' },
-  tabText: { fontSize: 15, fontWeight: '700', color: '#475569' },
-  tabTextOn: { color: colors.primary },
+  tabOn: { backgroundColor: colors.card, boxShadow: '0 1px 4px rgba(15,23,42,0.12)' },
+  tabText: { fontSize: 15, fontWeight: '700', color: colors.text3 },
+  tabTextOn: { color: colors.link },
   // Stedet står på samme linje som navnet, helt til høyre. Er det ikke plass (stor skrift på
   // telefonen), brytes det under navnet i stedet for å klemme navn og status (tilbakemelding 8. des).
   // Sted og rom på egen linje under navnet, så rommet aldri klippes bort (tilbakemelding 8. des).
-  where: { fontSize: 15, fontWeight: '600', color: '#334155', flexShrink: 1 },
+  where: { fontSize: 15, fontWeight: '600', color: colors.text2, flexShrink: 1 },
   time: { fontSize: 13, color: colors.muted },
   groupHead: {
     minHeight: 48,
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
     paddingTop: 4,
   },
-  groupHeadText: { fontSize: 16, fontWeight: '700', color: '#475569' },
+  groupHeadText: { fontSize: 16, fontWeight: '700', color: colors.text3 },
   groupHint: { fontSize: 14, color: colors.muted, flexShrink: 1 },
   postToggle: {
     minHeight: 48,
@@ -277,11 +277,11 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1.5,
     borderColor: colors.primary,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  askText: { color: colors.primary, fontSize: 15, fontWeight: '700' },
+  askText: { color: colors.link, fontSize: 15, fontWeight: '700' },
   body: { flex: 1, gap: 3, minWidth: 0 },
   nameLine: {
     flexDirection: 'row',
@@ -300,12 +300,12 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   detail: { fontSize: 15, color: colors.muted, flexShrink: 1 },
-  greyText: { color: '#94A3B8' },
+  greyText: { color: colors.faint },
   canTake: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#166534',
-    backgroundColor: '#DCFCE7',
+    color: colors.green,
+    backgroundColor: colors.greenTint,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 999,
@@ -314,8 +314,8 @@ const styles = StyleSheet.create({
   planBadge: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#075985',
-    backgroundColor: '#E0F2FE',
+    color: colors.primaryDark,
+    backgroundColor: colors.primarySoft,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 999,
@@ -324,8 +324,8 @@ const styles = StyleSheet.create({
   newBadge: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#075985',
-    backgroundColor: '#E0F2FE',
+    color: colors.primaryDark,
+    backgroundColor: colors.primarySoft,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 999,

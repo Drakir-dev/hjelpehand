@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+
+import { darkPalette, isDark, lightPalette, themeCss, type Palette } from '../src/config/theme';
+
+function lum(hex: string): number {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function contrast(a: string, b: string): number {
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+
+// Tekst på flate som må holde WCAG AA (4,5:1) i begge moduser.
+const PAIRS: [keyof Palette, keyof Palette][] = [
+  ['text', 'background'],
+  ['text', 'card'],
+  ['text2', 'card'],
+  ['text3', 'card'],
+  ['muted', 'card'],
+  ['muted', 'background'],
+  ['link', 'card'],
+  ['link', 'background'],
+  ['primaryDark', 'primarySoft'],
+  ['danger', 'card'],
+  ['green', 'greenTint'],
+  ['green', 'greenSoft'],
+  ['purple', 'purpleBg'],
+  ['amber', 'warningBg'],
+  ['red', 'redBg'],
+  ['text', 'neutralBg'],
+  ['text', 'pauseTint'],
+  ['text', 'warningBg'],
+];
+
+describe('fargetema', () => {
+  it('lys og mørk har de samme fargene', () => {
+    expect(Object.keys(darkPalette).sort()).toEqual(Object.keys(lightPalette).sort());
+  });
+
+  for (const [name, p] of [
+    ['lys', lightPalette],
+    ['mørk', darkPalette],
+  ] as const) {
+    it(`${name}: tekst holder 4,5:1`, () => {
+      for (const [fg, bg] of PAIRS) {
+        expect(contrast(p[fg], p[bg]), `${fg} på ${bg}`).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+    it(`${name}: hvit tekst på knappene holder 4,5:1`, () => {
+      expect(contrast('#FFFFFF', p.primary)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast('#FFFFFF', p.brand)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(p.brand, p.onBrand)).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+
+  it('CSS har lyse farger, mørke for telefonen og for valget Mørk', () => {
+    const css = themeCss();
+    expect(css).toContain('--c-background:#F0F7FC');
+    expect(css).toContain('prefers-color-scheme: dark');
+    expect(css).toContain(':root[data-theme="dark"]');
+    expect(css).toContain(':root:not([data-theme="light"])');
+  });
+
+  it('isDark', () => {
+    expect(isDark('system', true)).toBe(true);
+    expect(isDark('system', false)).toBe(false);
+    expect(isDark('light', true)).toBe(false);
+    expect(isDark('dark', false)).toBe(true);
+  });
+});

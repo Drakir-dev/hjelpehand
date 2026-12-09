@@ -368,8 +368,15 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   380 px står «Spør» over 📞; klokkeslettet står i statuslinja). Test med 360 px og 130 % skrift.
 - Kontrast (WCAG AA): grå tekst `muted` #556274, Usikker #78716C, mørk tekst på gule initialer
   (`Avatar textColor`), statusstripen har mørk bakgrunn bak hvit tekst, «Spør» er 44 px høy.
-- Bare lyse farger: `color-scheme: only light` i `public/index.html`, så Samsung/Chrome ikke gjør
-  appen mørk automatisk (tilbakemelding 8. des, Galaxy S25).
+- **Mørk modus (valgt 8. des, UX-gjennomgang nr. 6):** følger telefonen («Som telefonen»), med valget
+  Som telefonen / Lys / Mørk under ⚙ «Meny» → «Utseende» (huskes bare på enheten, `hh-theme` i
+  nettleserlagringen). Alle farger ligger i `src/config/theme.ts` (`lightPalette`, `darkPalette`, samme
+  nøkler, kontrasten testes i `tests/theme.test.ts`). `colors` (`src/config/colors.ts`) er CSS-variabler
+  på nett (`var(--c-text)`), så hele appen bytter uten ny tegning; `src/lib/themeMode.web.ts` legger inn
+  fargene og setter `data-theme` på `<html>`. Expo Go har bare lyse farger. Skriv aldri fargekoder
+  rett i komponentene: legg en ny farge i begge paletter. Hvit tekst på farget knapp (`'#FFFFFF'`) og
+  statusfargene er like i begge moduser. `colors.primary` er for flater, `colors.link` for blå tekst.
+  `public/index.html` har `color-scheme: light dark`, så Samsung/Chrome ikke mørklegger appen selv.
 
 ## Arbeidsmåte
 - Ett steg om gangen, så Rikard kan teste mellom hvert.
