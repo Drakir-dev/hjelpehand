@@ -108,7 +108,7 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   øverst; under står «Resten av uka · N avtaler ▾» (lukket til man åpner), med én overskrift per dag
   de neste 6 dagene («I morgen · torsdag», «Mandag 14.12») og «Senere» for engangsavtaler lenger frem.
   Hver avtale er et kort med farget kant for typen (ingen merkelapp), klokkeslett til venstre, navn
-  og emoji + sted. Trykk på kortet viser «Hver mandag» + rød «Fjern»; ingen «Fjern» ellers.
+  og 📍 + sted (Rikard 9. des: typeikonet, f.eks. stetoskop, passet ikke til stedet). Trykk på kortet viser «Hver mandag» + rød «Fjern»; ingen «Fjern» ellers.
   Engangsavtaler kan legges på en av de neste 14 dagene (`addDays`/`dateText` i plan.ts). Legg til: type → klokkeslett (time + kvarter) → varighet → Bare i dag / Hver [ukedag] /
   Hver hverdag → sted (ikke for fleks). Gamle «Bare i dag» slettes når panelet åpnes.
   Forklaringen om påminnelser vises bare når planen er tom; ellers ligger den bak ⓘ ved «Lukk»
@@ -348,7 +348,7 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 
 ## Steder
 - Faste steder i `src/config/places.ts`, enkel å redigere (endret 8. des):
-  S105, S205, S305, S401 Poliklinikk, Treningssal, Intensiv, Kontor, Møterom, Lunsj, Annet.
+  S105, S205, S305, S401 Poliklinikk, Gymsal (id `treningssal`, omdøpt 9. des), Intensiv, Kontor, Møterom, Lunsj, Annet.
 - **Rom på posten (valgt 8. des):** steder med `rom: 20` viser tallknapper 01–20 (frivillig) etter
   at posten er valgt. Rommet lagres i samme felt som stedet (`s205_r07`, `splitRoom`/`withRoom` i
   config), så ingen nye felt eller regelendringer trengs, og rommet følger med i forespørsler og

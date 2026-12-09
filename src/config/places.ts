@@ -9,7 +9,7 @@ export const PLACES: readonly { id: string; navn: string; rom?: number }[] = [
   { id: 's205', navn: 'S205', rom: 20 },
   { id: 's305', navn: 'S305', rom: 20 },
   { id: 's401', navn: 'S401 Poliklinikk', rom: 20 },
-  { id: 'treningssal', navn: 'Treningssal' },
+  { id: 'treningssal', navn: 'Gymsal' }, // het «Treningssal» før 9. des (id beholdt)
   { id: 'intensiv', navn: 'Intensiv' },
   { id: 'kontor', navn: 'Kontor' },
   { id: 'moterom', navn: 'Møterom' },
