@@ -503,6 +503,8 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   linje; Rikard 9. des), Usikker og Borte samles nederst i «Ikke aktive nå (N)» som er lukket til man åpner den,
   og merket «Ny» vises bare når de fleste i teamet ikke er nye. Ikke på jobb heter «Borte» overalt i appen. Initialer i
   statusfarge, «Spør»-knapp ved de som er Ledig, og 📞 når nummer finnes.
+- **Lett vibrasjon (Rikard 9. des, idé fra Samønsk):** `tapFeedback()` (`src/lib/haptics.ts`, 15 ms)
+  ved statusvalg, «Jeg kommer»/«Ta N» og «Send». Bare Android; iPhone-nettlesere kan ikke vibrere.
 - Tilgjengelighet: bruk `aria-checked`/`aria-selected`/`aria-expanded`, ikke `accessibilityState`
   (react-native-web viser ikke `accessibilityState` til skjermlesere).
 - Store trykkflater (minst 48 px), tydelige farger: Ledig grønn, Opptatt rød, Pause gul,
