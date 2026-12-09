@@ -12,6 +12,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { Icon } from '@/components/icons';
 import { callPhone } from '@/lib/phone';
 
 import { colors } from '@/config/colors';
@@ -123,7 +124,10 @@ export function CallButton({
         compact && styles.callCompact,
         pressed && styles.pressed,
       ]}>
-      <Text style={styles.callText}>{compact ? '📞' : `📞 ${label}`}</Text>
+      <View style={styles.callRow}>
+        <Icon name="phone" color={colors.primaryDark} size={20} />
+        {!compact && <Text style={styles.callText}>{label}</Text>}
+      </View>
     </Pressable>
   );
 }
@@ -176,5 +180,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   callCompact: { minWidth: 48, width: 48, paddingHorizontal: 0 },
+  callRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   callText: { ...font.body, fontWeight: '700', color: colors.primaryDark },
 });

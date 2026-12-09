@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { colors, radius } from '@/components/ui';
+import { Icon } from '@/components/icons';
 import { privacyProblem } from '@/lib/privacy';
 import { MAX_REPLY_LENGTH, type Reply } from '@/lib/requestTypes';
 import { font } from '@/config/typography';
@@ -150,8 +151,9 @@ export function Replies({ replies, myUid, onSend, busy, quick = [], leading }: P
           <Pressable
             accessibilityRole="button"
             onPress={() => setWriting(true)}
-            style={({ pressed }) => [styles.chip, pressed && styles.pressed]}>
-            <Text style={styles.chipText}>💬 Svar</Text>
+            style={({ pressed }) => [styles.chip, styles.chipRow, pressed && styles.pressed]}>
+            <Icon name="chat" color={colors.primaryDark} size={18} />
+            <Text style={styles.chipText}>Svar</Text>
           </Pressable>
         </View>
       )}
@@ -210,6 +212,7 @@ const styles = StyleSheet.create({
   },
   chipSmall: { minHeight: 44, paddingHorizontal: 14 },
   chipTall: { minHeight: 56, borderRadius: radius.md, paddingHorizontal: 14 },
+  chipRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   chipText: { ...font.body, fontWeight: '700', color: colors.primaryDark },
   pressed: { opacity: 0.75 },
 });

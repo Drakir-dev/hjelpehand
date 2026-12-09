@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ChevronDown, GearIcon } from '@/components/icons';
+import { ChevronDown, GearIcon, Icon } from '@/components/icons';
 import { colors, radius } from '@/components/ui';
 import { STATUS_INFO, STATUS_ORDER } from '@/config/statuses';
 import type { ShownStatus, Status } from '@/lib/workDay';
@@ -26,9 +26,9 @@ type Props = {
   freeCount: number;
   settingsOpen: boolean;
   planOpen: boolean;
-  /** Antall avtaler i dag (vises på 📋). */
+  /** Antall avtaler i dag (vises på Min plan). */
   planCount: number;
-  /** Nye meldinger i teamchatten (vises på 💬). */
+  /** Nye meldinger i teamchatten (vises på Chat). */
   chatCount: number;
   onChat: () => void;
   onPlace: () => void;
@@ -78,7 +78,7 @@ export function TopBar({
             open={planOpen}
             onPress={onPlan}
             badge={planCount > 0 ? String(planCount) : undefined}>
-            <Text style={styles.planIcon}>📋</Text>
+            <Icon name="plan" color={planOpen ? colors.brand : '#FFFFFF'} />
           </IconButton>
           <IconButton
             label="Chat"
@@ -86,7 +86,7 @@ export function TopBar({
             onPress={onChat}
             badge={chatCount > 0 ? (chatCount > 9 ? '9+' : String(chatCount)) : undefined}
             badgeRed>
-            <Text style={styles.planIcon}>💬</Text>
+            <Icon name="chat" color="#FFFFFF" />
           </IconButton>
           <IconButton
             label="Meny"
@@ -228,7 +228,6 @@ const styles = StyleSheet.create({
   },
   gearOpen: { backgroundColor: colors.onBrand },
   buttons: { flexDirection: 'row', gap: 4 },
-  planIcon: { ...font.title },
   planCount: {
     position: 'absolute',
     top: -2,
