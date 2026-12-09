@@ -533,15 +533,33 @@ describe('hjelpeforespørsler', () => {
       );
     });
 
-    it('generelt tilbud «Kan hjelpe»: uten antall og uten tekst', async () => {
+    it('generelt tilbud «Kan hjelpe»: uten antall, med frivillig kort tekst', async () => {
       await assertSucceeds(
         setDoc(reqRef('anna', 'k1'), request('anna', { kind: 'kanhjelpe', notifyAll: true })),
       );
       await assertFails(
         setDoc(reqRef('anna', 'k2'), request('anna', { kind: 'kanhjelpe', count: 2 })),
       );
+      await assertSucceeds(
+        setDoc(
+          reqRef('anna', 'k3'),
+          request('anna', { kind: 'kanhjelpe', note: 'Har tid til forflytning' }),
+        ),
+      );
       await assertFails(
-        setDoc(reqRef('anna', 'k3'), request('anna', { kind: 'kanhjelpe', note: 'hei' })),
+        setDoc(reqRef('anna', 'k4'), request('anna', { kind: 'kanhjelpe', note: 'x'.repeat(81) })),
+      );
+      await assertFails(
+        setDoc(reqRef('anna', 'k5'), request('anna', { kind: 'kanhjelpe', note: '01019912345' })),
+      );
+      await assertSucceeds(
+        setDoc(
+          reqRef('anna', 'k6'),
+          request('anna', { kind: 'kapasitet', count: 2, left: 2, takes: [], note: 'Etter lunsj' }),
+        ),
+      );
+      await assertFails(
+        setDoc(reqRef('anna', 'k7'), request('anna', { kind: 'forflytning', note: 'hei' })),
       );
     });
 

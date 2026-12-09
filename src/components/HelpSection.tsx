@@ -10,7 +10,7 @@ import {
   HELPER_COUNTS,
   HELP_KINDS,
   MAX_NOTE_LENGTH,
-  NOTE_KINDS,
+  ASK_NOTE_KINDS,
   NOT_BUSY_KINDS,
   OFFER_KINDS,
   PATIENT_COUNTS,
@@ -152,9 +152,8 @@ export function HelpSection({
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [notifyAll, setNotifyAll] = useState(false);
-  const [pickCapacity, setPickCapacity] = useState(false);
-  // «🙋 Jeg kan hjelpe»: velg «Ta pasienter» eller «Hjelpe med noe» (Rikard 9. des).
-  const [pickHelp, setPickHelp] = useState(false);
+  // «🙋 Jeg kan hjelpe» (Rikard 9. des): ett skjema med frivillig antall pasienter og kort tekst.
+  const [offerForm, setOfferForm] = useState<{ count?: number; note: string } | null>(null);
   const [showAllOpen, setShowAllOpen] = useState(false);
   // Borte: andres forespørsler er samlet i én linje til man trykker «Vis» (UX-gjennomgang 8. des).
   const [showWhileOff, setShowWhileOff] = useState(false);
@@ -248,7 +247,7 @@ export function HelpSection({
         kind: c.kind,
         count: c.count,
         helpersNeeded: c.helpers,
-        note: NOTE_KINDS.includes(c.kind) ? c.note : undefined,
+        note: ASK_NOTE_KINDS.includes(c.kind) ? c.note : undefined,
         to: c.to ?? askTarget ?? undefined,
         notifyAll: c.to || askTarget ? false : notifyAll,
       });
@@ -466,85 +465,83 @@ export function HelpSection({
     (m) => m.uid !== uid && m.canTake && shownStatus(m, now) !== 'ikke_pa_jobb',
   );
 
-  function sendCapacity() {
-    const count = me.canTake;
-    if (!count && !me.canHelp) return;
+  function sendCapacity(count = me.canTake, note?: string) {
+    if (!count && !me.canHelp && note === undefined) return;
+    return sendRequest(
+      team,
+      uid,
+      me.displayName,
+      me.place,
+      count
+        ? { kind: 'kapasitet', count, note, notifyAll: true }
+        : { kind: 'kanhjelpe', note, notifyAll: true },
+    ).then((ref) => notifyPush(team, ref.id, 'ny'));
+  }
+
+  /** Lagre «Kan ta X» / «Kan hjelpe» ved navnet, og eventuelt varsle alle på jobb. */
+  function saveOffer(form: { count?: number; note: string }, notify: boolean) {
+    const note = form.note.trim() || undefined;
+    setOfferForm(null);
     run('kapasitet', async () => {
-      const ref = await sendRequest(
-        team,
-        uid,
-        me.displayName,
-        me.place,
-        count
-          ? { kind: 'kapasitet', count, notifyAll: true }
-          : { kind: 'kanhjelpe', notifyAll: true },
-      );
-      notifyPush(team, ref.id, 'ny');
+      // Nytt tilbud: gamle avsluttes, så de ikke trekker merket ned igjen.
+      closeMyOffers();
+      if (form.count) await onSetCanTake(form.count);
+      else await onSetCanHelp(true);
+      if (notify) await sendCapacity(form.count ?? 0, note);
     });
   }
 
   /**
-   * «🙋 Jeg kan hjelpe» (Rikard 9. des): «Ta pasienter» (antall, merke «Kan ta X») eller «Hjelpe med
-   * noe» (merke «Kan hjelpe»). Begge kan varsle alle på jobb som et grønt tilbud.
+   * «🙋 Jeg kan hjelpe» (Rikard 9. des: «Hjelpe med noe» lot deg ikke velge eller skrive noe).
+   * Ett skjema: frivillig antall pasienter og frivillig kort tekst, så «Varsle alle på jobb»
+   * eller bare merket ved navnet.
    */
   function capacityCard() {
-    if (pickCapacity) {
+    if (offerForm) {
+      const f = offerForm;
+      const problem = privacyProblem(f.note);
       return (
         <View style={[styles.card, styles.cardChoose]}>
           <View style={styles.nameRow}>
-            <Text style={[styles.bigLine, styles.flex]}>Jeg kan ta pasienter</Text>
+            <Text style={[styles.bigLine, styles.flex]}>🙋 Jeg kan hjelpe</Text>
             <Pressable
               accessibilityRole="button"
-              onPress={() => setPickCapacity(false)}
+              onPress={() => setOfferForm(null)}
               style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
               <Text style={styles.linkText}>Avbryt</Text>
             </Pressable>
           </View>
           {numberRow(
-            'Hvor mange pasienter har du plass til? Bare antall, aldri hvem.',
+            'Kan du ta pasienter? Velg antall (frivillig). Bare antall, aldri hvem.',
             PATIENT_COUNTS,
-            me.canTake,
-            (n) => {
-              setPickCapacity(false);
-              // Nytt antall: gamle tilbud avsluttes, så de ikke trekker merket ned igjen.
-              closeMyOffers();
-              run('kan-ta', () => onSetCanTake(n));
-            },
+            f.count,
+            (n) => setOfferForm({ ...f, count: f.count === n ? undefined : n }),
             (n) => (n === 1 ? 'Kan ta 1 pasient' : `Kan ta ${n} pasienter`),
           )}
-        </View>
-      );
-    }
-    if (pickHelp) {
-      const choice = (title: string, sub: string, onPress: () => void) => (
-        <Pressable
-          accessibilityRole="button"
-          onPress={onPress}
-          style={({ pressed }) => [styles.helpChoice, pressed && styles.kindPressed]}>
-          <Text style={styles.offerText}>{title}</Text>
-          <Text style={styles.offerSub}>{sub}</Text>
-        </Pressable>
-      );
-      return (
-        <View style={[styles.card, styles.cardChoose]}>
-          <View style={styles.nameRow}>
-            <Text style={[styles.bigLine, styles.flex]}>Jeg kan hjelpe</Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setPickHelp(false)}
-              style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
-              <Text style={styles.linkText}>Avbryt</Text>
-            </Pressable>
-          </View>
-          {choice('Ta pasienter', 'Velg hvor mange du har plass til', () => {
-            setPickHelp(false);
-            setPickCapacity(true);
-          })}
-          {choice('Hjelpe med noe', 'Forflytning, løft, et spørsmål …', () => {
-            setPickHelp(false);
-            closeMyOffers();
-            run('kan-ta', () => onSetCanHelp(true));
-          })}
+          <TextInput
+            style={styles.input}
+            value={f.note}
+            onChangeText={(t) => setOfferForm({ ...f, note: t })}
+            placeholder="Hva kan du hjelpe med? (frivillig)"
+            placeholderTextColor={colors.muted}
+            maxLength={MAX_NOTE_LENGTH}
+          />
+          <Text style={[styles.offerHint, problem && styles.offerHintProblem]} aria-live="polite">
+            {problem ?? 'F.eks. «Har tid til forflytning til 11». Ikke skriv pasientinformasjon.'}
+          </Text>
+          <BigButton
+            title="Varsle alle på jobb"
+            disabled={!!problem}
+            busy={busy === 'kapasitet'}
+            onPress={() => saveOffer(f, true)}
+          />
+          <Pressable
+            accessibilityRole="button"
+            disabled={!!problem}
+            onPress={() => saveOffer(f, false)}
+            style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
+            <Text style={styles.linkText}>Bare vis det ved navnet mitt</Text>
+          </Pressable>
         </View>
       );
     }
@@ -552,10 +549,10 @@ export function HelpSection({
       return (
         <Pressable
           accessibilityRole="button"
-          onPress={() => setPickHelp(true)}
+          onPress={() => setOfferForm({ note: '' })}
           style={({ pressed }) => [styles.offerButton, pressed && styles.kindPressed]}>
           <Text style={styles.offerText}>🙋 Jeg kan hjelpe</Text>
-          <Text style={styles.offerSub}>Ta pasienter, eller hjelpe med noe annet</Text>
+          <Text style={styles.offerSub}>Vis kollegene at du har tid</Text>
         </Pressable>
       );
     }
@@ -570,15 +567,15 @@ export function HelpSection({
           <BigButton
             title="Varsle alle på jobb"
             busy={busy === 'kapasitet'}
-            onPress={sendCapacity}
+            onPress={() => run('kapasitet', async () => sendCapacity())}
           />
         )}
         <View style={styles.nameRow}>
           <Pressable
             accessibilityRole="button"
-            onPress={() => (me.canTake ? setPickCapacity(true) : setPickHelp(true))}
+            onPress={() => setOfferForm({ count: me.canTake, note: '' })}
             style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
-            <Text style={styles.linkText}>{me.canTake ? 'Endre antall' : 'Endre'}</Text>
+            <Text style={styles.linkText}>Endre</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -598,7 +595,7 @@ export function HelpSection({
       (c.kind === 'pasienter' || c.kind === 'kapasitet' || c.kind === 'dips') && !c.count;
     const offer = c.kind === 'kapasitet';
     const needsHelpers = c.kind === 'tung' && !c.helpers;
-    const noteProblem = NOTE_KINDS.includes(c.kind) ? privacyProblem(c.note) : null;
+    const noteProblem = ASK_NOTE_KINDS.includes(c.kind) ? privacyProblem(c.note) : null;
     const ready = !needsCount && !needsHelpers && !noteProblem;
     const placeText = placeName(c.place);
     return (
@@ -652,7 +649,7 @@ export function HelpSection({
             (n) => setConfirm({ ...c, helpers: n }),
             (n) => (n === 1 ? '1 hjelper' : `${n} hjelpere`),
           )}
-        {NOTE_KINDS.includes(c.kind) && (
+        {ASK_NOTE_KINDS.includes(c.kind) && (
           <>
             <Text style={styles.warning} aria-live="polite">
               {noteProblem ?? 'Ikke skriv pasientinformasjon.'}
@@ -1336,6 +1333,8 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.45 },
   placeLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   placeHint: { ...font.body, fontWeight: '600', color: colors.text },
+  offerHint: { ...font.small, color: colors.muted },
+  offerHintProblem: { color: colors.danger, fontWeight: '700' },
   choiceBox: {
     borderRadius: radius.md,
     borderWidth: 1.5,
@@ -1376,17 +1375,6 @@ const styles = StyleSheet.create({
   },
   offerLabel: { color: colors.green },
   offerButton: {
-    minHeight: 64,
-    borderRadius: radius.md,
-    borderWidth: 2,
-    borderColor: colors.successBorder,
-    backgroundColor: colors.greenSoft,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    justifyContent: 'center',
-    gap: 2,
-  },
-  helpChoice: {
     minHeight: 64,
     borderRadius: radius.md,
     borderWidth: 2,

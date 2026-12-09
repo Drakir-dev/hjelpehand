@@ -471,10 +471,11 @@ service cloud.firestore {
                 || (request.resource.data.kind in ['pasienter', 'kapasitet', 'dips']
                     && request.resource.data.left == request.resource.data.count
                     && request.resource.data.takes == []))
-          // Frivillig kort tekst (maks 80 tegn) bare ved «Spørsmål» og «Annet».
+          // Frivillig kort tekst (maks 80 tegn) ved «Spørsmål», «Annet» og tilbudene
+          // («Jeg kan hjelpe», Rikard 9. des).
           // Appen viser «Ikke skriv pasientinformasjon» ved feltet.
           && (!('note' in request.resource.data)
-                || (request.resource.data.kind in ['sporsmal', 'annet']
+                || (request.resource.data.kind in ['sporsmal', 'annet', 'kapasitet', 'kanhjelpe']
                     && request.resource.data.note is string
                     && request.resource.data.note.trim().size() >= 1
                     && request.resource.data.note.size() <= 80
