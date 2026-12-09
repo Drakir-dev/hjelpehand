@@ -27,6 +27,8 @@ export type Member = {
   phone?: string;
   /** «Kan ta X pasienter» (1–6), merke i kollegalisten. Nullstilles ved ny arbeidsdag. */
   canTake?: number;
+  /** «Kan hjelpe» (Rikard 9. des): ledig til å hjelpe med noe. Nullstilles ved ny arbeidsdag. */
+  canHelp?: boolean;
 };
 
 function toDate(value: unknown): Date {
@@ -50,6 +52,7 @@ function toMember(snap: DocumentSnapshot): Member | null {
     joinedAt: toDate(d.joinedAt),
     phone: typeof d.phone === 'string' && d.phone ? d.phone : undefined,
     canTake: typeof d.canTake === 'number' && d.canTake > 0 ? d.canTake : undefined,
+    canHelp: d.canHelp === true ? true : undefined,
   };
 }
 
@@ -126,6 +129,18 @@ export function setMyPhone(team: string, uid: string, phone: string) {
 export function setMyCanTake(team: string, uid: string, count: number | null) {
   return updateDoc(memberRef(team, uid), {
     canTake: count ? count : deleteField(),
+    // Ett merke om gangen: «Kan ta X» erstatter «Kan hjelpe».
+    ...(count ? { canHelp: deleteField() } : {}),
+    workDay: workDayFor(),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+/** «Kan hjelpe» (Rikard 9. des): setter eller fjerner merket. Erstatter «Kan ta X». */
+export function setMyCanHelp(team: string, uid: string, on: boolean) {
+  return updateDoc(memberRef(team, uid), {
+    canHelp: on ? true : deleteField(),
+    ...(on ? { canTake: deleteField() } : {}),
     workDay: workDayFor(),
     updatedAt: serverTimestamp(),
   });
@@ -136,6 +151,7 @@ export function resetForNewDay(team: string, uid: string) {
   return updateDoc(memberRef(team, uid), {
     status: 'ikke_pa_jobb',
     canTake: deleteField(),
+    canHelp: deleteField(),
     workDay: workDayFor(),
     updatedAt: serverTimestamp(),
   });

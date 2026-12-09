@@ -301,6 +301,14 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   sender en forespørsel med `kind: 'kapasitet'` og `notifyAll` (vises som «TILBYR HJELP» med
   «Ja, ta mine pasienter»; å ta imot gjør deg ikke Opptatt). Velger noen «Noen må ta pasienter»,
   vises «Har plass nå: Kari (2)». Overskrifter på varsler: `newAlertTitle`/`answerTitle` i helpKinds.
+- **«🙋 Jeg kan hjelpe» (Rikard 9. des, erstatter knappen «Jeg kan ta pasienter»):** knappen åpner to valg:
+  «Ta pasienter» (antall, som før, merke «Kan ta X») eller «Hjelpe med noe» (merke «Kan hjelpe»,
+  felt `canHelp: true` på medlemmet, `setMyCanHelp`; ett merke om gangen, nullstilles om natten).
+  «Varsle alle på jobb» sender da et generelt tilbud `kind: 'kanhjelpe'` (uten antall og tekst).
+  Andre ser grønt «TILBYR HJELP · Andrea · Kan hjelpe» med «Ja, trenger hjelp», som åpner «Spør
+  Andrea» (hjelpetypene rettet direkte til henne, `askTarget.offer`). Kortet og merket vises bare
+  mens hun er Ledig. Varsel: «🙋 Andrea er ledig og kan hjelpe». Tidligere skrev folk «Noen som
+  trenger hjelp?» under «Spørsmål», som ble en forespørsel med «Jeg kommer» (feil vei).
 - **Ta noen av pasientene (Rikard 9. des):** på «Noen må ta 3 pasienter» og «Kan ta 2 pasienter»
   velger den som svarer hvor mange («Hvor mange tar du?» / «Hvor mange skal Vilde ta?» med knappene
   «Ta 1 · Ta 2 · Alle 3»; ett trykk). Er det bare 1 igjen: «Jeg tar pasienten» / «Ja, ta 1 av mine».
@@ -349,7 +357,10 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - **Fritekstsvar (valgt 8. des, «begge deler»):** «Trenger hjelp nå»-kortene er kompakte
   (UX-gjennomgang 8. des): «Jeg kommer» og «Svar ▾» på én rad. «Svar ▾» viser hurtigvalgene
   «Kommer om 5 min» / «Kommer om 10 min» (kommer + svar i én transaksjon) og et
-  kort felt (maks 80, «Ikke skriv pasientinformasjon») uten å love å komme. Svarene vises på alle
+  kort felt (maks 80, «Ikke skriv pasientinformasjon») uten å love å komme.
+  Åpnet panel (Rikard 9. des: «veldig rotete»): «Jeg kommer», så «Kommer om [5 min] [10 min]» på én
+  rad, så feltet «Eller skriv et kort svar» med «Send» ved siden av, og en liten grå linje
+  «Ikke skriv pasientinformasjon» (rød ved fødselsnummer) med «Lukk ▴». Tastaturet åpnes ikke av seg selv. Svarene vises på alle
   kortene (`src/components/Replies.tsx`). Varsel om nye svar går til de som er med i samtalen
   (`inConversation` i alerts.ts: spørren og hjelperne, og mens den er åpen også den spurte og
   tidligere svarere). Push-hendelsen `svar` sendes bare av den som skrev siste svar; «kommer»-varselet

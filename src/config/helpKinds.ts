@@ -12,7 +12,9 @@ export type HelpKind =
   /** Tilbud: «Jeg kan ta X pasienter» (valgt 8. des). Ikke en hjelpeknapp, egen knapp. */
   | 'kapasitet'
   /** «Nye i DIPS»: X nye pasienter til vurdering i journalsystemet (Rikard 9. des). */
-  | 'dips';
+  | 'dips'
+  /** Tilbud: «Jeg kan hjelpe» med noe, generelt (Rikard 9. des). Ikke en hjelpeknapp. */
+  | 'kanhjelpe';
 
 export const HELP_KINDS: { id: HelpKind; navn: string }[] = [
   { id: 'forflytning', navn: 'Forflytning' },
@@ -30,7 +32,10 @@ export const COUNT_KINDS: HelpKind[] = ['pasienter', 'kapasitet', 'dips'];
  * Typer der den som svarer ikke går noe sted nå, og derfor ikke settes Opptatt: tilbud om å ta
  * pasienter, og nye i DIPS (vurderes senere, Rikard 9. des).
  */
-export const NOT_BUSY_KINDS: string[] = ['kapasitet', 'dips'];
+export const NOT_BUSY_KINDS: string[] = ['kapasitet', 'dips', 'kanhjelpe'];
+
+/** Tilbud (grønne kort «TILBYR HJELP»), ikke forespørsler. */
+export const OFFER_KINDS: string[] = ['kapasitet', 'kanhjelpe'];
 
 /** Valg for «Noen må ta pasienter» (jeg trenger at andre tar X av mine pasienter). Bare et antall, aldri hvem pasientene er. */
 export const PATIENT_COUNTS = [1, 2, 3, 4, 5, 6];
@@ -48,6 +53,7 @@ export function helpKindName(id: string, count?: number, helpersNeeded?: number)
     return `Tungt løft, trenger ${helpersNeeded}`;
   }
   if (id === 'to_personsloft') return 'To-personsløft';
+  if (id === 'kanhjelpe') return 'Kan hjelpe';
   if (id === 'kapasitet') {
     if (!count) return 'Kan ta pasienter';
     return count === 1 ? 'Kan ta 1 pasient' : `Kan ta ${count} pasienter`;
@@ -69,6 +75,7 @@ export function newAlertTitle(r: { kind: string; fromName: string; toUid?: strin
       : `🙋 ${r.fromName} har ledig kapasitet`;
   }
   if (r.kind === 'dips') return `📋 Nye i DIPS – fra ${r.fromName}`;
+  if (r.kind === 'kanhjelpe') return `🙋 ${r.fromName} er ledig og kan hjelpe`;
   return r.toUid ? `🔔 ${r.fromName} spør deg om hjelp` : `🔔 ${r.fromName} trenger hjelp`;
 }
 

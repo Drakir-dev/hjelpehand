@@ -12,6 +12,7 @@ import {
   MAX_NOTE_LENGTH,
   NOTE_KINDS,
   NOT_BUSY_KINDS,
+  OFFER_KINDS,
   PATIENT_COUNTS,
   helpKindName,
   leftText,
@@ -72,7 +73,8 @@ type Props = {
   places: Place[];
   now: Date;
   /** Kollega valgt med «Spør» i kollegalisten (direkte forespørsel). */
-  askTarget: { uid: string; name: string } | null;
+  /** offer: hun tilbød hjelp selv («Ja, trenger hjelp»), så «Jeg kan ta pasienter for deg» passer ikke. */
+  askTarget: { uid: string; name: string; offer?: boolean } | null;
   onClearTarget: () => void;
   /** Ikke på jobb: vis «Start vakt» i stedet for hjelpeknappene. */
   offDuty: boolean;
@@ -85,6 +87,10 @@ type Props = {
   onSetStatus: (status: Status) => Promise<void>;
   /** «Jeg kan ta pasienter»: merke ved navnet mitt (null fjerner). */
   onSetCanTake: (count: number | null) => Promise<void>;
+  /** «Kan hjelpe» av/på (Rikard 9. des). */
+  onSetCanHelp: (on: boolean) => Promise<void>;
+  /** «Ja, trenger hjelp» på et generelt tilbud: spør den kollegaen direkte. */
+  onAskMember: (uid: string, name: string) => void;
   /** Peker på «Be om hjelp», så den faste knappen nederst vet om den synes (valgt 8. des). */
   askRef?: RefObject<HostInstance | null>;
   /** Forespørsler jeg har skjult med «Kan ikke nå». */
@@ -109,6 +115,8 @@ export function HelpSection({
   onAddPlace,
   onSetStatus,
   onSetCanTake,
+  onSetCanHelp,
+  onAskMember,
   askRef,
   hidden,
   onHide,
@@ -116,8 +124,15 @@ export function HelpSection({
 }: Props) {
   const { mine, open: openAll, helping: helpingAll, helped } = splitRequests(requests, uid);
   // «Kan ikke nå» (Rikard 9. des): skjult bare for meg, på denne enheten.
-  const open = openAll.filter((r) => !hidden.includes(r.id));
-  const hiddenCount = openAll.length - open.length;
+  // «Kan hjelpe» gjelder bare mens hun er Ledig (f.eks. ikke etter at hun sa «Jeg kommer» til noen).
+  const freeNow = (fromUid: string) => {
+    const m = members.find((x) => x.uid === fromUid);
+    return !m || shownStatus(m, now) === 'ledig';
+  };
+  const open = openAll.filter(
+    (r) => !hidden.includes(r.id) && (r.kind !== 'kanhjelpe' || freeNow(r.fromUid)),
+  );
+  const hiddenCount = openAll.filter((r) => hidden.includes(r.id)).length;
   const dipsCheck = useDipsCheck(team);
   const [memory, updateMemory] = useHelpMemory(team, uid);
   // Hjelpekort jeg har trykket «Ferdig» på, vises ikke mer.
@@ -133,6 +148,8 @@ export function HelpSection({
   const [notice, setNotice] = useState<string | null>(null);
   const [notifyAll, setNotifyAll] = useState(false);
   const [pickCapacity, setPickCapacity] = useState(false);
+  // «🙋 Jeg kan hjelpe»: velg «Ta pasienter» eller «Hjelpe med noe» (Rikard 9. des).
+  const [pickHelp, setPickHelp] = useState(false);
   const [showAllOpen, setShowAllOpen] = useState(false);
   // Borte: andres forespørsler er samlet i én linje til man trykker «Vis» (UX-gjennomgang 8. des).
   const [showWhileOff, setShowWhileOff] = useState(false);
@@ -164,7 +181,7 @@ export function HelpSection({
   const myCanTakeNow = canTakeNow(me.canTake, uid, requests);
   function closeMyOffers() {
     for (const r of requests) {
-      if (r.fromUid === uid && r.kind === 'kapasitet' && r.state !== 'closed') {
+      if (r.fromUid === uid && OFFER_KINDS.includes(r.kind) && r.state !== 'closed') {
         closeRequest(team, r.id).catch(() => {});
       }
     }
@@ -399,9 +416,11 @@ export function HelpSection({
             ? takenLine(r)
             : r.kind === 'kapasitet'
               ? 'Du tilbyr å ta pasienter'
-              : r.kind === 'dips'
-                ? 'Du har meldt fra om nye i DIPS'
-                : 'Du ber om hjelp'}
+              : r.kind === 'kanhjelpe'
+                ? 'Du tilbyr hjelp'
+                : r.kind === 'dips'
+                  ? 'Du har meldt fra om nye i DIPS'
+                  : 'Du ber om hjelp'}
         </Text>
         <Text style={styles.detail}>
           {helpKindName(r.kind, r.count, r.helpersNeeded)} · {placeName(r.place)} ·{' '}
@@ -418,9 +437,11 @@ export function HelpSection({
                 : `Venter på ${missing} til …`
               : r.toName
                 ? `Venter på svar fra ${r.toName} …`
-                : anyoneFree || r.notifyAll
-                  ? 'Venter på svar …'
-                  : 'Ingen er ledig akkurat nå, men alle på jobb ser forespørselen.'}
+                : r.kind === 'kanhjelpe'
+                  ? 'Kollegene kan trykke «Ja, trenger hjelp» og spørre deg direkte.'
+                  : anyoneFree || r.notifyAll
+                    ? 'Venter på svar …'
+                    : 'Ingen er ledig akkurat nå, men alle på jobb ser forespørselen.'}
           </Text>
         )}
         {helperCalls(r)}
@@ -441,19 +462,26 @@ export function HelpSection({
   );
 
   function sendCapacity() {
-    if (!me.canTake) return;
     const count = me.canTake;
+    if (!count && !me.canHelp) return;
     run('kapasitet', async () => {
-      const ref = await sendRequest(team, uid, me.displayName, me.place, {
-        kind: 'kapasitet',
-        count,
-        notifyAll: true,
-      });
+      const ref = await sendRequest(
+        team,
+        uid,
+        me.displayName,
+        me.place,
+        count
+          ? { kind: 'kapasitet', count, notifyAll: true }
+          : { kind: 'kanhjelpe', notifyAll: true },
+      );
       notifyPush(team, ref.id, 'ny');
     });
   }
 
-  /** «Ledig kapasitet»: merke ved navnet, og evt. varsel til alle på jobb (valgt 8. des). */
+  /**
+   * «🙋 Jeg kan hjelpe» (Rikard 9. des): «Ta pasienter» (antall, merke «Kan ta X») eller «Hjelpe med
+   * noe» (merke «Kan hjelpe»). Begge kan varsle alle på jobb som et grønt tilbud.
+   */
   function capacityCard() {
     if (pickCapacity) {
       return (
@@ -482,21 +510,55 @@ export function HelpSection({
         </View>
       );
     }
-    if (!me.canTake) {
+    if (pickHelp) {
+      const choice = (title: string, sub: string, onPress: () => void) => (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onPress}
+          style={({ pressed }) => [styles.helpChoice, pressed && styles.kindPressed]}>
+          <Text style={styles.offerText}>{title}</Text>
+          <Text style={styles.offerSub}>{sub}</Text>
+        </Pressable>
+      );
+      return (
+        <View style={[styles.card, styles.cardChoose]}>
+          <View style={styles.nameRow}>
+            <Text style={[styles.bigLine, styles.flex]}>Jeg kan hjelpe</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setPickHelp(false)}
+              style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
+              <Text style={styles.linkText}>Avbryt</Text>
+            </Pressable>
+          </View>
+          {choice('Ta pasienter', 'Velg hvor mange du har plass til', () => {
+            setPickHelp(false);
+            setPickCapacity(true);
+          })}
+          {choice('Hjelpe med noe', 'Forflytning, løft, et spørsmål …', () => {
+            setPickHelp(false);
+            closeMyOffers();
+            run('kan-ta', () => onSetCanHelp(true));
+          })}
+        </View>
+      );
+    }
+    if (!me.canTake && !me.canHelp) {
       return (
         <Pressable
           accessibilityRole="button"
-          onPress={() => setPickCapacity(true)}
+          onPress={() => setPickHelp(true)}
           style={({ pressed }) => [styles.offerButton, pressed && styles.kindPressed]}>
-          <Text style={styles.offerText}>🙋 Jeg kan ta pasienter</Text>
-          <Text style={styles.offerSub}>Vis at du har ledig kapasitet til behandling</Text>
+          <Text style={styles.offerText}>🙋 Jeg kan hjelpe</Text>
+          <Text style={styles.offerSub}>Ta pasienter, eller hjelpe med noe annet</Text>
         </Pressable>
       );
     }
     return (
       <View style={[styles.card, styles.cardOffer]}>
         <Text style={styles.bigLine}>
-          🙋 Du viser: {helpKindName('kapasitet', me.canTake).toLowerCase()}
+          🙋 Du viser:{' '}
+          {me.canTake ? helpKindName('kapasitet', me.canTake).toLowerCase() : 'kan hjelpe'}
         </Text>
         <Text style={styles.detail}>Kollegene ser det ved navnet ditt.</Text>
         {!mine && (
@@ -509,13 +571,15 @@ export function HelpSection({
         <View style={styles.nameRow}>
           <Pressable
             accessibilityRole="button"
-            onPress={() => setPickCapacity(true)}
+            onPress={() => (me.canTake ? setPickCapacity(true) : setPickHelp(true))}
             style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
-            <Text style={styles.linkText}>Endre antall</Text>
+            <Text style={styles.linkText}>{me.canTake ? 'Endre antall' : 'Endre'}</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            onPress={() => run('kan-ta', () => onSetCanTake(null))}
+            onPress={() =>
+              run('kan-ta', () => (me.canTake ? onSetCanTake(null) : onSetCanHelp(false)))
+            }
             style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
             <Text style={styles.linkText}>Fjern</Text>
           </Pressable>
@@ -810,7 +874,9 @@ export function HelpSection({
   const kinds: { id: HelpKind; navn: string }[] = askTarget
     ? [
         ...HELP_KINDS.filter((k) => k.id !== 'tung'),
-        { id: 'kapasitet', navn: 'Jeg kan ta pasienter for deg' },
+        ...(askTarget.offer
+          ? []
+          : [{ id: 'kapasitet' as HelpKind, navn: 'Jeg kan ta pasienter for deg' }]),
       ]
     : HELP_KINDS;
 
@@ -973,19 +1039,21 @@ export function HelpSection({
         (r) => {
           const fromPhone = phoneOf(r.fromUid);
           const offer = r.kind === 'kapasitet';
+          // Generelt tilbud «Kan hjelpe» (Rikard 9. des): «Ja, trenger hjelp» spør henne direkte.
+          const general = r.kind === 'kanhjelpe';
           const dips = r.kind === 'dips';
           // Nye i DIPS haster ikke på samme måte, så kortet dempes ikke når jeg er Opptatt.
-          const quiet = iAmBusy && r.toUid !== uid && !offer && !dips;
+          const quiet = iAmBusy && r.toUid !== uid && !offer && !general && !dips;
           return (
             <View
               key={r.id}
               style={[
                 styles.card,
-                offer ? styles.cardOffer : styles.cardNeed,
+                offer || general ? styles.cardOffer : styles.cardNeed,
                 quiet && styles.cardQuiet,
               ]}>
-              <Text style={[styles.needLabel, offer && styles.offerLabel]}>
-                {offer
+              <Text style={[styles.needLabel, (offer || general) && styles.offerLabel]}>
+                {offer || general
                   ? 'TILBYR HJELP'
                   : r.toUid === uid
                     ? 'SPØR DEG DIREKTE'
@@ -1015,29 +1083,36 @@ export function HelpSection({
               {quiet && (
                 <Text style={styles.detail}>Du er Opptatt. Svar bare hvis du kan gå nå.</Text>
               )}
-              {replies(
-                r,
-                offer || r.kind === 'pasienter' || r.kind === 'dips'
-                  ? []
-                  : QUICK_COME.map((label) => ({ label, onPress: () => accept(r, label) })),
-                partial(r) && (r.left ?? 0) > 1 ? (
-                  takeButtons(r, quiet)
-                ) : (
-                  <BigButton
-                    title={
-                      offer
-                        ? partial(r)
-                          ? 'Ja, ta 1 av mine'
-                          : 'Ja, ta mine pasienter'
-                        : (r.kind === 'pasienter' || r.kind === 'dips') && partial(r)
-                          ? 'Jeg tar pasienten'
-                          : 'Jeg kommer'
-                    }
-                    variant={quiet ? 'secondary' : undefined}
-                    busy={busy === r.id}
-                    onPress={() => accept(r)}
-                  />
-                ),
+              {general ? (
+                <BigButton
+                  title="Ja, trenger hjelp"
+                  onPress={() => onAskMember(r.fromUid, r.fromName)}
+                />
+              ) : (
+                replies(
+                  r,
+                  offer || r.kind === 'pasienter' || r.kind === 'dips'
+                    ? []
+                    : QUICK_COME.map((label) => ({ label, onPress: () => accept(r, label) })),
+                  partial(r) && (r.left ?? 0) > 1 ? (
+                    takeButtons(r, quiet)
+                  ) : (
+                    <BigButton
+                      title={
+                        offer
+                          ? partial(r)
+                            ? 'Ja, ta 1 av mine'
+                            : 'Ja, ta mine pasienter'
+                          : (r.kind === 'pasienter' || r.kind === 'dips') && partial(r)
+                            ? 'Jeg tar pasienten'
+                            : 'Jeg kommer'
+                      }
+                      variant={quiet ? 'secondary' : undefined}
+                      busy={busy === r.id}
+                      onPress={() => accept(r)}
+                    />
+                  ),
+                )
               )}
               <Pressable
                 accessibilityRole="button"
@@ -1049,7 +1124,7 @@ export function HelpSection({
                   pressed && { opacity: 0.6 },
                 ]}>
                 <Text style={styles.hideText}>
-                  {offer ? 'Trenger ikke nå – skjul' : 'Kan ikke nå – skjul'}
+                  {offer || general ? 'Trenger ikke nå – skjul' : 'Kan ikke nå – skjul'}
                 </Text>
               </Pressable>
             </View>
@@ -1175,6 +1250,17 @@ const styles = StyleSheet.create({
   },
   offerLabel: { color: colors.green },
   offerButton: {
+    minHeight: 64,
+    borderRadius: radius.md,
+    borderWidth: 2,
+    borderColor: colors.successBorder,
+    backgroundColor: colors.greenSoft,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    justifyContent: 'center',
+    gap: 2,
+  },
+  helpChoice: {
     minHeight: 64,
     borderRadius: radius.md,
     borderWidth: 2,

@@ -94,6 +94,9 @@ export function ColleagueList({
             </Text>
             {active && <Text style={styles.where}>{placeNameFrom(places, m.place)}</Text>}
             {active && m.canTake && <Text style={styles.canTake}>Kan ta {m.canTake} pas.</Text>}
+            {active && !m.canTake && m.canHelp && shown === 'ledig' && (
+              <Text style={styles.canTake}>Kan hjelpe</Text>
+            )}
             {planText[m.uid] && <Text style={styles.planBadge}>📋 {planText[m.uid]}</Text>}
             {!away && (
               <Text style={styles.time} accessibilityLabel={`oppdatert ${osloClock(m.updatedAt)}`}>
