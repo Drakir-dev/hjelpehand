@@ -357,7 +357,10 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - **Fritekstsvar (valgt 8. des, «begge deler»):** «Trenger hjelp nå»-kortene er kompakte
   (UX-gjennomgang 8. des): «Jeg kommer» og «Svar ▾» på én rad. «Svar ▾» viser hurtigvalgene
   «Kommer om 5 min» / «Kommer om 10 min» (kommer + svar i én transaksjon) og et
-  kort felt (maks 80, «Ikke skriv pasientinformasjon») uten å love å komme. Svarene vises på alle
+  kort felt (maks 80, «Ikke skriv pasientinformasjon») uten å love å komme.
+  Åpnet panel (Rikard 9. des: «veldig rotete»): «Jeg kommer», så «Kommer om [5 min] [10 min]» på én
+  rad, så feltet «Eller skriv et kort svar» med «Send» ved siden av, og en liten grå linje
+  «Ikke skriv pasientinformasjon» (rød ved fødselsnummer) med «Lukk ▴». Tastaturet åpnes ikke av seg selv. Svarene vises på alle
   kortene (`src/components/Replies.tsx`). Varsel om nye svar går til de som er med i samtalen
   (`inConversation` i alerts.ts: spørren og hjelperne, og mens den er åpen også den spurte og
   tidligere svarere). Push-hendelsen `svar` sendes bare av den som skrev siste svar; «kommer»-varselet

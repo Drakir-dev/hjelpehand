@@ -63,26 +63,63 @@ export function Replies({ replies, myUid, onSend, busy, quick = [], leading }: P
       )}
 
       {writing ? (
+        // Kompakt panel (Rikard 9. des: «veldig rotete»): «Jeg kommer», så «Kommer om 5 min ·
+        // 10 min» på én rad, så feltet med «Send» ved siden av og en liten hjelpelinje under.
         <View style={styles.box}>
           {leading}
-          {leading && quickChips.length > 0 && <View style={styles.chips}>{quickChips}</View>}
-          <Text style={styles.warning} aria-live="polite">
-            {problem ?? 'Ikke skriv pasientinformasjon.'}
-          </Text>
-          <TextInput
-            style={styles.input}
-            value={text}
-            onChangeText={setText}
-            placeholder="F.eks. Kommer etter lunsj"
-            accessibilityLabel="Kort svar"
-            maxLength={MAX_REPLY_LENGTH}
-            autoFocus
-            returnKeyType="send"
-            onSubmitEditing={send}
-          />
+          {leading && quick.length > 0 && (
+            <View style={styles.row}>
+              <Text style={styles.quickLabel}>Kommer om</Text>
+              {quick.map((q) => (
+                <Pressable
+                  key={q.label}
+                  accessibilityRole="button"
+                  accessibilityLabel={q.label}
+                  disabled={busy}
+                  onPress={q.onPress}
+                  style={({ pressed }) => [
+                    styles.chip,
+                    styles.chipSmall,
+                    busy && styles.disabled,
+                    pressed && styles.pressed,
+                  ]}>
+                  <Text style={styles.chipText}>{q.label.replace(/^Kommer om /, '')}</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
           <View style={styles.row}>
-            <Text style={[styles.counter, styles.flex]}>
-              {text.length}/{MAX_REPLY_LENGTH}
+            <TextInput
+              style={[styles.input, styles.flex]}
+              value={text}
+              onChangeText={setText}
+              placeholder="Eller skriv et kort svar"
+              placeholderTextColor={colors.muted}
+              accessibilityLabel="Kort svar. Ikke skriv pasientinformasjon."
+              maxLength={MAX_REPLY_LENGTH}
+              autoFocus={!leading}
+              returnKeyType="send"
+              onSubmitEditing={send}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Send svar"
+              disabled={!ready}
+              onPress={send}
+              style={({ pressed }) => [
+                styles.send,
+                !ready && styles.disabled,
+                pressed && { opacity: 0.85 },
+              ]}>
+              <Text style={styles.sendText}>{busy ? '…' : 'Send'}</Text>
+            </Pressable>
+          </View>
+          <View style={styles.row}>
+            <Text
+              style={[styles.hint, problem ? styles.hintProblem : null, styles.flex]}
+              aria-live="polite">
+              {problem ?? 'Ikke skriv pasientinformasjon'}
+              {text.length > 0 ? ` · ${text.length}/${MAX_REPLY_LENGTH}` : ''}
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -91,18 +128,7 @@ export function Replies({ replies, myUid, onSend, busy, quick = [], leading }: P
                 setText('');
               }}
               style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}>
-              <Text style={styles.linkText}>Avbryt</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              disabled={!ready}
-              onPress={send}
-              style={({ pressed }) => [
-                styles.send,
-                !ready && styles.disabled,
-                pressed && { opacity: 0.85 },
-              ]}>
-              <Text style={styles.sendText}>{busy ? 'Sender …' : 'Send svar'}</Text>
+              <Text style={styles.linkText}>Lukk ▴</Text>
             </Pressable>
           </View>
         </View>
@@ -144,29 +170,25 @@ const styles = StyleSheet.create({
   reply: { ...font.body, color: colors.text },
   who: { fontWeight: '700' },
   box: { gap: 8 },
-  warning: {
-    ...font.body,
-    fontWeight: '700',
-    color: colors.text,
-    backgroundColor: colors.warningBg,
-    padding: 8,
-    borderRadius: 8,
-  },
+  hint: { ...font.small, color: colors.muted },
+  hintProblem: { color: colors.danger, fontWeight: '700' },
+  quickLabel: { ...font.small, fontWeight: '700', color: colors.muted },
   input: {
-    minHeight: 52,
+    minHeight: 48,
+    minWidth: 0,
     borderWidth: 1.5,
     borderColor: colors.borderStrong,
     borderRadius: radius.sm,
-    paddingHorizontal: 14,
-    ...font.heading,
+    paddingHorizontal: 12,
+    ...font.body,
     backgroundColor: colors.card,
     color: colors.text,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },
   counter: { ...font.small, color: colors.muted },
-  link: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 },
-  linkText: { ...font.body, fontWeight: '700', color: colors.link },
+  link: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  linkText: { ...font.small, fontWeight: '700', color: colors.link },
   send: {
     minHeight: 48,
     borderRadius: radius.sm,
@@ -174,7 +196,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 18,
   },
-  sendText: { color: '#FFFFFF', ...font.heading },
+  sendText: { color: '#FFFFFF', ...font.body, fontWeight: '700' },
   disabled: { opacity: 0.45 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
@@ -186,6 +208,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 16,
   },
+  chipSmall: { minHeight: 44, paddingHorizontal: 14 },
   chipTall: { minHeight: 56, borderRadius: radius.md, paddingHorizontal: 14 },
   chipText: { ...font.body, fontWeight: '700', color: colors.primaryDark },
   pressed: { opacity: 0.75 },
