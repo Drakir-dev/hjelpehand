@@ -1,0 +1,59 @@
+---
+name: Personvern, tilbakemeldinger og Testbank
+description: Les når du endrer innlogging, gjenoppretting, rydding av kolleger, tilbakemeldinger eller Testbank.
+---
+
+# Personvern, tilbakemeldinger og Testbank
+
+Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med dato og hvem som valgte.
+
+## Personvern
+- Bruk er frivillig, og kallenavn er greit.
+- Lagre så lite som mulig. Alle data slettes etter testen.
+- Velkommen-skjermen sier: ikke bruk privat nettlesing (da blir du en ny bruker hver gang).
+- Nye medlemmer merkes «Ny i dag» i kollegalisten, så falske medlemmer blir lagt merke til.
+- Rydding (valgt 8. des, «begge deler»): kolleger som ikke har brukt appen på 14 dager
+  (`updatedAt`, `src/lib/inactive.ts`) skjules fra kollegalisten. Admin (`admins` i team-dokumentet)
+  får «Fjern kolleger» under ⚙ (`AdminMembers.tsx`), som sletter medlemsdokumentet og
+  varselabonnementet. Reglene: `isAdmin(team)` gir lov til å slette andres `members` og `pushSubs`.
+  Den som fjernes kan bli med igjen med lenken.
+- **Gjenopprettingskode (Rikard 9. des, «kombinasjon»):** hver bruker får automatisk en kode på 8 tegn
+  (`K7QM-4XTB`, uten I/O/0/1, `src/lib/recovery.ts`), lagret i `teams/{team}/recovery/{uid}` =
+  `{ code, createdAt }` og vist under ⚙ «🔑 Din gjenopprettingskode» (ta skjermbilde). Reglene: bare
+  eieren lager/leser; admin kan lese og slette (reserve når koden er borte: «Kode» i Fjern kolleger).
+  Med koden («Har du vært med før?» på velkomstskjermen) sender appen teamkode + kode til
+  varseltjenesten (`POST /gjenopprett`, `push/src/recover.ts`), som slår opp koden med lesenøkkelen
+  (`FIRESTORE_LESER`) og gir tilbake en Firebase custom token for den gamle brukeren
+  (`customToken` i `push/src/google.ts`). Da er man samme bruker igjen, så alt følger med (Min plan,
+  chat, fravær, varselvalg, admin). Uten nøkkelen virker ikke koden.
+- **«Er du Kari fra før?» (`duplicates.ts`, `OldMeCard.tsx`):** når en ny bruker har samme navn som en
+  eldre som ikke er brukt siden, vises kortet øverst med kodefeltet. Uten kode skjer ingenting, så
+  ingen kan ta over en annens navn. «Nei, vi er to» huskes på enheten. Ved gjenoppretting slettes den
+  nye, doble brukeren først. Admin ser «samme navn som en annen» i Fjern kolleger.
+
+## Tilbakemeldinger (Rikard 9. des)
+- Under ⚙ «Meny», rett etter Testbank (Rikard 9. des: Testbank skal ikke skyves ned):
+  «💬 Gi tilbakemelding» → 💡 Forslag / 🐞 Noe virker ikke → kort tekst
+  (3–300 tegn, «Ikke skriv pasientinformasjon», stopper fødselsnummer) → Send. Med navn.
+- Bare admin leser: én lukket rad «📥 Tilbakemeldinger · N nye ▸» (Rikard 9. des: tok for mye plass).
+  Åpnet: én kort rad per tilbakemelding (ikon, navn, tid, første linje); trykk viser hele teksten med
+  «✓ Ferdig» (kan angres) og «Slett» (Ja, slett). Ferdige ligger bak «Vis ferdige (N)». Lytter bare
+  mens menyen er åpen.
+- Data: `teams/{team}/feedback/{id}` = `{ uid, name, kind: 'forslag'|'feil', text, createdAt, done? }`.
+  Reglene: medlem lager i eget navn; bare admin leser, endrer bare `done` og sletter.
+- Logikk i `src/lib/feedback.ts` (med tester), Firestore i `src/lib/feedbackStore.ts`, visning i
+  `src/components/FeedbackSection.tsx`. Ingen varsel til admin ennå.
+- **Automatiske feilrapporter (Rikard 9. des, idé fra Samønsk):** krasjer en skjerm, viser
+  `ErrorBoundary` i `src/app/_layout.tsx` «Oi, noe gikk galt» med «Prøv igjen» / «Last inn på nytt» i
+  stedet for hvit skjerm. Feilen (og uhåndterte feil, `installGlobalErrorHandlers`) sendes som
+  tilbakemelding `kind: 'feil'` med teksten «Automatisk feilrapport: …» i brukerens navn
+  (`src/lib/errorReporter.ts`, satt av HomeScreen; ingen regelendring). Tallrekker byttes med #,
+  maks 300 tegn, samme feil én gang og høyst 5 per økt, nett-/kvotefeil hoppes over
+  (`src/lib/errorReport.ts`, med tester). Sendes ikke under utvikling (`__DEV__`) eller før man er med i et team.
+
+## Testbank Fysio (8. des)
+- Rikards egen testside (CFS, Berg, TUG, SPPB m.m. med normverdier og ferdig DIPS-tekst) utvikles i
+  hans eget repo og ligger på https://drakir-dev.github.io/testbank/. «🧪 Åpne Testbank» under ⚙
+  (`src/lib/testbank.ts`) åpner den adressen, så teamet alltid får nyeste versjon.
+  `public/testbank.html` sender bare videre dit (for gamle lenker).
+- Testbanken skal **aldri** kobles til Hjelpe(h)ånd sin Firebase eller sende pasientdata.

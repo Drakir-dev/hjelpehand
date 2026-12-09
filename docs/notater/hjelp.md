@@ -1,0 +1,134 @@
+---
+name: Hjelpeforespørsler og varsler
+description: Les når du endrer «Be om hjelp», «Trenger hjelp nå», «Jeg kommer», «Jeg kan hjelpe», DIPS eller varsler.
+---
+
+# Hjelpeforespørsler og varsler
+
+Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med dato og hvem som valgte.
+
+## Hjelpeforespørsler
+- «Be om hjelp» viser seks store hurtigknapper (Forflytning, Tungt løft, Noen må ta pasienter,
+  Nye i DIPS, Spørsmål, Annet). Etter valget kommer ett kort (Rikard 9. des, skisse A
+  https://claude.ai/artifact/HeBhosY6PjHHg2VeHcPHqK): antall/tekst der det trengs, så linja
+  «Hvor?  S205 · rom 07 ▾» (mitt sted på forhånd; trykk åpner postene, rom, «Ingen bestemt plass»;
+  oppdaterer også mitt sted), så «Til hvem?» med Ledige (N) / Alle på jobb / Én person (liste over
+  alle på jobb; ikke for Tungt løft), og nederst bare «Send». Fortsatt to trykk når alt stemmer.
+  «Til hvem?» erstatter avkrysningen «Varsle alle på jobb». «Noen må ta pasienter» spør om antall (1–6),
+  «Tungt løft» om antall hjelpere (1–4), «Spørsmål» og «Annet» gir et frivillig tekstfelt. Mitt sted følger med automatisk.
+- Alle på jobb ser åpne forespørsler. Varsel (lyd + vibrasjon der det støttes + banner) bare
+  til dem med status Ledig.
+- En knapp «Test varsel» lar hver person sjekke lyd og banner på sin egen telefon.
+  (iPhone-nettlesere kan ikke vibrere, og lyd virker først etter at man har trykket i appen.)
+- «Jeg kommer» kjøres som Firestore-transaksjon: legger meg til i hjelperlisten. Når listen er
+  full (`helpersNeeded`), blir state `accepted`. Aldri flere hjelpere enn det trengs.
+- «Jeg kommer» setter meg Opptatt (valgt 8. des). Hjelpekortet har «Ferdig – sett meg Ledig».
+  Avslutter den som spurte mens jeg fortsatt er Opptatt, spør appen «Ferdig med å hjelpe?»
+  (Ferdig / Nei, fortsatt opptatt). Dette huskes bare lokalt på enheten (`src/lib/helpMemory.ts`,
+  med tester), og glemmes når jeg selv bytter status.
+- Sted og rom er frivillig i alle forespørsler (tilbakemelding 8. des): «Uten rom» og «Ingen
+  bestemt plass» under stedsknappene. Uten sted endres ikke mitt eget sted.
+- «Noen må ta pasienter»: stedet er valgfritt (pasientene kan ligge over hele sykehuset, valgt
+  8. des). Uten valg lagres `place: 'flere_steder'` (`NO_PLACE`), vist som «Flere steder». Velges
+  et sted, endres ikke mitt eget sted.
+- Er ingen andre Ledig, er «Varsle alle på jobb» valgt på forhånd.
+- **Ledig kapasitet (valgt 8. des, «begge deler»):** «🙋 Jeg kan ta pasienter» under hjelpeknappene.
+  Velg 1–6, så står «Kan ta 2 pas.» ved navnet (`canTake`). Kortet har «Varsle alle på jobb», som
+  sender en forespørsel med `kind: 'kapasitet'` og `notifyAll` (vises som «TILBYR HJELP» med
+  «Ja, ta mine pasienter»; å ta imot gjør deg ikke Opptatt). Velger noen «Noen må ta pasienter»,
+  vises «Har plass nå: Kari (2)». Overskrifter på varsler: `newAlertTitle`/`answerTitle` i helpKinds.
+- **«🙋 Jeg kan hjelpe» (Rikard 9. des, erstatter knappen «Jeg kan ta pasienter»):** knappen åpner
+  ett skjema (Rikard 9. des: «Hjelpe med noe» lot deg ikke velge eller skrive noe): frivillig antall
+  pasienter (1–6, trykk igjen for å fjerne) og frivillig kort tekst («Hva kan du hjelpe med?», maks 80,
+  «Ikke skriv pasientinformasjon», stopper fødselsnummer), så «Varsle alle på jobb» eller lenken
+  «Bare vis det ved navnet mitt». Med antall: merket «Kan ta X» og tilbudet `kapasitet`; uten antall:
+  merket «Kan hjelpe» (`canHelp: true`, `setMyCanHelp`) og tilbudet `kind: 'kanhjelpe'`. Teksten lagres
+  som `note` på tilbudet (reglene tillater `note` på `kapasitet` og `kanhjelpe`), ikke på medlemmet.
+  Ett merke om gangen, nullstilles om natten.
+  Andre ser grønt «TILBYR HJELP · Andrea · Kan hjelpe» med teksten og «Ja, trenger hjelp», som åpner «Spør
+  Andrea» (hjelpetypene rettet direkte til henne, `askTarget.offer`). Kortet og merket vises bare
+  mens hun er Ledig. Varsel: «🙋 Andrea er ledig og kan hjelpe». Tidligere skrev folk «Noen som
+  trenger hjelp?» under «Spørsmål», som ble en forespørsel med «Jeg kommer» (feil vei).
+- **Ta noen av pasientene (Rikard 9. des):** på «Noen må ta 3 pasienter» og «Kan ta 2 pasienter»
+  velger den som svarer hvor mange («Hvor mange tar du?» / «Hvor mange skal Vilde ta?» med knappene
+  «Ta 1 · Ta 2 · Alle 3»; ett trykk). Er det bare 1 igjen: «Jeg tar pasienten» / «Ja, ta 1 av mine».
+  Kortet blir stående for de andre med det som gjenstår («Eva · Trenger at noen tar 2 pasienter»,
+  «Kari tar 1 allerede»; tilbud: «Har allerede 1 pasient fra Kari»). Den som spurte får varsel
+  «✓ Kari tar 1 pasient» med «Trenger fortsatt 2 pasienter» (tilbud: «✓ Kari vil at du tar 1
+  pasient», «Kan ta 1 til»), og merket «Kan ta X» ved navnet følger med nedover. Hjelperen ser
+  «Du tar 1 pasient for Eva». Samme person kan bare svare én gang. «Kommer om 5 min» vises ikke
+  på pasientkort. Logikk: `acceptRequest(…, take)`, `shownCount`/`takersText`/`tookAt` i
+  `requestTypes.ts`, `leftText`/`answerTitle` i `helpKinds.ts`.
+- **Angre og «Jeg kan likevel ikke» (Rikard 9. des: «tok automatisk alle, kunne ikke angre»):**
+  etter «Jeg kommer», «Ta 1», «Alle 3» eller «Ja, ta mine pasienter» står en stripe øverst i 10 sek:
+  «✓ Du tar 1 pasient for Eva · Angre (9)». Senere har hjelpekortet lenken «Jeg kan likevel ikke
+  (gi tilbake 1)». Begge tar meg ut av hjelperlisten (`withdrawRequest` i requests.ts, transaksjon),
+  legger det jeg tok tilbake i `left`, og forespørselen blir `open` igjen. Satte «Jeg kommer» meg
+  Opptatt, går jeg tilbake til forrige status (Angre) eller Ledig (likevel ikke). Gir ikke varsel;
+  kortet til den som spurte oppdateres bare. Virker ikke når forespørselen er avsluttet.
+- **«Kan ikke nå – skjul» (Rikard 9. des: «si at jeg ikke har kapasitet uten at det går varsel»):**
+  liten grå lenke nederst på andres kort i «Trenger hjelp nå» (på tilbud: «Trenger ikke nå – skjul»).
+  Kortet forsvinner bare for meg, og banneret lukkes. Ingen får beskjed, og ingenting skrives til
+  Firestore: skjulte id-er huskes på enheten for dagens arbeidsdag (`src/lib/hiddenRequests.ts`).
+  Skjulte gir ingen nye varsler i åpen app (heller ikke når jeg blir Ledig, eller om nye svar;
+  `hidden` i `computeAlerts`), og varsler ikke når de vises igjen. Under kortene står
+  «1 skjult forespørsel · Vis igjen». Varselet på låst skjerm er allerede sendt og påvirkes ikke.
+- **«Kan ta X» følger tilbudet (Rikard 9. des: merket sto igjen etter at han ga Vilde 2):**
+  `canTakeNow` i requestTypes.ts regner merket ut fra det nyeste tilbudet (`kapasitet`, ikke avsluttet):
+  det som gjenstår (`left`), eller ingenting når alt er tatt (gamle tilbud uten `left`: når det er tatt
+  imot). Kollegalisten og «Har plass nå» bruker dette med en gang, også før eieren åpner appen. Eierens
+  app retter selve `canTake`. Velger man nytt antall, avsluttes gamle tilbud først (`closeMyOffers`).
+- **Nye i DIPS (Rikard 9. des):** den som sjekker DIPS (journalsystemet) og ikke kan ta alle selv,
+  trykker «📋 Nye i DIPS» under «Be om hjelp», velger antall (1–6, aldri hvem) og trykker «Send – DIPS». Stedet er alltid DIPS
+  (`DIPS_PLACE` = `dips` i places.ts, ikke i stedslista; Rikard 9. des), så det er ingen stedsvalg. «Varsle
+  alle på jobb» er valgt på forhånd, og «Har plass nå: Kari (2)» vises. Kortet heter «NYE I DIPS ·
+  NOEN MED KAPASITET?» («Kari · 3 nye i DIPS til vurdering») og tas med «Ta 1 · Ta 2 · Alle 3» som
+  over. Å ta en fra DIPS setter deg ikke Opptatt (vurderes senere; `NOT_BUSY_KINDS`), kortet dempes
+  ikke når du er Opptatt, og hjelpekortet har «Skjul». Varsel: «📋 Nye i DIPS – fra Kari» og
+  «✓ Ola tar 1 pasient fra DIPS».
+  **Sist sjekket DIPS (Rikard 9. des):** under hjelpeknappene står «📋 Sist sjekket DIPS 11:40 ·
+  Rikard · ingen nye» (eller «3 nye»; «DIPS er ikke sjekket i appen i dag») med knappen «✓ Sjekket,
+  ingen nye». Å sende «Nye i DIPS» oppdaterer linja også. Ett dokument `teams/{team}/status/dips` =
+  `{ uid, name, count (0–10), at, workDay }`; alle medlemmer skriver i eget navn (reglene). Logikk i
+  `src/lib/dips.ts` (med tester), Firestore i `src/lib/dipsStore.ts`.
+- Er jeg Opptatt, vises «Trenger hjelp nå» dempet («Svar bare hvis du kan gå nå»).
+- Den som spurte får banner + vibrasjon når noen svarer, og kan «Avslutte» (`closed`) når som helst.
+- Ingen automatisk lukking utover nattlig nullstilling.
+- **Fritekstsvar (valgt 8. des, «begge deler»):** «Trenger hjelp nå»-kortene er kompakte
+  (UX-gjennomgang 8. des): «Jeg kommer» og «Svar ▾» på én rad. «Svar ▾» viser hurtigvalgene
+  «Kommer om 5 min» / «Kommer om 10 min» (kommer + svar i én transaksjon) og et
+  kort felt (maks 80, «Ikke skriv pasientinformasjon») uten å love å komme.
+  Åpnet panel (Rikard 9. des: «veldig rotete»): «Jeg kommer», så «Kommer om [5 min] [10 min]» på én
+  rad, så feltet «Eller skriv et kort svar» med «Send» ved siden av, og en liten grå linje
+  «Ikke skriv pasientinformasjon» (rød ved fødselsnummer) med «Lukk ▴». Tastaturet åpnes ikke av seg selv. Svarene vises på alle
+  kortene (`src/components/Replies.tsx`). Varsel om nye svar går til de som er med i samtalen
+  (`inConversation` i alerts.ts: spørren og hjelperne, og mens den er åpen også den spurte og
+  tidligere svarere). Push-hendelsen `svar` sendes bare av den som skrev siste svar; «kommer»-varselet
+  tar med svaret hjelperen skrev samtidig.
+- Ikke varsle deg selv om egen forespørsel.
+- **Varsler på låst skjerm (steg 10, valgt 8. des): web push.**
+  - Appen: `public/sw.js` (service worker viser varselet), `src/lib/push.web.ts` (abonnement,
+    `notifyPush`), `src/components/PushControl.tsx` (kort «Få varsel selv om telefonen er låst»
+    på hovedskjermen til man velger, og av/på under ⚙). Expo Go: `push.ts` gjør ingenting.
+  - Abonnement i `teams/{team}/pushSubs/{uid}`: `{ endpoint, p256dh, auth, updatedAt }`.
+    Bare eier skriver; alle medlemmer leser (tjenesten leser med avsenderens innlogging).
+  - Etter «Be om hjelp» kaller appen `notifyPush(team, id, 'ny')`, etter «Jeg kommer»
+    `notifyPush(team, id, 'kommer')`.
+  - Tjenesten (`push/src/index.ts`, Cloudflare Workers gratis): har ingen egen databasetilgang.
+    Den leser Firestore REST med brukerens ID-token, så reglene gjelder. Hvem som varsles og
+    teksten bestemmes i `push/src/logic.ts` (`planPush`, samme regler som `shouldAlertMe`, med
+    tester): «ny» bare fra avsender, mens åpen og under 3 min gammel; «kommer» bare fra en hjelper.
+    Bibliotek: `@block65/webcrypto-web-push` (aes128gcm + VAPID, virker med Apple).
+  - VAPID-nøkkelen lages automatisk av publiseringen første gang og ligger bare som hemmelighet
+    i Cloudflare. Adressen til tjenesten settes inn som `EXPO_PUBLIC_PUSH_URL` ved bygg.
+  - iPhone: bare fra hjemskjerm-appen (iOS 16.4+), og «Slå på varsler» må trykkes (krav fra Apple).
+  - Lokalt: `cd push && npx wrangler dev` med `push/.dev.vars` (ikke i Git). Playwright sin
+    Chromium kan ikke abonnere på push, så e2e-tester stubber `PushManager`.
+- Varsler i åpen app (steg 8): logikken i `src/lib/alerts.ts` (`computeAlerts`, med tester),
+  `src/lib/useHelpAlerts.ts` (banner, lyd, vibrasjon), lyd i `src/lib/sound.web.ts` (Web Audio,
+  ingen lydfil; låses opp ved første trykk). Expo Go har ingen lyd ennå (`sound.ts`), bare
+  vibrasjon og banner. Den som blir Ledig mens en forespørsel står åpen, får varsel da.
+- Kode: `src/lib/requests.ts` (lesing, sending, transaksjon, `splitRequests` med tester),
+  `src/components/HelpSection.tsx` (øverst på hovedskjermen), typene i `src/config/helpKinds.ts`.
+  Hovedskjermen viser: min aktive forespørsel med «Avslutt», det jeg har sagt «Jeg kommer» til,
+  og andres åpne forespørsler eldste først (høyst 2 kort, resten bak «+N forespørsler til»). Tatte forespørsler vises bare for spørren og hjelperen.
