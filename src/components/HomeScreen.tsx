@@ -367,7 +367,6 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
               members={activeMembers}
               tab={tab}
               onTab={setTab}
-              myPlace={me.place}
               places={places}
               myUid={uid}
               now={now}
