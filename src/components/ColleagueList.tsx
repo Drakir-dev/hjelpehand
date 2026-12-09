@@ -53,6 +53,7 @@ export function ColleagueList({
         SORT[a.shown] - SORT[b.shown] || a.m.displayName.localeCompare(b.m.displayName, 'nb'),
     );
   const scope = all;
+  const anyPhone = all.some((r) => !!r.m.phone);
   const free = scope.filter((r) => r.shown === 'ledig');
   const rows = tab === 'ledige' ? free : scope;
   const tabs: { id: ColleagueTab; label: string }[] = [
@@ -111,7 +112,12 @@ export function ColleagueList({
               <Text style={styles.askText}>Spør</Text>
             </Pressable>
           )}
-          {m.phone && <CallButton phone={m.phone} label={`Ring ${m.displayName}`} compact />}
+          {m.phone ? (
+            <CallButton phone={m.phone} label={`Ring ${m.displayName}`} compact />
+          ) : (
+            // Tom plass der 📞 ville stått, så «Spør»-knappene står på linje (Rikard 9. des).
+            anyPhone && !narrow && <View style={styles.callGap} />
+          )}
         </View>
       </View>
     );
@@ -223,6 +229,7 @@ const styles = StyleSheet.create({
   away: { opacity: 0.55 },
   // Fast høyre kolonne, så radene ikke hopper med stor skrift (UX-gjennomgang 8. des).
   actions: { flexDirection: 'row', gap: 6, alignItems: 'center' },
+  callGap: { width: 48 },
   // Smal telefon: «Spør» over 📞, så navnet får plassen (UX-gjennomgang 8. des).
   actionsNarrow: { flexDirection: 'column', alignItems: 'flex-end' },
   // Smal kantknapp i stedet for fylt (tilbakemelding 8. des: listen ble rotete). hitSlop gir

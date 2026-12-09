@@ -72,8 +72,8 @@ type Mode = null | 'syk' | 'fravaer' | 'bytte' | 'sent' | 'event';
 const QUICK: { mode: Exclude<Mode, null>; label: string; bg: string; fg: string }[] = [
   { mode: 'syk', label: '🤒 Syk', bg: colors.redBg, fg: colors.red },
   { mode: 'fravaer', label: '🌴 Fravær', bg: colors.purpleBg, fg: colors.purple },
-  { mode: 'bytte', label: '🔁 Bytter vakt', bg: colors.warningBg, fg: colors.amber },
-  { mode: 'sent', label: '⏰ Kommer sent', bg: colors.primarySoft, fg: colors.primaryDark },
+  { mode: 'bytte', label: '🔁 Bytte', bg: colors.warningBg, fg: colors.amber },
+  { mode: 'sent', label: '⏰ Forsinket', bg: colors.primarySoft, fg: colors.primaryDark },
   { mode: 'event', label: '📌 Arrangement', bg: colors.greenTint, fg: colors.green },
 ];
 
@@ -142,7 +142,8 @@ export function ChatScreen({
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [weekOpen, setWeekOpen] = useState(true);
+  /** null = åpen når noen er borte (Rikard 9. des), ellers det man selv har valgt. */
+  const [weekChoice, setWeekChoice] = useState<boolean | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -389,6 +390,9 @@ export function ChatScreen({
 
   const week = weekDays(today);
   const awayToday = absentOn(current, today);
+  /** Antall personer med fravær en av dagene denne uka. */
+  const awayWeek = new Set(week.flatMap((d) => absentOn(current, d).map((a) => a.uid))).size;
+  const weekOpen = weekChoice ?? awayWeek > 0;
   const eventsToday = events
     .filter((e) => eventOn(e, today))
     .sort((a, b) => (a.start ?? -1) - (b.start ?? -1));
@@ -559,61 +563,69 @@ export function ChatScreen({
         </ScrollView>
       ) : (
         <>
-          <View style={styles.weekWrap}>
-            <Pressable
-              accessibilityRole="button"
-              aria-expanded={weekOpen}
-              onPress={() => setWeekOpen((v) => !v)}
-              style={styles.weekHead}>
-              <Text style={styles.weekTitle}>Borte denne uka</Text>
-              <Text style={styles.weekToggle}>{weekOpen ? 'Skjul' : 'Vis'}</Text>
-            </Pressable>
-            {weekOpen && (
-              <>
-                <View style={styles.week}>
-                  {week.map((d) => {
-                    const away = absentOn(current, d);
-                    return (
-                      <View key={d} style={[styles.weekDay, d === today && styles.weekToday]}>
-                        <Text style={styles.weekLabel}>
-                          {dayLabel(d).split(' ').slice(0, 2).join(' ')}
-                        </Text>
-                        <View style={styles.weekDots}>
-                          {away.map((a) => (
-                            <View
-                              key={a.id}
-                              style={[styles.dot, { backgroundColor: personColor(a.uid) }]}
-                              accessibilityLabel={`${a.name}: ${absenceName(a)}`}>
-                              <Text style={styles.dotText}>{a.name.trim()[0]?.toUpperCase()}</Text>
-                            </View>
-                          ))}
-                        </View>
-                      </View>
-                    );
-                  })}
-                </View>
-                <Text style={styles.weekToday2}>
-                  {awayToday.length
-                    ? `I dag: ${awayToday.map((a) => `${a.name} (${absenceName(a).toLowerCase()})`).join(', ')}`
-                    : 'Ingen har meldt fravær i dag.'}
+          {(awayWeek > 0 || eventsToday.length > 0) && (
+            <View style={styles.weekWrap}>
+              <Pressable
+                accessibilityRole="button"
+                aria-expanded={weekOpen}
+                onPress={() => setWeekChoice(!weekOpen)}
+                style={styles.weekHead}>
+                <Text style={styles.weekTitle}>
+                  {awayWeek > 0
+                    ? `Fravær denne uka · ${awayWeek} borte`
+                    : 'Fravær denne uka · ingen borte'}
                 </Text>
-                {eventsToday.length > 0 && (
+                <Text style={styles.weekToggle}>{weekOpen ? 'Skjul' : 'Vis'}</Text>
+              </Pressable>
+              {weekOpen && (
+                <>
+                  <View style={styles.week}>
+                    {week.map((d) => {
+                      const away = absentOn(current, d);
+                      return (
+                        <View key={d} style={[styles.weekDay, d === today && styles.weekToday]}>
+                          <Text style={styles.weekLabel}>
+                            {dayLabel(d).split(' ').slice(0, 2).join(' ')}
+                          </Text>
+                          <View style={styles.weekDots}>
+                            {away.map((a) => (
+                              <View
+                                key={a.id}
+                                style={[styles.dot, { backgroundColor: personColor(a.uid) }]}
+                                accessibilityLabel={`${a.name}: ${absenceName(a)}`}>
+                                <Text style={styles.dotText}>
+                                  {a.name.trim()[0]?.toUpperCase()}
+                                </Text>
+                              </View>
+                            ))}
+                          </View>
+                        </View>
+                      );
+                    })}
+                  </View>
                   <Text style={styles.weekToday2}>
-                    📌 I dag:{' '}
-                    {eventsToday
-                      .map((e) => `${e.title} (${eventTime(e).toLowerCase()})`)
-                      .join(', ')}
+                    {awayToday.length
+                      ? `I dag: ${awayToday.map((a) => `${a.name} (${absenceName(a).toLowerCase()})`).join(', ')}`
+                      : 'Ingen har meldt fravær i dag.'}
                   </Text>
-                )}
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setCalOpen(true)}
-                  style={({ pressed }) => [styles.calLink, pressed && styles.pressed]}>
-                  <Text style={styles.calLinkText}>📅 Åpne kalenderen</Text>
-                </Pressable>
-              </>
-            )}
-          </View>
+                  {eventsToday.length > 0 && (
+                    <Text style={styles.weekToday2}>
+                      📌 I dag:{' '}
+                      {eventsToday
+                        .map((e) => `${e.title} (${eventTime(e).toLowerCase()})`)
+                        .join(', ')}
+                    </Text>
+                  )}
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setCalOpen(true)}
+                    style={({ pressed }) => [styles.calLink, pressed && styles.pressed]}>
+                    <Text style={styles.calLinkText}>📅 Åpne kalenderen</Text>
+                  </Pressable>
+                </>
+              )}
+            </View>
+          )}
 
           <ScrollView
             ref={scrollRef}
@@ -647,7 +659,10 @@ export function ChatScreen({
                         { backgroundColor: q.bg },
                         pressed && styles.pressed,
                       ]}>
-                      <Text style={[styles.quickText, { color: q.fg }]}>{q.label}</Text>
+                      <Text style={styles.quickIcon}>{q.label.split(' ')[0]}</Text>
+                      <Text style={[styles.quickText, { color: q.fg }]} numberOfLines={1}>
+                        {q.label.split(' ').slice(1).join(' ')}
+                      </Text>
                     </Pressable>
                   ))}
                 </View>
@@ -661,7 +676,7 @@ export function ChatScreen({
                     placeholder="Skriv en kort melding"
                     placeholderTextColor={colors.muted}
                     maxLength={MAX_TEXT}
-                    style={[styles.input, { flex: 1 }]}
+                    style={[styles.input, { flex: 1, minWidth: 0 }]}
                     accessibilityLabel="Melding til teamet"
                     onSubmitEditing={sendText}
                     returnKeyType="send"
@@ -837,7 +852,7 @@ function QuickForm({
     onSend = () => onSent(day, time);
     content = (
       <>
-        <Text style={styles.formTitle}>⏰ Kommer sent</Text>
+        <Text style={styles.formTitle}>⏰ Forsinket</Text>
         <View style={styles.chips}>
           {[today, addDays(today, 1)].map((d) => (
             <Chip
@@ -1006,18 +1021,23 @@ const styles = StyleSheet.create({
   quick: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: 6,
     maxWidth: 560,
     width: '100%',
     alignSelf: 'center',
   },
+  // Ikon over teksten, så alle fem får plass på én rad på vanlige telefoner (Rikard 9. des).
   quickBtn: {
-    minHeight: 44,
-    paddingHorizontal: 14,
-    borderRadius: radius.pill,
+    flexGrow: 1,
+    minHeight: 56,
+    paddingHorizontal: 6,
+    paddingVertical: 6,
+    borderRadius: radius.md,
+    alignItems: 'center',
     justifyContent: 'center',
   },
-  quickText: { fontSize: 15, fontWeight: '800' },
+  quickIcon: { fontSize: 20 },
+  quickText: { fontSize: 13, fontWeight: '800' },
   inputRow: { flexDirection: 'row', gap: 8, maxWidth: 560, width: '100%', alignSelf: 'center' },
   input: {
     minHeight: 48,
