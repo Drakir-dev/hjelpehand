@@ -103,10 +103,12 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 
 ## Dagens plan (valgt 8. des, del 1)
 - Ligger i bakgrunnen: 📋 «Min plan» i toppen åpner «Min plan» (`PlanPanel.tsx`), med tallet på dagens
-  avtaler. Faste valg i to grupper, «Faste møter» og «Poliklinikker», og lagte avtaler har et
-  fargemerke for typen; faste avtaler andre dager står under «Møter / Poliklinikker / Fleks og
-  annet andre dager» (tilbakemelding 8. des). Dagens avtaler står øverst, så «Senere»
-  (engangsavtaler fremover); malene og «Lag egen avtale» ligger bak «+ Legg til aktivitet».
+  avtaler. Faste valg i to grupper, «Faste møter» og «Poliklinikker», ligger bak «+ Legg til aktivitet».
+  Oversikten (Rikard 9. des: «ting flyter inni hverandre»): «I dag · onsdag» er et eget farget felt
+  øverst; under står «Resten av uka · N avtaler ▾» (lukket til man åpner), med én overskrift per dag
+  de neste 6 dagene («I morgen · torsdag», «Mandag 14.12») og «Senere» for engangsavtaler lenger frem.
+  Hver avtale er et kort med farget kant for typen (ingen merkelapp), klokkeslett til venstre, navn
+  og emoji + sted. Trykk på kortet viser «Hver mandag» + rød «Fjern»; ingen «Fjern» ellers.
   Engangsavtaler kan legges på en av de neste 14 dagene (`addDays`/`dateText` i plan.ts). Legg til: type → klokkeslett (time + kvarter) → varighet → Bare i dag / Hver [ukedag] /
   Hver hverdag → sted (ikke for fleks). Gamle «Bare i dag» slettes når panelet åpnes.
   Forklaringen om påminnelser vises bare når planen er tom; ellers ligger den bak ⓘ ved «Lukk»
