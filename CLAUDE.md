@@ -506,6 +506,10 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   linje; Rikard 9. des), Usikker og Borte samles nederst i «Ikke aktive nå (N)» som er lukket til man åpner den,
   og merket «Ny» vises bare når de fleste i teamet ikke er nye. Ikke på jobb heter «Borte» overalt i appen. Initialer i
   statusfarge, «Spør»-knapp ved de som er Ledig, og 📞 når nummer finnes.
+- **App-ikon (Rikard 9. des, forslag 2 på lerretet https://claude.ai/artifact/2p2CNXrz4vfmC9cP5RD1q2):**
+  hvit hånd i luften (strek) på blå toning #075985 → #0284C7, med oransje prikk øverst til høyre.
+  Alle størrelser i `public/` og `assets/images/` er laget fra samme SVG. Hjemskjerm-ikonet på
+  telefonen byttes først når appen fjernes og legges til på nytt.
 - **Lett vibrasjon (Rikard 9. des, idé fra Samønsk):** `tapFeedback()` (`src/lib/haptics.ts`, 15 ms)
   ved statusvalg, «Jeg kommer»/«Ta N» og «Send». Bare Android; iPhone-nettlesere kan ikke vibrere.
 - **Strek-ikoner i stedet for emoji (Rikard 9. des, idé fra Samønsk, skisse
