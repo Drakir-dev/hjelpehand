@@ -507,6 +507,32 @@ describe('hjelpeforespørsler', () => {
       await assertFails(updateDoc(reqRef('kari'), come('kari', 'Kari')));
     });
 
+    it('«Nye i DIPS» har antall og kan tas litt etter litt (Rikard 9. des)', async () => {
+      const dips = request('anna', {
+        kind: 'dips',
+        count: 2,
+        left: 2,
+        takes: [],
+        place: 'flere_steder',
+        notifyAll: true,
+      });
+      await assertFails(setDoc(reqRef('anna', 'd0'), { ...dips, left: 1 }));
+      await assertFails(
+        setDoc(reqRef('anna', 'd2'), request('anna', { kind: 'dips', note: 'Ola Nordmann' })),
+      );
+      await assertSucceeds(setDoc(reqRef('anna'), dips));
+      await assertSucceeds(
+        updateDoc(reqRef('kari'), { ...come('kari', 'Kari', [], [], 'open'), left: 1, takes: [1] }),
+      );
+      await assertSucceeds(
+        updateDoc(reqRef('per'), {
+          ...come('per', 'Per', ['kari'], ['Kari'], 'accepted'),
+          left: 0,
+          takes: [1, 1],
+        }),
+      );
+    });
+
     it('gamle forespørsler uten left virker som før, og kan ikke få left', async () => {
       await setDoc(reqRef('anna'), request('anna', { kind: 'pasienter', count: 3 }));
       await assertFails(

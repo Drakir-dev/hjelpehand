@@ -76,8 +76,9 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - `teams/{teamCode}/requests/{id}`:
   `{ fromUid, fromName, place, kind, count?, left?, takes?, note?, toUid?, toName?, notifyAll?, helpersNeeded, helperUids, helperNames, replies?, createdAt, workDay, state }`
   - kind (hurtigknapp i stedet for fritekst): `forflytning` | `to_personsloft` | `pasienter` |
-    `tung` | `sporsmal` | `annet` | `kapasitet` (tilbud «Kan ta X pasienter», ikke en hjelpeknapp)
-  - count: bare for `pasienter` og `kapasitet` (1–10): «Trenger at noen tar 3 pasienter» (valgt 8. des).
+    `tung` | `sporsmal` | `annet` | `kapasitet` (tilbud «Kan ta X pasienter», ikke en hjelpeknapp) |
+    `dips` («Nye i DIPS», Rikard 9. des)
+  - count: bare for `pasienter`, `kapasitet` og `dips` (1–10): «Trenger at noen tar 3 pasienter» (valgt 8. des).
   - left/takes (Rikard 9. des, «ta noen av pasientene»): `left` = hvor mange som gjenstår (starter på
     count), `takes` = hvor mange hver hjelper tok (samme rekkefølge som `helperUids`). Den som svarer
     velger «Ta 1 · Ta 2 · Alle 3»; antallet trekkes fra, og forespørselen står `open` til `left` er 0
@@ -271,8 +272,8 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - Selv får man «Er du fortsatt Ledig?» med en «Ja»-knapp i toppen (skriver samme status på nytt).
 
 ## Hjelpeforespørsler
-- «Be om hjelp» viser fem store hurtigknapper (Forflytning, Tungt løft, Noen må ta pasienter,
-  Spørsmål, Annet). Etter valget bekreftes stedet: stor knapp
+- «Be om hjelp» viser seks store hurtigknapper (Forflytning, Tungt løft, Noen må ta pasienter,
+  Nye i DIPS, Spørsmål, Annet). Etter valget bekreftes stedet: stor knapp
   «Send – S205 · rom 07», med post/rom under for å bytte (oppdaterer også mitt sted). To trykk
   (valgt 8. des, så feil sted ikke følger med). «Noen må ta pasienter» spør om antall (1–6),
   «Tungt løft» om antall hjelpere (1–4), «Spørsmål» og «Annet» gir et frivillig tekstfelt. Mitt sted følger med automatisk.
@@ -307,6 +308,13 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   «Du tar 1 pasient for Eva». Samme person kan bare svare én gang. «Kommer om 5 min» vises ikke
   på pasientkort. Logikk: `acceptRequest(…, take)`, `shownCount`/`takersText`/`tookAt` i
   `requestTypes.ts`, `leftText`/`answerTitle` i `helpKinds.ts`.
+- **Nye i DIPS (Rikard 9. des):** den som sjekker DIPS (journalsystemet) og ikke kan ta alle selv,
+  trykker «📋 Nye i DIPS» under «Be om hjelp», velger antall (1–6, aldri hvem) og evt. post. «Varsle
+  alle på jobb» er valgt på forhånd, og «Har plass nå: Kari (2)» vises. Kortet heter «NYE I DIPS ·
+  NOEN MED KAPASITET?» («Kari · 3 nye i DIPS til vurdering») og tas med «Ta 1 · Ta 2 · Alle 3» som
+  over. Å ta en fra DIPS setter deg ikke Opptatt (vurderes senere; `NOT_BUSY_KINDS`), kortet dempes
+  ikke når du er Opptatt, og hjelpekortet har «Skjul». Varsel: «📋 Nye i DIPS – fra Kari» og
+  «✓ Ola tar 1 pasient fra DIPS».
 - Er jeg Opptatt, vises «Trenger hjelp nå» dempet («Svar bare hvis du kan gå nå»).
 - Den som spurte får banner + vibrasjon når noen svarer, og kan «Avslutte» (`closed`) når som helst.
 - Ingen automatisk lukking utover nattlig nullstilling.

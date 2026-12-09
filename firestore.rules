@@ -397,10 +397,10 @@ service cloud.firestore {
           && request.resource.data.fromName == memberName(team, request.auth.uid)
           && request.resource.data.place is string
           && request.resource.data.place.matches('^[a-z0-9_]{1,24}$')
-          && request.resource.data.kind in ['forflytning', 'to_personsloft', 'pasienter', 'tung', 'sporsmal', 'annet', 'kapasitet']
+          && request.resource.data.kind in ['forflytning', 'to_personsloft', 'pasienter', 'tung', 'sporsmal', 'annet', 'kapasitet', 'dips']
           // «Noen må ta pasienter» og tilbudet «Kan ta X pasienter» har bare et antall (1–10),
           // aldri hvem. Andre typer har ikke antall.
-          && (request.resource.data.kind in ['pasienter', 'kapasitet']
+          && (request.resource.data.kind in ['pasienter', 'kapasitet', 'dips']
                 ? (request.resource.data.count is int
                    && request.resource.data.count >= 1
                    && request.resource.data.count <= 10)
@@ -409,7 +409,7 @@ service cloud.firestore {
           // og `takes` = hvor mange hver hjelper tok, starter tom. Begge eller ingen (gamle appen).
           && (('left' in request.resource.data) == ('takes' in request.resource.data))
           && (!('left' in request.resource.data)
-                || (request.resource.data.kind in ['pasienter', 'kapasitet']
+                || (request.resource.data.kind in ['pasienter', 'kapasitet', 'dips']
                     && request.resource.data.left == request.resource.data.count
                     && request.resource.data.takes == []))
           // Frivillig kort tekst (maks 80 tegn) bare ved «Spørsmål» og «Annet».
