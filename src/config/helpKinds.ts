@@ -10,18 +10,27 @@ export type HelpKind =
   | 'sporsmal'
   | 'annet'
   /** Tilbud: «Jeg kan ta X pasienter» (valgt 8. des). Ikke en hjelpeknapp, egen knapp. */
-  | 'kapasitet';
+  | 'kapasitet'
+  /** «Nye i DIPS»: X nye pasienter til vurdering i journalsystemet (Rikard 9. des). */
+  | 'dips';
 
 export const HELP_KINDS: { id: HelpKind; navn: string }[] = [
   { id: 'forflytning', navn: 'Forflytning' },
   { id: 'tung', navn: 'Tungt løft' },
   { id: 'pasienter', navn: 'Noen må ta pasienter' },
+  { id: 'dips', navn: 'Nye i DIPS' },
   { id: 'sporsmal', navn: 'Spørsmål' },
   { id: 'annet', navn: 'Annet' },
 ];
 
 /** Typene som har et antall pasienter. */
-export const COUNT_KINDS: HelpKind[] = ['pasienter', 'kapasitet'];
+export const COUNT_KINDS: HelpKind[] = ['pasienter', 'kapasitet', 'dips'];
+
+/**
+ * Typer der den som svarer ikke går noe sted nå, og derfor ikke settes Opptatt: tilbud om å ta
+ * pasienter, og nye i DIPS (vurderes senere, Rikard 9. des).
+ */
+export const NOT_BUSY_KINDS: string[] = ['kapasitet', 'dips'];
 
 /** Valg for «Noen må ta pasienter» (jeg trenger at andre tar X av mine pasienter). Bare et antall, aldri hvem pasientene er. */
 export const PATIENT_COUNTS = [1, 2, 3, 4, 5, 6];
@@ -43,6 +52,9 @@ export function helpKindName(id: string, count?: number, helpersNeeded?: number)
     if (!count) return 'Kan ta pasienter';
     return count === 1 ? 'Kan ta 1 pasient' : `Kan ta ${count} pasienter`;
   }
+  if (id === 'dips' && count) {
+    return count === 1 ? '1 ny i DIPS til vurdering' : `${count} nye i DIPS til vurdering`;
+  }
   if (id === 'pasienter' && count) {
     return count === 1 ? 'Trenger at noen tar 1 pasient' : `Trenger at noen tar ${count} pasienter`;
   }
@@ -56,6 +68,7 @@ export function newAlertTitle(r: { kind: string; fromName: string; toUid?: strin
       ? `🙋 ${r.fromName} kan ta pasienter for deg`
       : `🙋 ${r.fromName} har ledig kapasitet`;
   }
+  if (r.kind === 'dips') return `📋 Nye i DIPS – fra ${r.fromName}`;
   return r.toUid ? `🔔 ${r.fromName} spør deg om hjelp` : `🔔 ${r.fromName} trenger hjelp`;
 }
 
@@ -71,11 +84,14 @@ export function answerTitle(kind: string, name: string, took?: number): string {
     return took ? `✓ ${name} vil at du tar ${patients(took)}` : `✓ ${name} tar imot tilbudet`;
   }
   if (kind === 'pasienter' && took) return `✓ ${name} tar ${patients(took)}`;
+  if (kind === 'dips') return `✓ ${name} tar ${took ? patients(took) : 'pasientene'} fra DIPS`;
   return `✓ ${name} kommer!`;
 }
 
 /** Hva som gjenstår: «Trenger fortsatt 1 pasient» / «Kan ta 1 til». Tom når alt er tatt. */
 export function leftText(kind: string, left: number | undefined): string {
   if (typeof left !== 'number' || left <= 0) return '';
-  return kind === 'kapasitet' ? `Kan ta ${left} til` : `Trenger fortsatt ${patients(left)}`;
+  if (kind === 'kapasitet') return `Kan ta ${left} til`;
+  if (kind === 'dips') return `Fortsatt ${left} i DIPS`;
+  return `Trenger fortsatt ${patients(left)}`;
 }

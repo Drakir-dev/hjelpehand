@@ -125,3 +125,18 @@ describe('ta noen av pasientene (Rikard 9. des)', async () => {
     expect(answerTitle('kapasitet', 'Kari')).toBe('✓ Kari tar imot tilbudet');
   });
 });
+
+describe('nye i DIPS (Rikard 9. des)', async () => {
+  const { answerTitle, helpKindName, leftText, newAlertTitle, NOT_BUSY_KINDS, COUNT_KINDS } =
+    await import('../src/config/helpKinds');
+  it('tekster', () => {
+    expect(helpKindName('dips', 3)).toBe('3 nye i DIPS til vurdering');
+    expect(helpKindName('dips', 1)).toBe('1 ny i DIPS til vurdering');
+    expect(helpKindName('dips')).toBe('Nye i DIPS');
+    expect(leftText('dips', 2)).toBe('Fortsatt 2 i DIPS');
+    expect(answerTitle('dips', 'Kari', 1)).toBe('✓ Kari tar 1 pasient fra DIPS');
+    expect(newAlertTitle({ kind: 'dips', fromName: 'Rikard' })).toBe('📋 Nye i DIPS – fra Rikard');
+    expect(COUNT_KINDS).toContain('dips');
+    expect(NOT_BUSY_KINDS).toContain('dips');
+  });
+});

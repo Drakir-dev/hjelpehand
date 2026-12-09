@@ -31,6 +31,13 @@ export function HelpIcon({ kind, color, size = 22 }: Props) {
           <Circle cx="4" cy="18" r="1" {...common} />
         </>
       )}
+      {kind === 'dips' && (
+        <>
+          <Path d="M9 4h6v3H9z" {...common} />
+          <Path d="M15 5h3v15H6V5h3" {...common} />
+          <Path d="M12 10v6M9 13h6" {...common} />
+        </>
+      )}
       {kind === 'sporsmal' && (
         <>
           <Circle cx="12" cy="12" r="9" {...common} />

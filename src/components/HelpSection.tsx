@@ -11,6 +11,7 @@ import {
   HELP_KINDS,
   MAX_NOTE_LENGTH,
   NOTE_KINDS,
+  NOT_BUSY_KINDS,
   PATIENT_COUNTS,
   helpKindName,
   leftText,
@@ -32,6 +33,8 @@ import {
   type HelpRequest,
 } from '@/lib/requests';
 import { shownCount, takersText, tookAt } from '@/lib/requestTypes';
+import { dipsCheckText } from '@/lib/dips';
+import { markDipsChecked, useDipsCheck } from '@/lib/dipsStore';
 import { notifyPush } from '@/lib/push';
 import { privacyProblem } from '@/lib/privacy';
 import { ago } from '@/lib/time';
@@ -100,6 +103,7 @@ export function HelpSection({
   askRef,
 }: Props) {
   const { mine, open, helping: helpingAll, helped } = splitRequests(requests, uid);
+  const dipsCheck = useDipsCheck(team);
   const [memory, updateMemory] = useHelpMemory(team, uid);
   // Hjelpekort jeg har trykket «Ferdig» på, vises ikke mer.
   const helping = helpingAll.filter((r) => !memory.done.includes(r.id));
@@ -173,6 +177,7 @@ export function HelpSection({
       if (
         c.kind !== 'pasienter' &&
         c.kind !== 'kapasitet' &&
+        c.kind !== 'dips' &&
         c.place !== NO_PLACE &&
         c.place !== me.place
       ) {
@@ -187,6 +192,10 @@ export function HelpSection({
         notifyAll,
       });
       notifyPush(team, ref.id, 'ny');
+      // «Nye i DIPS» teller også som «Sist sjekket DIPS» (Rikard 9. des).
+      if (c.kind === 'dips' && c.count) {
+        markDipsChecked(team, uid, me.displayName, c.count).catch(() => {});
+      }
       closePicker();
     });
   }
@@ -194,9 +203,12 @@ export function HelpSection({
   function pickKind(kind: HelpKind) {
     setNotice(null);
     // «Noen må ta pasienter»: pasientene kan ligge hvor som helst, så stedet er valgfritt.
-    setConfirm({ kind, note: '', place: kind === 'pasienter' ? NO_PLACE : me.place });
-    // Ingen ledige: foreslå «Varsle alle på jobb» med en gang (valgt 8. des).
-    setNotifyAll(!askTarget && !anyoneFree);
+    // Nye i DIPS: stedet er posten pasientene ligger på, også valgfritt.
+    const placeFree = kind === 'pasienter' || kind === 'dips';
+    setConfirm({ kind, note: '', place: placeFree ? NO_PLACE : me.place });
+    // Ingen ledige: foreslå «Varsle alle på jobb» med en gang (valgt 8. des). Nye i DIPS går
+    // alltid til alle på jobb som standard: det handler om hvem som har kapasitet (Rikard 9. des).
+    setNotifyAll(!askTarget && (!anyoneFree || kind === 'dips'));
   }
 
   function accept(r: HelpRequest, text?: string, take?: number) {
@@ -213,8 +225,8 @@ export function HelpSection({
         return;
       }
       notifyPush(team, r.id, 'kommer');
-      // Å ta imot et tilbud om å ta pasienter gjør meg ikke opptatt.
-      if (r.kind === 'kapasitet') return;
+      // Å ta imot et tilbud, eller ta en ny fra DIPS (vurderes senere), gjør meg ikke opptatt.
+      if (NOT_BUSY_KINDS.includes(r.kind)) return;
       // «Jeg kommer» setter meg Opptatt (valgt 8. des), så ingen andre spør meg imens.
       if (me.status !== 'opptatt') await onSetStatus('opptatt');
       updateMemory((m) => markBusy(m, r.id, Date.now()));
@@ -313,7 +325,9 @@ export function HelpSection({
             ? takenLine(r)
             : r.kind === 'kapasitet'
               ? 'Du tilbyr å ta pasienter'
-              : 'Du ber om hjelp'}
+              : r.kind === 'dips'
+                ? 'Du har meldt fra om nye i DIPS'
+                : 'Du ber om hjelp'}
         </Text>
         <Text style={styles.detail}>
           {helpKindName(r.kind, r.count, r.helpersNeeded)} · {placeName(r.place)} ·{' '}
@@ -435,7 +449,8 @@ export function HelpSection({
   }
 
   function confirmCard(c: Confirm) {
-    const needsCount = (c.kind === 'pasienter' || c.kind === 'kapasitet') && !c.count;
+    const needsCount =
+      (c.kind === 'pasienter' || c.kind === 'kapasitet' || c.kind === 'dips') && !c.count;
     const offer = c.kind === 'kapasitet';
     const needsHelpers = c.kind === 'tung' && !c.helpers;
     const noteProblem = NOTE_KINDS.includes(c.kind) ? privacyProblem(c.note) : null;
@@ -457,7 +472,7 @@ export function HelpSection({
           </Pressable>
         </View>
 
-        {c.kind === 'pasienter' && canTakers.length > 0 && (
+        {(c.kind === 'pasienter' || c.kind === 'dips') && canTakers.length > 0 && (
           <Text style={styles.canTakeHint}>
             Har plass nå: {canTakers.map((m) => `${m.displayName} (${m.canTake})`).join(', ')}
           </Text>
@@ -469,6 +484,14 @@ export function HelpSection({
             c.count,
             (n) => setConfirm({ ...c, count: n }),
             (n) => `${n} pasienter`,
+          )}
+        {c.kind === 'dips' &&
+          numberRow(
+            'Hvor mange nye pasienter ligger i DIPS til vurdering? Bare antall, aldri hvem.',
+            PATIENT_COUNTS,
+            c.count,
+            (n) => setConfirm({ ...c, count: n }),
+            (n) => (n === 1 ? '1 ny pasient' : `${n} nye pasienter`),
           )}
         {offer &&
           numberRow(
@@ -536,7 +559,7 @@ export function HelpSection({
             <Text style={styles.placeHint}>
               {c.place === NO_PLACE
                 ? 'Uten sted. Gjelder det ett bestemt sted? Velg post (frivillig):'
-                : c.kind === 'pasienter'
+                : c.kind === 'pasienter' || c.kind === 'dips'
                   ? `Gjelder ${placeText}.`
                   : 'Feil sted? Trykk riktig post. Rom er frivillig.'}
             </Text>
@@ -672,6 +695,34 @@ export function HelpSection({
     );
   }
 
+  /**
+   * «Sist sjekket DIPS 11:40 · Rikard · ingen nye» med «✓ Sjekket, ingen nye» (Rikard 9. des),
+   * så teamet ser at DIPS er sjekket også når det ikke er noe nytt.
+   */
+  function dipsRow() {
+    const justMe =
+      dipsCheck?.uid === uid &&
+      dipsCheck.count === 0 &&
+      now.getTime() - dipsCheck.at.getTime() < 60_000;
+    return (
+      <View style={styles.dipsRow}>
+        <Text style={[styles.dipsText, styles.flex]}>📋 {dipsCheckText(dipsCheck, now)}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Sjekket DIPS, ingen nye pasienter"
+          disabled={busy === 'dips-sjekk' || justMe}
+          onPress={() => run('dips-sjekk', () => markDipsChecked(team, uid, me.displayName, 0))}
+          style={({ pressed }) => [
+            styles.dipsButton,
+            justMe && styles.disabled,
+            pressed && { opacity: 0.7 },
+          ]}>
+          <Text style={styles.dipsButtonText}>{justMe ? '✓ Lagret' : '✓ Sjekket, ingen nye'}</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
   // «Spør» en bestemt kollega: alle typer unntatt «Tungt løft», pluss tilbud om å ta pasienter.
   const kinds: { id: HelpKind; navn: string }[] = askTarget
     ? [
@@ -712,9 +763,11 @@ export function HelpSection({
                 ? took
                   ? `${r.fromName} tar ${patients(took)} for deg`
                   : `${r.fromName} tar pasienter for deg`
-                : took
-                  ? `Du tar ${patients(took)} for ${r.fromName}`
-                  : `Du skal hjelpe ${r.fromName}`}
+                : r.kind === 'dips'
+                  ? `Du tar ${took ? patients(took) : 'pasientene'} fra DIPS`
+                  : took
+                    ? `Du tar ${patients(took)} for ${r.fromName}`
+                    : `Du skal hjelpe ${r.fromName}`}
             </Text>
             <Text style={styles.detail}>
               {took ? placeName(r.place) : `${kindText(r)} · ${placeName(r.place)}`}
@@ -745,10 +798,10 @@ export function HelpSection({
             )}
             {replies(r)}
             <BigButton
-              title={r.kind === 'kapasitet' ? 'Skjul' : 'Ferdig – sett meg Ledig'}
+              title={NOT_BUSY_KINDS.includes(r.kind) ? 'Skjul' : 'Ferdig – sett meg Ledig'}
               variant="secondary"
               busy={busy === `ferdig-${r.id}`}
-              onPress={() => finish([r.id], r.kind !== 'kapasitet')}
+              onPress={() => finish([r.id], !NOT_BUSY_KINDS.includes(r.kind))}
             />
           </View>
         );
@@ -805,7 +858,9 @@ export function HelpSection({
         (r) => {
           const fromPhone = phoneOf(r.fromUid);
           const offer = r.kind === 'kapasitet';
-          const quiet = iAmBusy && r.toUid !== uid && !offer;
+          const dips = r.kind === 'dips';
+          // Nye i DIPS haster ikke på samme måte, så kortet dempes ikke når jeg er Opptatt.
+          const quiet = iAmBusy && r.toUid !== uid && !offer && !dips;
           return (
             <View
               key={r.id}
@@ -815,7 +870,13 @@ export function HelpSection({
                 quiet && styles.cardQuiet,
               ]}>
               <Text style={[styles.needLabel, offer && styles.offerLabel]}>
-                {offer ? 'TILBYR HJELP' : r.toUid === uid ? 'SPØR DEG DIREKTE' : 'TRENGER HJELP NÅ'}
+                {offer
+                  ? 'TILBYR HJELP'
+                  : r.toUid === uid
+                    ? 'SPØR DEG DIREKTE'
+                    : dips
+                      ? 'NYE I DIPS · NOEN MED KAPASITET?'
+                      : 'TRENGER HJELP NÅ'}
               </Text>
               <View style={styles.nameRow}>
                 <Text style={[styles.bigLine, styles.flex]}>
@@ -841,7 +902,7 @@ export function HelpSection({
               )}
               {replies(
                 r,
-                offer || r.kind === 'pasienter'
+                offer || r.kind === 'pasienter' || r.kind === 'dips'
                   ? []
                   : QUICK_COME.map((label) => ({ label, onPress: () => accept(r, label) })),
                 partial(r) && (r.left ?? 0) > 1 ? (
@@ -853,7 +914,7 @@ export function HelpSection({
                         ? partial(r)
                           ? 'Ja, ta 1 av mine'
                           : 'Ja, ta mine pasienter'
-                        : r.kind === 'pasienter' && partial(r)
+                        : (r.kind === 'pasienter' || r.kind === 'dips') && partial(r)
                           ? 'Jeg tar pasienten'
                           : 'Jeg kommer'
                     }
@@ -916,6 +977,7 @@ export function HelpSection({
           </View>
         ))}
 
+      {!offDuty && !confirm && !askTarget && dipsRow()}
       {!offDuty && !confirm && !askTarget && capacityCard()}
     </View>
   );
@@ -997,6 +1059,30 @@ const styles = StyleSheet.create({
   numberBox: { gap: 8 },
   numbers: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   takeBox: { gap: 6 },
+  dipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: radius.md,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  dipsText: { fontSize: 15, color: colors.text, minWidth: 180 },
+  dipsButton: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dipsButtonText: { fontSize: 15, fontWeight: '700', color: colors.link },
   takeLabel: { fontSize: 15, fontWeight: '700', color: colors.text },
   takeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   take: {

@@ -378,6 +378,24 @@ service cloud.firestore {
           && (resource.data.uid == request.auth.uid || isAdmin(team));
       }
 
+      // «Sist sjekket DIPS» (Rikard 9. des): ett dokument `status/dips` med hvem, når og hvor mange
+      // nye (0 = ingen nye). Bare antall, aldri hvem pasientene er. Alle medlemmer skriver i eget navn.
+      match /status/{statusId} {
+        allow read: if isMember(team);
+        allow create, update: if isMember(team)
+          && statusId == 'dips'
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'count', 'at', 'workDay'])
+          && request.resource.data.keys().hasAll(['uid', 'name', 'count', 'at', 'workDay'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name == memberName(team, request.auth.uid)
+          && request.resource.data.count is int
+          && request.resource.data.count >= 0
+          && request.resource.data.count <= 10
+          && request.resource.data.at == request.time
+          && request.resource.data.workDay is string
+          && request.resource.data.workDay.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+      }
+
       // Tilbakemeldinger (9. des): forslag eller feil fra teamet, i eget navn. Kort fritekst
       // (3–300 tegn, appen viser «Ikke skriv pasientinformasjon», stopper fødselsnummer).
       // Bare admin leser, merker som ferdig (bare `done`) og sletter.
@@ -414,10 +432,10 @@ service cloud.firestore {
           && request.resource.data.fromName == memberName(team, request.auth.uid)
           && request.resource.data.place is string
           && request.resource.data.place.matches('^[a-z0-9_]{1,24}$')
-          && request.resource.data.kind in ['forflytning', 'to_personsloft', 'pasienter', 'tung', 'sporsmal', 'annet', 'kapasitet']
+          && request.resource.data.kind in ['forflytning', 'to_personsloft', 'pasienter', 'tung', 'sporsmal', 'annet', 'kapasitet', 'dips']
           // «Noen må ta pasienter» og tilbudet «Kan ta X pasienter» har bare et antall (1–10),
           // aldri hvem. Andre typer har ikke antall.
-          && (request.resource.data.kind in ['pasienter', 'kapasitet']
+          && (request.resource.data.kind in ['pasienter', 'kapasitet', 'dips']
                 ? (request.resource.data.count is int
                    && request.resource.data.count >= 1
                    && request.resource.data.count <= 10)
@@ -426,7 +444,7 @@ service cloud.firestore {
           // og `takes` = hvor mange hver hjelper tok, starter tom. Begge eller ingen (gamle appen).
           && (('left' in request.resource.data) == ('takes' in request.resource.data))
           && (!('left' in request.resource.data)
-                || (request.resource.data.kind in ['pasienter', 'kapasitet']
+                || (request.resource.data.kind in ['pasienter', 'kapasitet', 'dips']
                     && request.resource.data.left == request.resource.data.count
                     && request.resource.data.takes == []))
           // Frivillig kort tekst (maks 80 tegn) bare ved «Spørsmål» og «Annet».
