@@ -252,6 +252,13 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   Reglene: medlem lager i eget navn; bare admin leser, endrer bare `done` og sletter.
 - Logikk i `src/lib/feedback.ts` (med tester), Firestore i `src/lib/feedbackStore.ts`, visning i
   `src/components/FeedbackSection.tsx`. Ingen varsel til admin ennå.
+- **Automatiske feilrapporter (Rikard 9. des, idé fra Samønsk):** krasjer en skjerm, viser
+  `ErrorBoundary` i `src/app/_layout.tsx` «Oi, noe gikk galt» med «Prøv igjen» / «Last inn på nytt» i
+  stedet for hvit skjerm. Feilen (og uhåndterte feil, `installGlobalErrorHandlers`) sendes som
+  tilbakemelding `kind: 'feil'` med teksten «Automatisk feilrapport: …» i brukerens navn
+  (`src/lib/errorReporter.ts`, satt av HomeScreen; ingen regelendring). Tallrekker byttes med #,
+  maks 300 tegn, samme feil én gang og høyst 5 per økt, nett-/kvotefeil hoppes over
+  (`src/lib/errorReport.ts`, med tester). Sendes ikke under utvikling (`__DEV__`) eller før man er med i et team.
 
 ## Testbank Fysio (8. des)
 - Rikards egen testside (CFS, Berg, TUG, SPPB m.m. med normverdier og ferdig DIPS-tekst) utvikles i
