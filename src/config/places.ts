@@ -24,8 +24,23 @@ export const PLACES: readonly { id: string; navn: string; rom?: number }[] = [
 export const NO_PLACE = 'flere_steder';
 export const NO_PLACE_NAME = 'Flere steder';
 
-export function placeName(id: string): string {
+/**
+ * «Nye i DIPS» gjelder pasienter som ligger i journalsystemet, så stedet er alltid DIPS
+ * (Rikard 9. des). Står ikke i stedslista; brukes bare på slike forespørsler.
+ */
+export const DIPS_PLACE = 'dips';
+export const DIPS_PLACE_NAME = 'DIPS';
+
+/** Navn på de to spesielle stedene, ellers null. */
+export function specialPlaceName(id: string): string | null {
   if (id === NO_PLACE) return NO_PLACE_NAME;
+  if (id === DIPS_PLACE) return DIPS_PLACE_NAME;
+  return null;
+}
+
+export function placeName(id: string): string {
+  const special = specialPlaceName(id);
+  if (special) return special;
   return PLACES.find((p) => p.id === id)?.navn ?? 'Ukjent sted';
 }
 
