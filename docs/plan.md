@@ -172,6 +172,13 @@ en dato), og teamet får beskjed i chatten. Det som
 er over, slettes. Alle på jobb får påminnelse 15 min før et arrangement (også på låst
 skjerm). Detaljer i CLAUDE.md («Teamkalender»).
 
+### Tilbakemeldinger (9. des)
+
+⚙ «Meny» har øverst «💬 Gi tilbakemelding»: velg 💡 Forslag eller 🐞 Noe virker ikke, skriv kort
+(maks 300 tegn, «Ikke skriv pasientinformasjon», stopper fødselsnummer) og send. Bare admin
+(Rikard) ser tilbakemeldingene, rett under knappen, og kan merke dem ✓ Ferdig eller slette dem.
+Detaljer i CLAUDE.md («Tilbakemeldinger»).
+
 ## Byggeprompter
 
 Ti steg. Steg 1 til 9 gir en ferdig testversjon, og steg 10 (ekte varsler) gjøres bare hvis

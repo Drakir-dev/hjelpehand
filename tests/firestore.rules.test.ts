@@ -1027,3 +1027,56 @@ describe('teamkalender', () => {
     await assertSucceeds(deleteDoc(evRef('admin', 'e2')));
   });
 });
+
+describe('tilbakemeldinger', () => {
+  const fbRef = (uid: string, id = 'f1') => doc(db(uid), 'teams', TEAM, 'feedback', id);
+  const fb = (uid: string, name: string, extra: Record<string, unknown> = {}) => ({
+    uid,
+    name,
+    kind: 'forslag',
+    text: 'Større knapper i chatten',
+    createdAt: serverTimestamp(),
+    ...extra,
+  });
+  async function withAdmin() {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'teams', TEAM), { name: 'Fysio Ahus', admins: ['admin'] });
+    });
+    await join('admin', 'Rikard');
+  }
+
+  it('medlem kan sende i eget navn, ikke-medlem kan ikke', async () => {
+    await join('kari');
+    await assertSucceeds(setDoc(fbRef('kari'), fb('kari', 'Kari')));
+    await assertSucceeds(setDoc(fbRef('kari', 'f2'), fb('kari', 'Kari', { kind: 'feil' })));
+    await assertFails(setDoc(fbRef('per', 'f3'), fb('per', 'Per')));
+  });
+
+  it('eget navn, kort tekst uten fødselsnummer, ingen ekstra felt', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    await assertFails(setDoc(fbRef('kari'), fb('ola', 'Ola')));
+    await assertFails(setDoc(fbRef('kari'), fb('kari', 'Ola')));
+    await assertFails(setDoc(fbRef('kari'), fb('kari', 'Kari', { kind: 'ros' })));
+    await assertFails(setDoc(fbRef('kari'), fb('kari', 'Kari', { text: 'ok' })));
+    await assertFails(setDoc(fbRef('kari'), fb('kari', 'Kari', { text: 'a'.repeat(301) })));
+    await assertFails(setDoc(fbRef('kari'), fb('kari', 'Kari', { text: 'Pas 010190 12345' })));
+    await assertFails(setDoc(fbRef('kari'), fb('kari', 'Kari', { done: true })));
+    await assertFails(setDoc(fbRef('kari'), fb('kari', 'Kari', { createdAt: Timestamp.now() })));
+  });
+
+  it('bare admin kan lese, merke som ferdig og slette', async () => {
+    await withAdmin();
+    await join('kari');
+    await setDoc(fbRef('kari'), fb('kari', 'Kari'));
+    await assertFails(getDoc(fbRef('kari')));
+    await assertFails(getDocs(collection(db('kari'), 'teams', TEAM, 'feedback')));
+    await assertFails(updateDoc(fbRef('kari'), { done: true }));
+    await assertFails(deleteDoc(fbRef('kari')));
+    await assertSucceeds(getDocs(collection(db('admin'), 'teams', TEAM, 'feedback')));
+    await assertSucceeds(updateDoc(fbRef('admin'), { done: true }));
+    await assertFails(updateDoc(fbRef('admin'), { text: 'Endret tekst' }));
+    await assertFails(updateDoc(fbRef('admin'), { done: 'ja' }));
+    await assertSucceeds(deleteDoc(fbRef('admin')));
+  });
+});

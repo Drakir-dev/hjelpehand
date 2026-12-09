@@ -302,6 +302,28 @@ service cloud.firestore {
           && (resource.data.uid == request.auth.uid || isAdmin(team));
       }
 
+      // Tilbakemeldinger (9. des): forslag eller feil fra teamet, i eget navn. Kort fritekst
+      // (3–300 tegn, appen viser «Ikke skriv pasientinformasjon», stopper fødselsnummer).
+      // Bare admin leser, merker som ferdig (bare `done`) og sletter.
+      match /feedback/{feedbackId} {
+        allow read: if isAdmin(team);
+        allow create: if isMember(team)
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'kind', 'text', 'createdAt'])
+          && request.resource.data.keys().hasAll(['uid', 'name', 'kind', 'text', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name == memberName(team, request.auth.uid)
+          && request.resource.data.kind in ['forslag', 'feil']
+          && request.resource.data.text is string
+          && request.resource.data.text.trim().size() >= 3
+          && request.resource.data.text.size() <= 300
+          && noIdNumber(request.resource.data.text)
+          && request.resource.data.createdAt == request.time;
+        allow update: if isAdmin(team)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done'])
+          && request.resource.data.done is bool;
+        allow delete: if isAdmin(team);
+      }
+
       // Hjelpeforespørsler («Be om hjelp»). Hurtigknapp i stedet for fritekst.
       match /requests/{requestId} {
         allow read: if isMember(team);
