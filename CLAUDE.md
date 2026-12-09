@@ -109,6 +109,8 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   (engangsavtaler fremover); malene og «Lag egen avtale» ligger bak «+ Legg til aktivitet».
   Engangsavtaler kan legges på en av de neste 14 dagene (`addDays`/`dateText` i plan.ts). Legg til: type → klokkeslett (time + kvarter) → varighet → Bare i dag / Hver [ukedag] /
   Hver hverdag → sted (ikke for fleks). Gamle «Bare i dag» slettes når panelet åpnes.
+  Forklaringen om påminnelser vises bare når planen er tom; ellers ligger den bak ⓘ ved «Lukk»
+  (Rikard 9. des).
 - Varslene er det viktigste (Rikard): `PlanPrompt.tsx` viser banner + lyd 10 min før og ved start,
   og et kort «Sett meg Opptatt på Møterom» / «Nei takk» (fleks: «Sett meg Borte»). Sa man ja,
   kommer «Ferdig – sett meg Ledig» etter slutt (i 30 min). Huskes lokalt per dag

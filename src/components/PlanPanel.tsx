@@ -69,6 +69,8 @@ export function PlanPanel({
   const [draft, setDraft] = useState<Draft | null>(null);
   /** «+ Legg til aktivitet» er åpnet (maler og egen avtale vises). */
   const [adding, setAdding] = useState(false);
+  /** Forklaringen vises bare når planen er tom, ellers bak ⓘ (Rikard 9. des). */
+  const [showHelp, setShowHelp] = useState(false);
   /** Poliklinikk fra arbeidsplanen som er åpnet for å velge dager. */
   const [clinicPick, setClinicPick] = useState<{ clinic: Clinic; days: number[] } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -384,6 +386,16 @@ export function PlanPanel({
         <Text style={[styles.title, styles.flex]} accessibilityRole="header">
           📋 Min plan
         </Text>
+        {items.length > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Om påminnelser"
+            aria-expanded={showHelp}
+            onPress={() => setShowHelp((v) => !v)}
+            style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}>
+            <Text style={styles.linkText}>ⓘ</Text>
+          </Pressable>
+        )}
         <Pressable
           accessibilityRole="button"
           onPress={onClose}
@@ -391,11 +403,13 @@ export function PlanPanel({
           <Text style={styles.linkText}>Lukk</Text>
         </Pressable>
       </View>
-      <Text style={styles.help}>
-        Du får påminnelse 10 min før og når det starter, også på låst skjerm hvis du har slått på
-        varsler. Appen foreslår riktig status. Kollegene ser f.eks. «Møte til 10:00» ved navnet
-        ditt.
-      </Text>
+      {(items.length === 0 || showHelp) && (
+        <Text style={styles.help}>
+          Du får påminnelse 10 min før og når det starter, også på låst skjerm hvis du har slått på
+          varsler. Appen foreslår riktig status. Kollegene ser f.eks. «Møte til 10:00» ved navnet
+          ditt.
+        </Text>
+      )}
 
       {error && <Text style={styles.error}>{error}</Text>}
 
