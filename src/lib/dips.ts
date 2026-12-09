@@ -22,6 +22,16 @@ export function toDipsCheck(
 }
 
 /** «Sist sjekket DIPS 11:40 · Rikard · ingen nye». Tom når det ikke er sjekket i dag. */
+/** Kompakt linje (typografi 9. des): «DIPS sjekket 13:18» + «Rikard · ingen nye». */
+export function dipsCheckLines(
+  c: DipsCheck | null,
+  now: Date = new Date(),
+): { main: string; sub?: string } {
+  if (!c || c.workDay !== workDayFor(now)) return { main: 'DIPS ikke sjekket i dag' };
+  const what = c.count === 0 ? 'ingen nye' : c.count === 1 ? '1 ny' : `${c.count} nye`;
+  return { main: `DIPS sjekket ${osloClock(c.at)}`, sub: `${c.name} · ${what}` };
+}
+
 export function dipsCheckText(c: DipsCheck | null, now: Date = new Date()): string {
   if (!c || c.workDay !== workDayFor(now)) return 'DIPS er ikke sjekket i appen i dag';
   const what = c.count === 0 ? 'ingen nye' : c.count === 1 ? '1 ny' : `${c.count} nye`;

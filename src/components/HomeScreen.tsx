@@ -56,6 +56,7 @@ import { useNow } from '@/lib/useNow';
 import { activeItem, busyText, itemsForDay } from '@/lib/plan';
 import { useTeamPlan } from '@/lib/planStore';
 import { needsDailyReset, osloMinutes, shownStatus, workDayFor } from '@/lib/workDay';
+import { font } from '@/config/typography';
 
 type Props = { uid: string; membership: Membership; onLeft: () => void };
 
@@ -477,7 +478,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  askBarText: { color: '#FFFFFF', fontSize: 19, fontWeight: '800' },
+  askBarText: { color: '#FFFFFF', ...font.heading },
   top: { maxWidth: 560, width: '100%', alignSelf: 'center' },
   column: {
     paddingHorizontal: 16,
@@ -487,7 +488,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   staleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  stale: { flex: 1, color: '#FEF3C7', fontSize: 16, fontWeight: '700' },
+  stale: { flex: 1, color: '#FEF3C7', ...font.body, fontWeight: '700' },
   staleYes: {
     minWidth: 72,
     minHeight: 48,
@@ -496,7 +497,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  staleYesText: { color: colors.brand, fontSize: 18, fontWeight: '800' },
+  staleYesText: { color: colors.brand, ...font.heading },
   today: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -507,9 +508,9 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: colors.greenTint,
   },
-  todayText: { flex: 1, fontSize: 16, fontWeight: '700', color: colors.green },
-  todayMore: { fontSize: 14, fontWeight: '800', color: colors.link },
+  todayText: { flex: 1, ...font.body, fontWeight: '700', color: colors.green },
+  todayMore: { ...font.small, fontWeight: '700', color: colors.link },
   listCard: { gap: 8 },
-  listTitle: { fontSize: 20, fontWeight: '800', color: colors.text },
-  error: { fontSize: 16, color: colors.danger },
+  listTitle: { ...font.title, color: colors.text },
+  error: { ...font.body, color: colors.danger },
 });

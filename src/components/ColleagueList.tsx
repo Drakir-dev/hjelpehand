@@ -6,6 +6,7 @@ import { STATUS_INFO } from '@/config/statuses';
 import type { Member } from '@/lib/members';
 import { placeNameFrom, type Place } from '@/lib/places';
 import { osloClock, shownStatus, workDayFor, type ShownStatus } from '@/lib/workDay';
+import { font } from '@/config/typography';
 
 const SORT: Record<ShownStatus, number> = {
   ledig: 0,
@@ -180,7 +181,7 @@ export function ColleagueList({
 
 const styles = StyleSheet.create({
   list: { gap: 4 },
-  empty: { fontSize: 16, color: colors.muted, paddingVertical: 8 },
+  empty: { ...font.body, color: colors.muted, paddingVertical: 8 },
   tabs: {
     flexDirection: 'row',
     gap: 4,
@@ -198,13 +199,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   tabOn: { backgroundColor: colors.card, boxShadow: '0 1px 4px rgba(15,23,42,0.12)' },
-  tabText: { fontSize: 15, fontWeight: '700', color: colors.text3 },
+  tabText: { ...font.body, fontWeight: '700', color: colors.text3 },
   tabTextOn: { color: colors.link },
   // Stedet står på samme linje som navnet, helt til høyre. Er det ikke plass (stor skrift på
   // telefonen), brytes det under navnet i stedet for å klemme navn og status (tilbakemelding 8. des).
   // Sted og rom på egen linje under navnet, så rommet aldri klippes bort (tilbakemelding 8. des).
-  where: { fontSize: 15, fontWeight: '600', color: colors.text2, flexShrink: 1 },
-  time: { fontSize: 13, color: colors.muted },
+  where: { ...font.body, fontWeight: '600', color: colors.text2, flexShrink: 1 },
+  time: { ...font.small, color: colors.muted },
   groupHead: {
     minHeight: 48,
     flexWrap: 'wrap',
@@ -216,8 +217,8 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
     paddingTop: 4,
   },
-  groupHeadText: { fontSize: 16, fontWeight: '700', color: colors.text3 },
-  groupHint: { fontSize: 14, color: colors.muted, flexShrink: 1 },
+  groupHeadText: { ...font.body, fontWeight: '700', color: colors.text3 },
+  groupHint: { ...font.small, color: colors.muted, flexShrink: 1 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -244,7 +245,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  askText: { color: colors.link, fontSize: 15, fontWeight: '700' },
+  askText: { color: colors.link, ...font.body, fontWeight: '700' },
   body: { flex: 1, gap: 3, minWidth: 0 },
   nameLine: {
     flexDirection: 'row',
@@ -252,21 +253,21 @@ const styles = StyleSheet.create({
     columnGap: 8,
     flexWrap: 'wrap',
   },
-  name: { fontSize: 17, fontWeight: '700', color: colors.text, flexShrink: 1 },
+  name: { ...font.heading, color: colors.text, flexShrink: 1 },
   detailLine: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   pill: {
-    fontSize: 13,
+    ...font.small,
     fontWeight: '700',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 999,
     overflow: 'hidden',
   },
-  detail: { fontSize: 15, color: colors.muted, flexShrink: 1 },
+  detail: { ...font.body, color: colors.muted, flexShrink: 1 },
   greyText: { color: colors.faint },
   canTake: {
-    fontSize: 13,
-    fontWeight: '800',
+    ...font.small,
+    fontWeight: '700',
     color: colors.green,
     backgroundColor: colors.greenTint,
     paddingHorizontal: 8,
@@ -275,7 +276,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   planBadge: {
-    fontSize: 13,
+    ...font.small,
     fontWeight: '700',
     color: colors.primaryDark,
     backgroundColor: colors.primarySoft,
@@ -285,8 +286,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   newBadge: {
-    fontSize: 12,
-    fontWeight: '700',
+    ...font.label,
     color: colors.primaryDark,
     backgroundColor: colors.primarySoft,
     paddingHorizontal: 8,

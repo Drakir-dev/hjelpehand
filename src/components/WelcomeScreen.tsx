@@ -23,6 +23,7 @@ import {
   joinTeam,
   normalizeTeamCode,
 } from '@/lib/team';
+import { font } from '@/config/typography';
 
 type Props = {
   uid: string;
@@ -288,8 +289,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   title: {
-    fontSize: 34,
-    fontWeight: '800',
+    ...font.display,
     color: colors.text,
     textAlign: 'center',
     letterSpacing: -0.5,
@@ -313,8 +313,8 @@ const styles = StyleSheet.create({
     borderRadius: 7,
     backgroundColor: '#FACC15',
   },
-  tagline: { fontSize: 17, color: colors.muted, textAlign: 'center', marginTop: -8 },
-  lead: { fontSize: 20, color: colors.text, textAlign: 'center' },
+  tagline: { ...font.heading, color: colors.muted, textAlign: 'center', marginTop: -8 },
+  lead: { ...font.title, color: colors.text, textAlign: 'center' },
   bold: { fontWeight: '700' },
   warning: {
     backgroundColor: colors.warningBg,
@@ -324,17 +324,17 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 6,
   },
-  warningText: { fontSize: 18, fontWeight: '700', color: colors.text },
-  warningSmall: { fontSize: 16, color: colors.text },
+  warningText: { ...font.heading, color: colors.text },
+  warningSmall: { ...font.body, color: colors.text },
   field: { gap: 6 },
-  label: { fontSize: 16, fontWeight: '600', color: colors.text },
+  label: { ...font.body, fontWeight: '600', color: colors.text },
   input: {
     minHeight: 52,
     borderWidth: 1.5,
     borderColor: colors.borderStrong,
     borderRadius: radius.sm,
     paddingHorizontal: 14,
-    fontSize: 18,
+    ...font.heading,
     color: colors.text,
     backgroundColor: colors.card,
   },
@@ -342,11 +342,11 @@ const styles = StyleSheet.create({
   recover: { gap: 10, marginTop: 8 },
   tipStrong: { borderWidth: 2, borderColor: colors.primary },
   anyway: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  anywayText: { fontSize: 16, color: colors.link, textDecorationLine: 'underline' },
-  tipTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
-  tipText: { fontSize: 16, color: colors.text, lineHeight: 24 },
-  tipSmall: { fontSize: 14, color: colors.muted },
-  counter: { fontSize: 14, color: colors.muted, alignSelf: 'flex-end' },
-  hint: { fontSize: 14, color: colors.muted },
-  error: { fontSize: 16, color: colors.danger, textAlign: 'center' },
+  anywayText: { ...font.body, color: colors.link, textDecorationLine: 'underline' },
+  tipTitle: { ...font.heading, color: colors.text },
+  tipText: { ...font.body, color: colors.text, lineHeight: 24 },
+  tipSmall: { ...font.small, color: colors.muted },
+  counter: { ...font.small, color: colors.muted, alignSelf: 'flex-end' },
+  hint: { ...font.small, color: colors.muted },
+  error: { ...font.body, color: colors.danger, textAlign: 'center' },
 });

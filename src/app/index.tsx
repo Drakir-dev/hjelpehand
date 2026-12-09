@@ -7,6 +7,7 @@ import { colors } from '@/components/ui';
 import { WelcomeScreen } from '@/components/WelcomeScreen';
 import { isSwitchingAccount, loadMembership, normalizeTeamCode, type Membership } from '@/lib/team';
 import { useAnonymousUser } from '@/lib/useAnonymousUser';
+import { font } from '@/config/typography';
 
 // Koden fra invitasjonslenken huskes her mens appen er åpen, fordi siden lastes på nytt
 // når vi fjerner koden fra adressefeltet.
@@ -81,5 +82,5 @@ const styles = StyleSheet.create({
     padding: 24,
     backgroundColor: colors.background,
   },
-  error: { fontSize: 18, color: colors.danger, textAlign: 'center' },
+  error: { ...font.heading, color: colors.danger, textAlign: 'center' },
 });

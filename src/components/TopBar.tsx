@@ -7,6 +7,7 @@ import { ChevronDown, GearIcon } from '@/components/icons';
 import { colors, radius } from '@/components/ui';
 import { STATUS_INFO, STATUS_ORDER } from '@/config/statuses';
 import type { ShownStatus, Status } from '@/lib/workDay';
+import { font } from '@/config/typography';
 
 /** Kort tekst i stripen, så alle fire får plass på smale telefoner. */
 const SHORT: Record<Status, string> = {
@@ -188,7 +189,7 @@ function IconButton({
 
 const styles = StyleSheet.create({
   iconBtn: { alignItems: 'center', gap: 2, minWidth: 52 },
-  iconLabel: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+  iconLabel: { color: '#FFFFFF', ...font.label },
   bar: {
     backgroundColor: colors.brand,
     borderBottomLeftRadius: 28,
@@ -201,8 +202,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   row2: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   left: { flex: 1, minWidth: 0, gap: 4 },
-  team: { color: '#BAE6FD', fontSize: 15, fontWeight: '600' },
-  hello: { color: '#FFFFFF', fontSize: 24, fontWeight: '800' },
+  team: { color: '#BAE6FD', ...font.body, fontWeight: '600' },
+  hello: { color: '#FFFFFF', ...font.title },
   place: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -215,7 +216,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.16)',
   },
   placeOpen: { backgroundColor: colors.onBrand },
-  placeText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700', flexShrink: 1 },
+  placeText: { color: '#FFFFFF', ...font.body, fontWeight: '700', flexShrink: 1 },
   placeTextOpen: { color: colors.brand },
   gear: {
     width: 48,
@@ -227,7 +228,7 @@ const styles = StyleSheet.create({
   },
   gearOpen: { backgroundColor: colors.onBrand },
   buttons: { flexDirection: 'row', gap: 4 },
-  planIcon: { fontSize: 22 },
+  planIcon: { ...font.title },
   planCount: {
     position: 'absolute',
     top: -2,
@@ -237,8 +238,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: colors.onBrand,
     color: colors.brand,
-    fontSize: 12,
-    fontWeight: '800',
+    ...font.label,
     textAlign: 'center',
     lineHeight: 20,
     overflow: 'hidden',
@@ -255,8 +255,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.onBrand,
   },
-  freeNumber: { color: colors.brand, fontSize: 22, fontWeight: '800' },
-  freeLabel: { color: colors.brand, fontSize: 15, fontWeight: '700' },
+  freeNumber: { color: colors.brand, ...font.title },
+  freeLabel: { color: colors.brand, ...font.body, fontWeight: '700' },
   stripe: {
     flexDirection: 'row',
     gap: 4,
@@ -273,6 +273,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 2,
   },
-  segText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  segText: { color: '#FFFFFF', ...font.body, fontWeight: '700' },
   pressed: { opacity: 0.8 },
 });

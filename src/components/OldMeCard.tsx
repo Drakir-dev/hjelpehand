@@ -8,6 +8,7 @@ import { RecoverForm } from '@/components/RecoverForm';
 import { Card, colors } from '@/components/ui';
 import type { Member } from '@/lib/members';
 import { ago } from '@/lib/time';
+import { font } from '@/config/typography';
 
 type Props = {
   old: Member;
@@ -50,9 +51,9 @@ export function OldMeCard({ old, now, onRecover, onNo }: Props) {
 
 const styles = StyleSheet.create({
   card: { borderWidth: 2, borderColor: colors.primary, gap: 10 },
-  title: { fontSize: 20, fontWeight: '800', color: colors.text },
-  text: { fontSize: 16, color: colors.text, lineHeight: 22 },
-  small: { fontSize: 15, color: colors.muted, lineHeight: 21 },
+  title: { ...font.title, color: colors.text },
+  text: { ...font.body, color: colors.text, lineHeight: 22 },
+  small: { ...font.body, color: colors.muted, lineHeight: 21 },
   yes: {
     minHeight: 52,
     borderRadius: 14,
@@ -60,7 +61,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  yesText: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
+  yesText: { color: '#FFFFFF', ...font.heading },
   no: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  noText: { fontSize: 16, color: colors.link, textDecorationLine: 'underline' },
+  noText: { ...font.body, color: colors.link, textDecorationLine: 'underline' },
 });

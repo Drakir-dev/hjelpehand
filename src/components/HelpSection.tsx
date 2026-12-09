@@ -34,12 +34,13 @@ import {
   type HelpRequest,
 } from '@/lib/requests';
 import { canTakeNow, shownCount, takersText, tookAt } from '@/lib/requestTypes';
-import { dipsCheckText } from '@/lib/dips';
+import { dipsCheckLines, dipsCheckText } from '@/lib/dips';
 import { markDipsChecked, useDipsCheck } from '@/lib/dipsStore';
 import { notifyPush } from '@/lib/push';
 import { privacyProblem } from '@/lib/privacy';
 import { ago } from '@/lib/time';
 import { shownStatus } from '@/lib/workDay';
+import { font } from '@/config/typography';
 
 const HELP_BLUE = colors.help;
 
@@ -779,9 +780,16 @@ export function HelpSection({
       dipsCheck?.uid === uid &&
       dipsCheck.count === 0 &&
       now.getTime() - dipsCheck.at.getTime() < 60_000;
+    const lines = dipsCheckLines(dipsCheck, now);
     return (
       <View style={styles.dipsRow}>
-        <Text style={[styles.dipsText, styles.flex]}>📋 {dipsCheckText(dipsCheck, now)}</Text>
+        <View style={styles.dipsIcon}>
+          <HelpIcon kind="dips" color={colors.link} size={20} />
+        </View>
+        <View style={styles.flex} accessibilityLabel={dipsCheckText(dipsCheck, now)}>
+          <Text style={styles.dipsText}>{lines.main}</Text>
+          {lines.sub && <Text style={styles.dipsSub}>{lines.sub}</Text>}
+        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Sjekket DIPS, ingen nye pasienter"
@@ -792,7 +800,7 @@ export function HelpSection({
             justMe && styles.disabled,
             pressed && { opacity: 0.7 },
           ]}>
-          <Text style={styles.dipsButtonText}>{justMe ? '✓ Lagret' : '✓ Sjekket, ingen nye'}</Text>
+          <Text style={styles.dipsButtonText}>{justMe ? '✓ Lagret' : '✓ Ingen nye'}</Text>
         </Pressable>
       </View>
     );
@@ -1125,15 +1133,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  moreOpenText: { fontSize: 17, fontWeight: '800', color: colors.link },
-  notice: { fontSize: 16, color: colors.danger },
+  moreOpenText: { ...font.heading, color: colors.link },
+  notice: { ...font.body, color: colors.danger },
   askBox: { gap: 10 },
-  heading: { fontSize: 20, fontWeight: '800', color: colors.text },
+  heading: { ...font.title, color: colors.text },
   linkButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
-  linkText: { fontSize: 16, fontWeight: '700', color: colors.link },
-  hideText: { fontSize: 15, fontWeight: '700', color: colors.muted },
+  linkText: { ...font.body, fontWeight: '700', color: colors.link },
+  hideText: { ...font.body, fontWeight: '700', color: colors.muted },
   hiddenRow: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
-  hiddenText: { fontSize: 15, color: colors.muted },
+  hiddenText: { ...font.body, color: colors.muted },
   hiddenLink: { fontWeight: '800', color: colors.link },
   startCard: { borderWidth: 2, borderColor: '#15803D' },
   startButton: {
@@ -1145,7 +1153,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     ...shadow,
   },
-  startText: { color: '#FFFFFF', fontSize: 20, fontWeight: '800', textAlign: 'center' },
+  startText: { color: '#FFFFFF', ...font.title, textAlign: 'center' },
   sendButton: {
     minHeight: 64,
     borderRadius: radius.md,
@@ -1155,10 +1163,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
-  sendText: { color: '#FFFFFF', fontSize: 20, fontWeight: '800', textAlign: 'center' },
+  sendText: { color: '#FFFFFF', ...font.title, textAlign: 'center' },
   disabled: { opacity: 0.45 },
   placeLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
-  placeHint: { fontSize: 15, fontWeight: '600', color: colors.text },
+  placeHint: { ...font.body, fontWeight: '600', color: colors.text },
   cardNeed: { borderColor: HELP_BLUE, borderWidth: 3, backgroundColor: colors.card },
   cardOffer: {
     borderColor: colors.successBorder,
@@ -1177,10 +1185,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 2,
   },
-  offerText: { fontSize: 18, fontWeight: '800', color: colors.green },
-  offerSub: { fontSize: 14, color: colors.muted },
+  offerText: { ...font.heading, color: colors.green },
+  offerSub: { ...font.small, color: colors.muted },
   canTakeHint: {
-    fontSize: 15,
+    ...font.body,
     fontWeight: '700',
     color: colors.green,
     backgroundColor: colors.greenTint,
@@ -1189,8 +1197,8 @@ const styles = StyleSheet.create({
   },
   cardQuiet: { borderColor: colors.borderStrong, borderWidth: 1.5 },
   center: { alignItems: 'center' },
-  needLabel: { fontSize: 13, fontWeight: '800', letterSpacing: 0.6, color: colors.link },
-  needWhere: { fontSize: 16, color: colors.text2 },
+  needLabel: { ...font.small, fontWeight: '700', letterSpacing: 0.6, color: colors.link },
+  needWhere: { ...font.body, color: colors.text2 },
   numberBox: { gap: 8 },
   numbers: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   takeBox: { gap: 6 },
@@ -1205,7 +1213,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: colors.primary,
   },
-  undoText: { fontSize: 16, fontWeight: '700', color: colors.text },
+  undoText: { ...font.body, fontWeight: '700', color: colors.text },
   undoButton: {
     minHeight: 44,
     paddingHorizontal: 16,
@@ -1214,23 +1222,31 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  undoButtonText: { fontSize: 16, fontWeight: '800', color: '#FFFFFF' },
+  undoButtonText: { ...font.body, fontWeight: '700', color: '#FFFFFF' },
   dipsRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: radius.md,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  dipsText: { fontSize: 15, color: colors.text, minWidth: 180 },
+  dipsIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.md,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dipsText: { ...font.small, fontWeight: '700', color: colors.text },
+  dipsSub: { ...font.small, color: colors.muted },
   dipsButton: {
     minHeight: 44,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     borderRadius: radius.pill,
     borderWidth: 1.5,
     borderColor: colors.primary,
@@ -1238,8 +1254,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dipsButtonText: { fontSize: 15, fontWeight: '700', color: colors.link },
-  takeLabel: { fontSize: 15, fontWeight: '700', color: colors.text },
+  dipsButtonText: { ...font.small, fontWeight: '700', color: colors.link },
+  takeLabel: { ...font.body, fontWeight: '700', color: colors.text },
   takeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   take: {
     flexGrow: 1,
@@ -1252,7 +1268,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   takeQuiet: { backgroundColor: colors.card, borderWidth: 2, borderColor: colors.borderStrong },
-  takeText: { fontSize: 17, fontWeight: '800', color: '#FFFFFF' },
+  takeText: { ...font.heading, color: '#FFFFFF' },
   takeTextQuiet: { color: colors.text },
   number: {
     minWidth: 52,
@@ -1265,7 +1281,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   numberOn: { backgroundColor: HELP_BLUE, borderColor: HELP_BLUE },
-  numberText: { fontSize: 19, fontWeight: '800', color: colors.text },
+  numberText: { ...font.heading, color: colors.text },
   numberTextOn: { color: '#FFFFFF' },
   card: {
     borderRadius: radius.lg,
@@ -1278,10 +1294,10 @@ const styles = StyleSheet.create({
   cardWaiting: { borderColor: colors.warningBorder, backgroundColor: colors.amberSoft },
   cardDone: { borderColor: colors.successBorder, backgroundColor: colors.greenSoft },
   cardChoose: { borderColor: colors.border, backgroundColor: colors.card },
-  bigLine: { fontSize: 20, fontWeight: '700', color: colors.text },
+  bigLine: { ...font.title, color: colors.text },
   tag: {
     alignSelf: 'flex-start',
-    fontSize: 13,
+    ...font.small,
     fontWeight: '700',
     color: colors.link,
     backgroundColor: colors.helpSoft,
@@ -1313,13 +1329,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   toggleBoxOn: { backgroundColor: colors.help, borderColor: colors.help },
-  toggleCheck: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
-  toggleTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
-  toggleSub: { fontSize: 14, color: colors.muted },
-  detail: { fontSize: 15, color: colors.muted },
-  note: { fontSize: 17, fontStyle: 'italic', color: colors.text },
+  toggleCheck: { color: '#FFFFFF', ...font.body, fontWeight: '700' },
+  toggleTitle: { ...font.body, fontWeight: '700', color: colors.text },
+  toggleSub: { ...font.small, color: colors.muted },
+  detail: { ...font.body, color: colors.muted },
+  note: { ...font.heading, fontStyle: 'italic', color: colors.text },
   warning: {
-    fontSize: 16,
+    ...font.body,
     fontWeight: '700',
     color: colors.text,
     backgroundColor: colors.warningBg,
@@ -1333,12 +1349,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    fontSize: 18,
+    ...font.heading,
     backgroundColor: colors.card,
     color: colors.text,
     textAlignVertical: 'top',
   },
-  counter: { fontSize: 14, color: colors.muted },
+  counter: { ...font.small, color: colors.muted },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },
   calls: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -1368,5 +1384,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  kindText: { color: colors.text, fontSize: 16, fontWeight: '700', flexShrink: 1 },
+  kindText: { color: colors.text, ...font.body, fontWeight: '700', flexShrink: 1 },
 });

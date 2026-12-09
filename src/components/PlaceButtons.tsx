@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { BigButton, colors, radius } from '@/components/ui';
 import { roomText, splitRoom, withRoom } from '@/config/places';
 import { MAX_PLACE_NAME, isValidPlaceName, type Place } from '@/lib/places';
+import { font } from '@/config/typography';
 
 type Props = {
   places: Place[];
@@ -188,13 +189,13 @@ const styles = StyleSheet.create({
   },
   selected: { backgroundColor: colors.primary, borderColor: colors.primary },
   pressed: { opacity: 0.8, transform: [{ scale: 0.97 }] },
-  text: { fontSize: 16, color: colors.text, fontWeight: '600' },
+  text: { ...font.body, fontWeight: '600', color: colors.text },
   selectedText: { color: '#FFFFFF' },
   addChip: { borderStyle: 'dashed', borderColor: colors.primary, backgroundColor: colors.card },
   addText: { color: colors.link },
   addBox: { gap: 10, padding: 14, borderRadius: radius.md, backgroundColor: colors.input },
   warning: {
-    fontSize: 15,
+    ...font.body,
     fontWeight: '700',
     color: colors.text,
     backgroundColor: colors.warningBg,
@@ -207,11 +208,11 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     borderRadius: radius.sm,
     paddingHorizontal: 14,
-    fontSize: 18,
+    ...font.heading,
     backgroundColor: colors.card,
     color: colors.text,
   },
-  hint: { fontSize: 14, color: colors.muted },
+  hint: { ...font.small, color: colors.muted },
   roomBox: { gap: 8 },
   roomGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   room: {
@@ -225,9 +226,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  roomText: { fontSize: 17, fontWeight: '700', color: colors.text },
+  roomText: { ...font.heading, color: colors.text },
   roomLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  roomNow: { fontSize: 16, fontWeight: '600', color: colors.text },
+  roomNow: { ...font.body, fontWeight: '600', color: colors.text },
   roomChange: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 },
-  error: { fontSize: 15, color: colors.danger },
+  error: { ...font.body, color: colors.danger },
 });

@@ -16,6 +16,7 @@ import {
 import { usePlanMemory } from '@/lib/planStore';
 import type { Banner } from '@/lib/useHelpAlerts';
 import { osloMinutes, type Status } from '@/lib/workDay';
+import { font } from '@/config/typography';
 
 type Props = {
   team: string;
@@ -142,9 +143,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primarySoft,
     ...shadow,
   },
-  label: { fontSize: 13, fontWeight: '800', letterSpacing: 0.6, color: colors.link },
-  big: { fontSize: 20, fontWeight: '800', color: colors.text },
-  detail: { fontSize: 16, color: colors.text },
+  label: { ...font.small, fontWeight: '700', letterSpacing: 0.6, color: colors.link },
+  big: { ...font.title, color: colors.text },
+  detail: { ...font.body, color: colors.text },
   link: { minHeight: 48, justifyContent: 'center', alignSelf: 'center', paddingHorizontal: 8 },
-  linkText: { fontSize: 16, fontWeight: '700', color: colors.link },
+  linkText: { ...font.body, fontWeight: '700', color: colors.link },
 });

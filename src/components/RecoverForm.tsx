@@ -4,6 +4,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { BigButton, colors, radius } from '@/components/ui';
 import { recoverErrorText } from '@/lib/recoveryStore';
+import { font } from '@/config/typography';
 
 type Props = { onRecover: (code: string) => Promise<void> };
 
@@ -58,11 +59,11 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     borderRadius: radius.sm,
     paddingHorizontal: 14,
-    fontSize: 22,
+    ...font.title,
     letterSpacing: 2,
     color: colors.text,
     backgroundColor: colors.card,
     textAlign: 'center',
   },
-  error: { fontSize: 16, color: colors.danger, textAlign: 'center' },
+  error: { ...font.body, color: colors.danger, textAlign: 'center' },
 });

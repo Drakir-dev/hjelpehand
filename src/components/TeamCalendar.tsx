@@ -38,6 +38,7 @@ import {
 } from '@/lib/chat';
 import { durationText } from '@/lib/plan';
 import { addAbsence, removeAbsence } from '@/lib/chatStore';
+import { font } from '@/config/typography';
 
 type Props = {
   team: string;
@@ -554,15 +555,15 @@ const styles = StyleSheet.create({
     ...shadow,
   },
   navText: { fontSize: 28, fontWeight: '800', color: colors.link, marginTop: -3 },
-  weekTitle: { fontSize: 19, fontWeight: '800', color: colors.text, textAlign: 'center' },
-  link: { fontSize: 15, fontWeight: '700', color: colors.link, paddingVertical: 4 },
+  weekTitle: { ...font.heading, color: colors.text, textAlign: 'center' },
+  link: { ...font.body, fontWeight: '700', color: colors.link, paddingVertical: 4 },
   allWeek: { gap: 4, backgroundColor: colors.purpleBg },
-  allWeekTitle: { fontSize: 14, fontWeight: '800', color: colors.purple },
-  allWeekText: { fontSize: 16, color: colors.text },
+  allWeekTitle: { ...font.small, fontWeight: '700', color: colors.purple },
+  allWeekText: { ...font.body, color: colors.text },
   day: { gap: 6 },
   dayToday: { borderWidth: 2, borderColor: colors.primary },
   dayHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  dayTitle: { flex: 1, fontSize: 17, fontWeight: '800', color: colors.text },
+  dayTitle: { flex: 1, ...font.heading, color: colors.text },
   add: {
     minHeight: 44,
     paddingHorizontal: 12,
@@ -572,14 +573,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  addText: { fontSize: 15, fontWeight: '800', color: colors.link },
-  empty: { fontSize: 15, color: colors.muted },
+  addText: { ...font.body, fontWeight: '700', color: colors.link },
+  empty: { ...font.body, color: colors.muted },
   entry: { minHeight: 44, justifyContent: 'center' },
   line: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
-  lineText: { flexShrink: 1, fontSize: 17, color: colors.text, fontWeight: '600' },
+  lineText: { flexShrink: 1, ...font.heading, fontWeight: '600', color: colors.text },
   badge: {
-    fontSize: 14,
-    fontWeight: '800',
+    ...font.small,
+    fontWeight: '700',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
@@ -603,11 +604,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  deleteText: { fontSize: 15, fontWeight: '800', color: colors.danger },
+  deleteText: { ...font.body, fontWeight: '700', color: colors.danger },
   form: { gap: 10, paddingTop: 6, borderTopWidth: 1, borderTopColor: colors.border },
   formPlain: { borderTopWidth: 0, paddingTop: 0 },
-  formTitle: { fontSize: 20, fontWeight: '800', color: colors.text },
-  formLabel: { fontSize: 14, fontWeight: '800', color: colors.primaryDark },
+  formTitle: { ...font.title, color: colors.text },
+  formLabel: { ...font.small, fontWeight: '700', color: colors.primaryDark },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chipRow: { gap: 8, paddingRight: 8 },
   chip: {
@@ -621,7 +622,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   chipOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  chipText: { fontSize: 16, fontWeight: '700', color: colors.text },
+  chipText: { ...font.body, fontWeight: '700', color: colors.text },
   chipTextOn: { color: colors.primaryDark },
   input: {
     minHeight: 48,
@@ -629,14 +630,14 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     borderRadius: radius.md,
     paddingHorizontal: 14,
-    fontSize: 17,
+    ...font.heading,
     color: colors.text,
     backgroundColor: colors.input,
   },
-  warn: { fontSize: 13, fontWeight: '700', color: colors.danger },
-  info: { fontSize: 15, fontWeight: '700', color: colors.green },
-  error: { fontSize: 15, fontWeight: '700', color: colors.danger },
-  muted: { fontSize: 15, color: colors.muted },
-  footer: { fontSize: 14, color: colors.muted, textAlign: 'center' },
+  warn: { ...font.small, fontWeight: '700', color: colors.danger },
+  info: { ...font.body, fontWeight: '700', color: colors.green },
+  error: { ...font.body, fontWeight: '700', color: colors.danger },
+  muted: { ...font.body, color: colors.muted },
+  footer: { ...font.small, color: colors.muted, textAlign: 'center' },
   pressed: { opacity: 0.8 },
 });

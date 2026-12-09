@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { DropdownProps } from './Dropdown.types';
 import { colors, radius } from './ui';
+import { font } from '@/config/typography';
 
 export function Dropdown<T extends string | number>({
   label,
@@ -41,6 +42,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  text: { fontSize: 15, fontWeight: '700', color: colors.text },
+  text: { ...font.body, fontWeight: '700', color: colors.text },
   textOn: { color: '#FFFFFF' },
 });
