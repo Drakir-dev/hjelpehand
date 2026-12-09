@@ -1,9 +1,9 @@
-// Det blå toppfeltet (design F, valgt 8. des): hilsen, sted-knapp, ⚙, antall ledige og
+// Det blå toppfeltet (design F, valgt 8. des): hilsen, antall ledige, sted-knapp og
 // statusstripen Ledig / Opptatt / Pause / Borte (ett trykk).
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ChevronDown, GearIcon, Icon } from '@/components/icons';
+import { ChevronDown } from '@/components/icons';
 import { colors, radius } from '@/components/ui';
 import { STATUS_INFO, STATUS_ORDER } from '@/config/statuses';
 import type { ShownStatus, Status } from '@/lib/workDay';
@@ -24,16 +24,7 @@ type Props = {
   placeOpen: boolean;
   shown: ShownStatus;
   freeCount: number;
-  settingsOpen: boolean;
-  planOpen: boolean;
-  /** Antall avtaler i dag (vises på Min plan). */
-  planCount: number;
-  /** Nye meldinger i teamchatten (vises på Chat). */
-  chatCount: number;
-  onChat: () => void;
   onPlace: () => void;
-  onSettings: () => void;
-  onPlan: () => void;
   onFree: () => void;
   onStatus: (s: Status) => void;
   /** Vises under stripen (f.eks. «Er du fortsatt Ledig?»). */
@@ -47,21 +38,15 @@ export function TopBar({
   placeOpen,
   shown,
   freeCount,
-  settingsOpen,
-  planOpen,
-  planCount,
-  chatCount,
-  onChat,
   onPlace,
-  onSettings,
-  onPlan,
   onFree,
   onStatus,
   children,
 }: Props) {
   return (
     <View style={styles.bar}>
-      {/* Bygget i rader, så ingenting kuttes på smal skjerm med stor skrift (UX-gjennomgang 8. des). */}
+      {/* Bygget i rader, så ingenting kuttes på smal skjerm med stor skrift (UX-gjennomgang 8. des).
+          Min plan, Chat og Meny ligger i bunnmenyen (Rikard 9. des, idé fra Samønsk). */}
       <View style={styles.row}>
         <View style={styles.left}>
           <Text style={styles.team} numberOfLines={1}>
@@ -71,31 +56,14 @@ export function TopBar({
             Hei, {name}
           </Text>
         </View>
-        <View style={styles.buttons}>
-          <IconButton
-            label="Min plan"
-            a11y={`Min plan${planCount ? `, ${planCount} i dag` : ''}`}
-            open={planOpen}
-            onPress={onPlan}
-            badge={planCount > 0 ? String(planCount) : undefined}>
-            <Icon name="plan" color={planOpen ? colors.brand : '#FFFFFF'} />
-          </IconButton>
-          <IconButton
-            label="Chat"
-            a11y={`Teamchat${chatCount ? `, ${chatCount} nye` : ''}`}
-            onPress={onChat}
-            badge={chatCount > 0 ? (chatCount > 9 ? '9+' : String(chatCount)) : undefined}
-            badgeRed>
-            <Icon name="chat" color="#FFFFFF" />
-          </IconButton>
-          <IconButton
-            label="Meny"
-            a11y="Meny og innstillinger"
-            open={settingsOpen}
-            onPress={onSettings}>
-            <GearIcon color={settingsOpen ? colors.brand : '#FFFFFF'} />
-          </IconButton>
-        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${freeCount} kolleger ledige nå. Trykk for å se dem.`}
+          onPress={onFree}
+          style={({ pressed }) => [styles.free, pressed && styles.pressed]}>
+          <Text style={styles.freeNumber}>{freeCount}</Text>
+          <Text style={styles.freeLabel}>ledige</Text>
+        </Pressable>
       </View>
       <View style={styles.row2}>
         <Pressable
@@ -112,14 +80,6 @@ export function TopBar({
             {placeText}
           </Text>
           <ChevronDown color={placeOpen ? colors.brand : '#FFFFFF'} />
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${freeCount} kolleger ledige nå. Trykk for å se dem.`}
-          onPress={onFree}
-          style={({ pressed }) => [styles.free, pressed && styles.pressed]}>
-          <Text style={styles.freeNumber}>{freeCount}</Text>
-          <Text style={styles.freeLabel}>ledige nå</Text>
         </Pressable>
       </View>
 
@@ -151,45 +111,7 @@ export function TopBar({
   );
 }
 
-/** Rund knapp med kort tekst under (UX-gjennomgang 8. des: ikoner alene var uklare). */
-function IconButton({
-  label,
-  a11y,
-  open,
-  onPress,
-  badge,
-  badgeRed,
-  children,
-}: {
-  label: string;
-  a11y: string;
-  open?: boolean;
-  onPress: () => void;
-  badge?: string;
-  badgeRed?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={a11y}
-      aria-expanded={open}
-      onPress={onPress}
-      style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}>
-      <View style={[styles.gear, open && styles.gearOpen]}>
-        {children}
-        {badge && <Text style={[styles.planCount, badgeRed && styles.chatCount]}>{badge}</Text>}
-      </View>
-      <Text style={styles.iconLabel} numberOfLines={1}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  iconBtn: { alignItems: 'center', gap: 2, minWidth: 52 },
-  iconLabel: { color: '#FFFFFF', ...font.label },
   bar: {
     backgroundColor: colors.brand,
     borderBottomLeftRadius: 28,
@@ -218,33 +140,8 @@ const styles = StyleSheet.create({
   placeOpen: { backgroundColor: colors.onBrand },
   placeText: { color: '#FFFFFF', ...font.body, fontWeight: '700', flexShrink: 1 },
   placeTextOpen: { color: colors.brand },
-  gear: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.16)',
-  },
-  gearOpen: { backgroundColor: colors.onBrand },
-  buttons: { flexDirection: 'row', gap: 4 },
-  planCount: {
-    position: 'absolute',
-    top: -2,
-    right: -2,
-    minWidth: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: colors.onBrand,
-    color: colors.brand,
-    ...font.label,
-    textAlign: 'center',
-    lineHeight: 20,
-    overflow: 'hidden',
-  },
-  chatCount: { backgroundColor: '#E11D48', color: '#FFFFFF' },
   free: {
-    marginLeft: 'auto',
+    alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'baseline',
     gap: 6,

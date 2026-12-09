@@ -22,8 +22,9 @@ import { PlanPanel } from '@/components/PlanPanel';
 import { PlanPrompt } from '@/components/PlanPrompt';
 import { PushControl } from '@/components/PushControl';
 import { SettingsPanel } from '@/components/SettingsPanel';
+import { BottomNav, NAV_GAP, NAV_HEIGHT, type NavTab } from '@/components/BottomNav';
 import { TopBar } from '@/components/TopBar';
-import { BigButton, Card, SectionLabel, colors } from '@/components/ui';
+import { BigButton, Card, SectionLabel, colors, radius, shadow } from '@/components/ui';
 import { ChatScreen } from '@/components/ChatScreen';
 import { Icon } from '@/components/icons';
 import { dayEntries, daySummary } from '@/lib/calendar';
@@ -235,8 +236,20 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   );
   const hasActiveRequest = requests.some((r) => r.fromUid === uid && r.state !== 'closed');
   // Vises når overskriften «Be om hjelp» er under skjermkanten (eller scrollet forbi).
+  // Bunnmenyen dekker nederste del av skjermen.
+  const navSpace = NAV_HEIGHT + Math.max(insets.bottom, NAV_GAP);
   const showAskBar =
-    askWinY !== null && viewH > 0 && (askWinY + 60 > viewH - 80 || askWinY + 120 < 0);
+    askWinY !== null && viewH > 0 && (askWinY + 60 > viewH - navSpace - 80 || askWinY + 120 < 0);
+  const navActive: NavTab = showPlan ? 'plan' : showSettings ? 'meny' : 'hjem';
+  const onNav = (t: NavTab) => {
+    if (t === 'chat') {
+      setShowChat('chat');
+      return;
+    }
+    setShowPlan(t === 'plan' ? !showPlan : false);
+    setShowSettings(t === 'meny' ? !showSettings : false);
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={['left', 'right']}>
@@ -251,7 +264,10 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
       )}
       <ScrollView
         ref={scrollRef}
-        contentContainerStyle={[styles.scroll, showAskBar && styles.scrollWithBar]}
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingBottom: navSpace + (showAskBar ? 96 : 32) },
+        ]}
         scrollEventThrottle={100}
         onScroll={(e) => {
           scrollYRef.current = e.nativeEvent.contentOffset.y;
@@ -271,14 +287,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
             placeOpen={showPlace}
             shown={myShown}
             freeCount={freeNow}
-            settingsOpen={showSettings}
-            planOpen={showPlan}
-            planCount={itemsForDay(myPlan, today).length}
-            chatCount={chatUnread}
-            onChat={() => setShowChat('chat')}
             onPlace={() => setShowPlace((v) => !v)}
-            onSettings={() => setShowSettings((v) => !v)}
-            onPlan={() => setShowPlan((v) => !v)}
             onFree={() => {
               setTab('ledige');
               scrollRef.current?.scrollToEnd({ animated: true });
@@ -455,7 +464,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
         </View>
       </ScrollView>
       {showAskBar && askWinY !== null && (
-        <View style={[styles.askBar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+        <View style={[styles.askBar, { bottom: navSpace + 8 }]} pointerEvents="box-none">
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Be om hjelp. Går til hjelpetypene."
@@ -470,6 +479,13 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
           </Pressable>
         </View>
       )}
+      <BottomNav
+        active={navActive}
+        planCount={itemsForDay(myPlan, today).length}
+        chatCount={chatUnread}
+        bottomInset={insets.bottom}
+        onPress={onNav}
+      />
     </SafeAreaView>
   );
 }
@@ -483,26 +499,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.background,
   },
-  scroll: { paddingBottom: 48, gap: 16 },
-  scrollWithBar: { paddingBottom: 120 },
+  scroll: { gap: 16 },
   askBar: {
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: 0,
     paddingHorizontal: 16,
-    paddingTop: 10,
     alignItems: 'center',
-    backgroundColor: colors.overlay,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
   },
   askBarButton: {
     width: '100%',
     maxWidth: 528,
     minHeight: 56,
-    borderRadius: 16,
+    borderRadius: radius.pill,
     backgroundColor: colors.primary,
+    ...shadow,
     alignItems: 'center',
     justifyContent: 'center',
   },
