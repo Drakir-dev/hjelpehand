@@ -40,13 +40,22 @@ import {
   type Absence,
   type ChatMsg,
   type TimelineItem,
+  REACTIONS,
+  firstUnreadIndex,
+  nextReaction,
+  reactionCounts,
+  type ReactionId,
+  type Reacts,
 } from '@/lib/chat';
 import {
   addAbsence,
   deleteChat,
   loadMonth,
   removeAbsence,
+  reactToAbsence,
+  reactToMsg,
   sendChat,
+  sendChatNow,
   useAbsences,
   useChatMonths,
 } from '@/lib/chatStore';
@@ -61,11 +70,20 @@ type Props = {
   isAdmin: boolean;
   today: string;
   onSeen: () => void;
+  /** Når jeg sist så chatten før den ble åpnet nå (for «Nye meldinger»-linja). */
+  lastSeen?: number | null;
+  /** uid → navn, så reaksjoner kan vise hvem. */
+  names?: Record<string, string>;
   onSetStatus: (s: Status) => Promise<void>;
   onClose: () => void;
   /** Åpne rett i kalenderen (fra «I dag»-linja på hovedskjermen). */
   startInCalendar?: boolean;
 };
+
+type PendingMsg = { state: 'sending' | 'slow' | 'failed'; text: string; at: Date };
+
+/** Så lenge venter vi på serveren før vi sier «Venter på nett». */
+const OFFLINE_MS = 4000;
 
 type Mode = null | 'syk' | 'fravaer' | 'bytte' | 'sent' | 'event';
 
@@ -125,6 +143,8 @@ export function ChatScreen({
   isAdmin,
   today,
   onSeen,
+  lastSeen,
+  names = {},
   onSetStatus,
   onClose,
   startInCalendar,
@@ -156,6 +176,15 @@ export function ChatScreen({
   const [pref, setPref] = useState<ChatPref | null | undefined>(undefined);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const me = { team, uid, name };
+  /** «Sist sett» slik det var da chatten ble åpnet (endres ikke mens den er åpen). */
+  const [seenAtOpen] = useState(() => lastSeen ?? null);
+  /** Meldinger jeg har sendt som serveren ikke har tatt imot ennå, eller som feilet. */
+  const [pending, setPending] = useState<Record<string, PendingMsg>>({});
+  /** Er listen scrollet helt ned? Da følger den med nye meldinger. */
+  const atBottom = useRef(true);
+  const didFirstScroll = useRef(false);
+  const unreadY = useRef<number | null>(null);
+  const [newBelow, setNewBelow] = useState(false);
 
   // Sett som lest når chatten er åpen.
   useEffect(() => {
@@ -182,15 +211,79 @@ export function ChatScreen({
     setError(null);
     setInfo(null);
     setBusy(true);
+    // Uten dekning blir skrivingen liggende til nettet er tilbake. Da venter vi ikke på den,
+    // men sier fra at den sendes av seg selv.
+    let slow = false;
+    const timer = setTimeout(() => {
+      slow = true;
+      setBusy(false);
+      setMode(null);
+      setInfo('Ingen dekning nå. Sendes av seg selv når du har nett igjen. Ikke lukk appen.');
+    }, OFFLINE_MS);
     try {
       await action();
-      setMode(null);
-      if (done) setInfo(done);
+      if (!slow) {
+        setMode(null);
+        if (done) setInfo(done);
+      }
     } catch {
+      setInfo(null);
       setError('Kunne ikke sende. Sjekk at du er på nett og prøv igjen.');
     } finally {
+      clearTimeout(timer);
       setBusy(false);
     }
+  }
+
+  /** Sender en tekstmelding og viser «Sender…» / «Ikke sendt» ved den. */
+  function postText(t: string) {
+    const { id, done } = sendChatNow(me, { text: t });
+    atBottom.current = true;
+    setPending((p) => ({ ...p, [id]: { state: 'sending', text: t, at: new Date() } }));
+    const timer = setTimeout(
+      () =>
+        setPending((p) =>
+          p[id]?.state === 'sending' ? { ...p, [id]: { ...p[id], state: 'slow' } } : p,
+        ),
+      OFFLINE_MS,
+    );
+    done
+      .then(() =>
+        setPending((p) => {
+          const { [id]: _gone, ...rest } = p;
+          return rest;
+        }),
+      )
+      .catch(() => setPending((p) => ({ ...p, [id]: { ...p[id], state: 'failed' } })))
+      .finally(() => clearTimeout(timer));
+  }
+
+  function retry(id: string) {
+    const p = pending[id];
+    if (!p) return;
+    setPending((all) => {
+      const { [id]: _gone, ...rest } = all;
+      return rest;
+    });
+    postText(p.text);
+  }
+
+  function dropFailed(id: string) {
+    setPending((all) => {
+      const { [id]: _gone, ...rest } = all;
+      return rest;
+    });
+  }
+
+  function react(i: TimelineItem, r: ReactionId) {
+    const current = (i.type === 'msg' ? i.msg.reacts : i.abs.reacts)?.[uid];
+    const next = nextReaction(current, r);
+    setSelected(null);
+    const write =
+      i.type === 'msg'
+        ? reactToMsg(team, uid, i.msg, next)
+        : reactToAbsence(team, uid, i.abs, next);
+    write.catch(() => setError('Kunne ikke lagre reaksjonen. Prøv igjen.'));
   }
 
   function sendText() {
@@ -200,10 +293,9 @@ export function ChatScreen({
       setError(problem);
       return;
     }
-    run(async () => {
-      await sendChat(me, { text });
-      setText('');
-    });
+    setError(null);
+    setText('');
+    postText(text.trim());
   }
 
   async function loadOlder() {
@@ -330,44 +422,131 @@ export function ChatScreen({
     }
 
     const who = i.type === 'msg' ? i.msg.name : i.abs.name;
-    // Bare det jeg kan slette, kan trykkes på (ellers blir knapper inni, som «Jeg kan», sperret).
     const deletable = !inSearch && canDelete(owner);
-    const Wrapper = deletable ? Pressable : View;
+    const reacts: Reacts | undefined = i.type === 'msg' ? i.msg.reacts : i.abs.reacts;
+    const counts = reactionCounts(reacts, uid, names);
+    const status = i.type === 'msg' ? pending[i.msg.id]?.state : undefined;
+    const Wrapper = inSearch ? View : Pressable;
     return (
       <View key={id} style={[styles.row, mine && styles.rowMe]}>
         {!mine && <Avatar name={who} color={personColor(owner)} />}
-        <Wrapper
-          {...(deletable
-            ? {
-                accessibilityRole: 'button' as const,
-                accessibilityHint: 'Trykk for å vise Slett',
-                onPress: () => {
-                  setConfirmDelete(false);
-                  setSelected(isSel ? null : id);
-                },
-              }
-            : {})}
-          style={[bubbleStyle, styles.bubbleBase]}>
-          {inSearch && (
-            <Text style={styles.searchMeta}>
-              {dayLabel(workDayFor(i.at), today)} · {time} · {who}
-            </Text>
-          )}
-          {body}
-          {!inSearch && (
-            <Text style={[styles.time, mine && i.type === 'msg' && !i.msg.kind && styles.timeMe]}>
-              {time}
-            </Text>
+        <View style={[styles.col, mine && styles.colMe]}>
+          <Wrapper
+            {...(!inSearch
+              ? {
+                  accessibilityRole: 'button' as const,
+                  accessibilityHint: deletable
+                    ? 'Trykk for å reagere eller slette'
+                    : 'Trykk for å reagere',
+                  'aria-expanded': isSel,
+                  onPress: () => {
+                    setConfirmDelete(false);
+                    setSelected(isSel ? null : id);
+                  },
+                }
+              : {})}
+            style={[bubbleStyle, styles.bubbleBase]}>
+            {inSearch && (
+              <Text style={styles.searchMeta}>
+                {dayLabel(workDayFor(i.at), today)} · {time} · {who}
+              </Text>
+            )}
+            {body}
+            {!inSearch && (
+              <Text style={[styles.time, mine && i.type === 'msg' && !i.msg.kind && styles.timeMe]}>
+                {status === 'sending'
+                  ? `${time} · Sender…`
+                  : status === 'slow'
+                    ? `${time} · Venter på nett…`
+                    : time}
+              </Text>
+            )}
+          </Wrapper>
+          {counts.length > 0 && (
+            <View style={styles.reacts}>
+              {counts.map((c) => (
+                <Pressable
+                  key={c.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${c.emoji} ${c.count}: ${c.who.join(', ')}`}
+                  aria-pressed={c.mine}
+                  disabled={inSearch}
+                  onPress={() => react(i, c.id)}
+                  style={({ pressed }) => [
+                    styles.reactChip,
+                    c.mine && styles.reactChipMine,
+                    pressed && styles.pressed,
+                  ]}>
+                  <Text style={styles.reactChipText}>
+                    {c.emoji} {c.count}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
           )}
           {isSel && (
+            <View style={styles.picker}>
+              <View style={styles.pickerRow}>
+                {REACTIONS.map((r) => (
+                  <Pressable
+                    key={r.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={r.navn}
+                    aria-pressed={reacts?.[uid] === r.id}
+                    onPress={() => react(i, r.id)}
+                    style={({ pressed }) => [
+                      styles.pickBtn,
+                      reacts?.[uid] === r.id && styles.reactChipMine,
+                      pressed && styles.pressed,
+                    ]}>
+                    <Text style={styles.pickEmoji}>{r.emoji}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              {counts.map((c) => (
+                <Text key={c.id} style={styles.pickWho}>
+                  {c.emoji} {c.who.join(', ')}
+                </Text>
+              ))}
+              {deletable && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => (confirmDelete ? remove(i) : setConfirmDelete(true))}
+                  style={({ pressed }) => [styles.delete, pressed && styles.pressed]}>
+                  <Text style={styles.deleteText}>{confirmDelete ? 'Ja, slett' : 'Slett'}</Text>
+                </Pressable>
+              )}
+            </View>
+          )}
+        </View>
+      </View>
+    );
+  }
+
+  /** En melding som ikke ble sendt: vises nederst med «Prøv igjen». */
+  function renderFailed(id: string, p: PendingMsg) {
+    return (
+      <View key={`f-${id}`} style={[styles.row, styles.rowMe]}>
+        <View style={[styles.col, styles.colMe]}>
+          <View style={[styles.bubbleBase, styles.failed]}>
+            <Text style={styles.text}>{p.text}</Text>
+            <Text style={styles.failedText}>Ikke sendt</Text>
+          </View>
+          <View style={styles.reacts}>
             <Pressable
               accessibilityRole="button"
-              onPress={() => (confirmDelete ? remove(i) : setConfirmDelete(true))}
-              style={({ pressed }) => [styles.delete, pressed && styles.pressed]}>
-              <Text style={styles.deleteText}>{confirmDelete ? 'Ja, slett' : 'Slett'}</Text>
+              onPress={() => retry(id)}
+              style={({ pressed }) => [styles.small, pressed && styles.pressed]}>
+              <Text style={styles.smallText}>Prøv igjen</Text>
             </Pressable>
-          )}
-        </Wrapper>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => dropFailed(id)}
+              style={({ pressed }) => [styles.small, pressed && styles.pressed]}>
+              <Text style={styles.smallText}>Fjern</Text>
+            </Pressable>
+          </View>
+        </View>
       </View>
     );
   }
@@ -375,7 +554,8 @@ export function ChatScreen({
   // Dagsoverskrifter i tidslinjen.
   const rows: React.ReactNode[] = [];
   let lastDay = '';
-  for (const i of items) {
+  const unreadAt = seenAtOpen === null ? -1 : firstUnreadIndex(items, uid, seenAtOpen);
+  for (const [n, i] of items.entries()) {
     const d = workDayFor(i.at);
     if (d !== lastDay) {
       rows.push(
@@ -385,7 +565,24 @@ export function ChatScreen({
       );
       lastDay = d;
     }
+    if (n === unreadAt) {
+      rows.push(
+        <View
+          key="nye"
+          style={styles.unread}
+          onLayout={(e) => {
+            unreadY.current = e.nativeEvent.layout.y;
+          }}>
+          <View style={styles.unreadLine} />
+          <Text style={styles.unreadText}>Nye meldinger</Text>
+          <View style={styles.unreadLine} />
+        </View>,
+      );
+    }
     rows.push(renderItem(i));
+  }
+  for (const [id, p] of Object.entries(pending)) {
+    if (p.state === 'failed') rows.push(renderFailed(id, p));
   }
 
   const week = weekDays(today);
@@ -630,7 +827,30 @@ export function ChatScreen({
           <ScrollView
             ref={scrollRef}
             contentContainerStyle={styles.list}
-            onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}>
+            scrollEventThrottle={100}
+            onScroll={(e) => {
+              const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+              atBottom.current =
+                contentOffset.y + layoutMeasurement.height >= contentSize.height - 80;
+              if (atBottom.current) setNewBelow(false);
+            }}
+            onContentSizeChange={() => {
+              if (!didFirstScroll.current) {
+                // Første gang: start ved «Nye meldinger» hvis det er mange nye, ellers nederst.
+                if (items.length === 0) return;
+                didFirstScroll.current = true;
+                if (unreadY.current !== null) {
+                  const y = Math.max(0, unreadY.current - 60);
+                  atBottom.current = false;
+                  scrollRef.current?.scrollTo({ y, animated: false });
+                  return;
+                }
+                scrollRef.current?.scrollToEnd({ animated: false });
+                return;
+              }
+              if (atBottom.current) scrollRef.current?.scrollToEnd({ animated: false });
+              else setNewBelow(true);
+            }}>
             {rows.length ? (
               rows
             ) : (
@@ -639,6 +859,18 @@ export function ChatScreen({
               </Text>
             )}
           </ScrollView>
+          {newBelow && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                atBottom.current = true;
+                setNewBelow(false);
+                scrollRef.current?.scrollToEnd({ animated: true });
+              }}
+              style={({ pressed }) => [styles.jump, pressed && styles.pressed]}>
+              <Text style={styles.jumpText}>⬇ Nye meldinger</Text>
+            </Pressable>
+          )}
 
           <View style={[styles.composer, { paddingBottom: insets.bottom + 10 }]}>
             {info && <Text style={styles.info}>{info}</Text>}
@@ -976,9 +1208,65 @@ const styles = StyleSheet.create({
   weekToday2: { fontSize: 14, color: colors.text },
   list: { padding: 16, gap: 10, maxWidth: 560, width: '100%', alignSelf: 'center' },
   day: { textAlign: 'center', fontSize: 13, fontWeight: '700', color: colors.muted, marginTop: 6 },
-  row: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   rowMe: { justifyContent: 'flex-end' },
-  bubbleBase: { maxWidth: '80%', paddingVertical: 8, paddingHorizontal: 12, gap: 2 },
+  bubbleBase: { maxWidth: '100%', paddingVertical: 8, paddingHorizontal: 12, gap: 2 },
+  col: { maxWidth: '80%', alignItems: 'flex-start', gap: 4, flexShrink: 1 },
+  colMe: { alignItems: 'flex-end' },
+  reacts: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  reactChip: {
+    minHeight: 32,
+    paddingHorizontal: 10,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+    justifyContent: 'center',
+  },
+  reactChipMine: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  reactChipText: { fontSize: 15, fontWeight: '700', color: colors.text },
+  picker: {
+    backgroundColor: colors.card,
+    borderRadius: 14,
+    padding: 8,
+    gap: 6,
+    ...shadow,
+  },
+  pickerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  pickBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pickEmoji: { fontSize: 26 },
+  pickWho: { fontSize: 14, color: colors.muted },
+  failed: {
+    backgroundColor: colors.redBg,
+    borderRadius: 18,
+    borderBottomRightRadius: 4,
+    borderWidth: 1,
+    borderColor: colors.danger,
+  },
+  failedText: { fontSize: 13, fontWeight: '800', color: colors.danger, alignSelf: 'flex-end' },
+  unread: { flexDirection: 'row', alignItems: 'center', gap: 8, marginVertical: 4 },
+  unreadLine: { flex: 1, height: 2, backgroundColor: colors.danger, opacity: 0.6 },
+  unreadText: { fontSize: 13, fontWeight: '800', color: colors.danger },
+  jump: {
+    position: 'absolute',
+    alignSelf: 'center',
+    bottom: 200,
+    backgroundColor: colors.primary,
+    borderRadius: 22,
+    minHeight: 44,
+    paddingHorizontal: 18,
+    justifyContent: 'center',
+    ...shadow,
+  },
+  jumpText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
   bubble: { backgroundColor: colors.card, borderRadius: 18, borderBottomLeftRadius: 4, ...shadow },
   bubbleMe: { backgroundColor: colors.primary, borderRadius: 18, borderBottomRightRadius: 4 },
   event: { backgroundColor: colors.card, borderRadius: 14, borderLeftWidth: 5, ...shadow },

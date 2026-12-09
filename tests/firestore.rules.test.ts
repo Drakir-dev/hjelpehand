@@ -911,6 +911,56 @@ describe('teamchat', () => {
     const stored = (await getDoc(chatRef('kari'))).data()!.msgs as Record<string, unknown>[];
     await assertSucceeds(updateDoc(chatRef('kari'), { msgs: arrayRemove(stored[0]) }));
   });
+
+  it('reaksjoner: bare min egen, kjente verdier, ingenting annet endres', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    const m = msg('kari', 'Kari');
+    await send('kari', m);
+    const id = m.id as string;
+    await assertSucceeds(
+      updateDoc(chatRef('ola'), { [`reacts.${id}.ola`]: 'tommel', reactMsg: id }),
+    );
+    await assertSucceeds(
+      updateDoc(chatRef('kari'), { [`reacts.${id}.kari`]: 'hjerte', reactMsg: id }),
+    );
+    // Bytte og fjerne egen reaksjon.
+    await assertSucceeds(updateDoc(chatRef('ola'), { [`reacts.${id}.ola`]: 'takk', reactMsg: id }));
+    await assertSucceeds(
+      updateDoc(chatRef('ola'), { [`reacts.${id}.ola`]: deleteField(), reactMsg: id }),
+    );
+    // Ikke i en annens navn, ikke ukjent verdi, ikke flere meldinger samtidig.
+    await assertFails(
+      updateDoc(chatRef('ola'), { [`reacts.${id}.kari`]: deleteField(), reactMsg: id }),
+    );
+    await assertFails(
+      updateDoc(chatRef('ola'), { [`reacts.${id}.ola`]: 'pasient Hansen', reactMsg: id }),
+    );
+    await assertFails(
+      updateDoc(chatRef('ola'), {
+        [`reacts.${id}.ola`]: 'ok',
+        'reacts.annenmelding1.ola': 'ok',
+        reactMsg: id,
+      }),
+    );
+    // Ikke reaksjon og melding i samme skriving, og ikke for ikke-medlemmer.
+    await assertFails(
+      updateDoc(chatRef('ola'), {
+        [`reacts.${id}.ola`]: 'ok',
+        reactMsg: id,
+        msgs: arrayUnion(msg('ola', 'Ola')),
+      }),
+    );
+    await assertFails(
+      updateDoc(chatRef('fremmed'), { [`reacts.${id}.fremmed`]: 'ok', reactMsg: id }),
+    );
+    // Feil meldings-id i reactMsg avvises.
+    await assertFails(
+      updateDoc(chatRef('ola'), { [`reacts.${id}.ola`]: 'ok', reactMsg: 'annenmelding1' }),
+    );
+    // Ny melding virker fortsatt etter at det finnes reaksjoner.
+    await assertSucceeds(send('ola', msg('ola', 'Ola')));
+  });
 });
 
 describe('fravær', () => {
@@ -953,6 +1003,18 @@ describe('fravær', () => {
     await assertFails(updateDoc(absRef('kari'), { to: '2026-12-20' }));
     await assertFails(deleteDoc(absRef('ola')));
     await assertSucceeds(deleteDoc(absRef('kari')));
+  });
+
+  it('reaksjon på fravær: bare min egen', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    await setDoc(absRef('kari'), abs('kari', 'Kari'));
+    await assertSucceeds(updateDoc(absRef('ola'), { 'reacts.ola': 'hjerte' }));
+    await assertSucceeds(updateDoc(absRef('ola'), { 'reacts.ola': deleteField() }));
+    await assertFails(updateDoc(absRef('ola'), { 'reacts.kari': 'hjerte' }));
+    await assertFails(updateDoc(absRef('ola'), { 'reacts.ola': 'x' }));
+    await assertFails(updateDoc(absRef('ola'), { 'reacts.ola': 'ok', to: '2026-12-20' }));
+    await assertFails(updateDoc(absRef('fremmed'), { 'reacts.fremmed': 'ok' }));
   });
 });
 

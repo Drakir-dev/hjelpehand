@@ -7,17 +7,22 @@ import {
   addDays,
   dayLabel,
   expiredAbsences,
+  firstUnreadIndex,
   monthOf,
+  nextReaction,
+  reactionCounts,
   prevMonth,
   search,
   textProblem,
   timeline,
   toAbsence,
   toChatMsg,
+  toReacts,
   unreadCount,
   weekDays,
   type Absence,
   type ChatMsg,
+  type TimelineItem,
 } from '../src/lib/chat';
 
 const TUE = '2026-12-08';
@@ -161,5 +166,53 @@ describe('lesing fra Firestore', () => {
     });
     expect(a?.kind).toBe('syk');
     expect(toAbsence('a', { uid: 'k', name: 'K', kind: 'ferie', from: TUE, to: TUE })).toBeNull();
+  });
+});
+
+describe('reaksjoner', () => {
+  it('leser bare kjente reaksjoner', () => {
+    expect(toReacts({ kari: 'tommel', ola: 'tull', per: 3 })).toEqual({ kari: 'tommel' });
+    expect(toReacts({})).toBeUndefined();
+    expect(toReacts(null)).toBeUndefined();
+  });
+
+  it('teller per reaksjon i fast rekkefølge, med navn og min egen', () => {
+    const c = reactionCounts({ kari: 'hjerte', ola: 'tommel', meg: 'tommel' }, 'meg', {
+      kari: 'Kari',
+    });
+    expect(c.map((x) => [x.emoji, x.count, x.mine])).toEqual([
+      ['👍', 2, true],
+      ['❤️', 1, false],
+    ]);
+    expect(c[0].who).toEqual(['En kollega', 'Deg']);
+    expect(c[1].who).toEqual(['Kari']);
+    expect(reactionCounts(undefined, 'meg')).toEqual([]);
+  });
+
+  it('samme reaksjon igjen fjerner den, ny bytter', () => {
+    expect(nextReaction('tommel', 'tommel')).toBeNull();
+    expect(nextReaction('tommel', 'ok')).toBe('ok');
+    expect(nextReaction(undefined, 'takk')).toBe('takk');
+  });
+
+  it('toChatMsg tar med reaksjonene', () => {
+    const raw = {
+      id: 'abcdefgh',
+      uid: 'u',
+      name: 'U',
+      at: { toDate: () => new Date(0) },
+      text: 'Hei',
+    };
+    expect(toChatMsg('2026-12', raw, { kari: 'ok' })?.reacts).toEqual({ kari: 'ok' });
+  });
+});
+
+describe('Nye meldinger-linja', () => {
+  const m = (uid: string, ms: number) =>
+    ({ type: 'msg', at: new Date(ms), msg: { uid } }) as unknown as TimelineItem;
+  it('første fra andre etter sist sett', () => {
+    const items = [m('ola', 100), m('meg', 300), m('kari', 400), m('ola', 500)];
+    expect(firstUnreadIndex(items, 'meg', 200)).toBe(2);
+    expect(firstUnreadIndex(items, 'meg', 600)).toBe(-1);
   });
 });
