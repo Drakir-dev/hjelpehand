@@ -35,6 +35,7 @@ import { isValidPlaceName, placeNameFrom, type Place } from '@/lib/places';
 import { splitRoom } from '@/config/places';
 import { privacyProblem } from '@/lib/privacy';
 import { osloMinutes } from '@/lib/workDay';
+import { font } from '@/config/typography';
 
 type Props = {
   team: string;
@@ -673,14 +674,14 @@ const styles = StyleSheet.create({
     ...shadow,
   },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  title: { fontSize: 20, fontWeight: '800', color: colors.text },
-  help: { fontSize: 15, color: colors.muted },
-  error: { fontSize: 16, color: colors.danger },
-  empty: { fontSize: 15, color: colors.muted },
+  title: { ...font.title, color: colors.text },
+  help: { ...font.body, color: colors.muted },
+  error: { ...font.body, color: colors.danger },
+  empty: { ...font.body, color: colors.muted },
   flex: { flex: 1 },
   center: { alignSelf: 'center' },
   link: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 },
-  linkText: { fontSize: 16, fontWeight: '700', color: colors.link },
+  linkText: { ...font.body, fontWeight: '700', color: colors.link },
   clinic: {
     borderRadius: radius.md,
     borderWidth: 1.5,
@@ -691,7 +692,7 @@ const styles = StyleSheet.create({
   },
   clinicOpen: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   clinicHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
-  clinicAction: { fontSize: 16, fontWeight: '800', color: colors.link },
+  clinicAction: { ...font.body, fontWeight: '700', color: colors.link },
   clinicDone: { color: colors.green },
   todayBox: {
     borderRadius: radius.md,
@@ -699,7 +700,7 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 8,
   },
-  todayTitle: { fontSize: 19, fontWeight: '800', color: colors.text },
+  todayTitle: { ...font.heading, color: colors.text },
   weekHead: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -709,13 +710,13 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
-  weekTitle: { fontSize: 19, fontWeight: '800', color: colors.text },
-  weekCount: { fontSize: 16, fontWeight: '700', color: colors.link },
+  weekTitle: { ...font.heading, color: colors.text },
+  weekCount: { ...font.body, fontWeight: '700', color: colors.link },
   dayGroup: { gap: 8, marginTop: 4 },
-  dayTitle: { fontSize: 16, fontWeight: '800', color: colors.text2 },
+  dayTitle: { ...font.body, fontWeight: '700', color: colors.text2 },
   laterItem: { gap: 4 },
-  laterDate: { fontSize: 14, fontWeight: '700', color: colors.muted },
-  hint: { fontSize: 14, color: colors.muted, textAlign: 'center' },
+  laterDate: { ...font.small, fontWeight: '700', color: colors.muted },
+  hint: { ...font.small, color: colors.muted, textAlign: 'center' },
   item: {
     borderRadius: radius.sm,
     backgroundColor: colors.card,
@@ -727,11 +728,11 @@ const styles = StyleSheet.create({
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingRight: 12 },
   stripe: { alignSelf: 'stretch', width: 5 },
   timeCol: { minWidth: 54 },
-  timeStart: { fontSize: 17, fontWeight: '800', color: colors.text },
-  timeEnd: { fontSize: 14, color: colors.muted },
-  itemName: { fontSize: 17, fontWeight: '700', color: colors.text },
-  itemTime: { fontSize: 17, fontWeight: '700', color: colors.text },
-  itemSub: { fontSize: 14, color: colors.muted },
+  timeStart: { ...font.heading, color: colors.text },
+  timeEnd: { ...font.small, color: colors.muted },
+  itemName: { ...font.heading, color: colors.text },
+  itemTime: { ...font.heading, color: colors.text },
+  itemSub: { ...font.small, color: colors.muted },
   itemActions: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -747,9 +748,9 @@ const styles = StyleSheet.create({
     borderColor: colors.danger,
     justifyContent: 'center',
   },
-  removeText: { fontSize: 16, fontWeight: '800', color: colors.danger },
+  removeText: { ...font.body, fontWeight: '700', color: colors.danger },
   form: { gap: 10 },
-  optional: { fontSize: 14, fontWeight: '600', color: colors.muted },
+  optional: { ...font.small, fontWeight: '600', color: colors.muted },
   input: {
     minHeight: 52,
     borderRadius: radius.sm,
@@ -757,14 +758,14 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     backgroundColor: colors.input,
     color: colors.text,
-    fontSize: 17,
+    ...font.heading,
     paddingHorizontal: 12,
   },
-  warn: { fontSize: 13, color: colors.muted, marginTop: -4 },
+  warn: { ...font.small, color: colors.muted, marginTop: -4 },
   whenRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   whenCell: { flexGrow: 1, flexBasis: 90, minWidth: 90, gap: 4 },
   wide: { flexBasis: 150, minWidth: 150 },
-  small: { fontSize: 13, fontWeight: '700', color: colors.muted },
+  small: { ...font.small, fontWeight: '700', color: colors.muted },
   newPlace: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   addPlace: {
     minHeight: 52,
@@ -773,8 +774,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 14,
   },
-  addPlaceText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
-  step: { fontSize: 16, fontWeight: '800', color: colors.text },
+  addPlaceText: { color: '#FFFFFF', ...font.body, fontWeight: '700' },
+  step: { ...font.body, fontWeight: '700', color: colors.text },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     minHeight: 48,
@@ -788,7 +789,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 17, fontWeight: '700', color: colors.text },
+  chipText: { ...font.heading, color: colors.text },
   chipTextOn: { color: '#FFFFFF' },
   pressed: { opacity: 0.75 },
   save: {
@@ -799,6 +800,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 14,
   },
-  saveText: { color: '#FFFFFF', fontSize: 19, fontWeight: '800', textAlign: 'center' },
+  saveText: { color: '#FFFFFF', ...font.heading, textAlign: 'center' },
   disabled: { opacity: 0.45 },
 });

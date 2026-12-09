@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { colors, radius } from '@/components/ui';
 import { privacyProblem } from '@/lib/privacy';
 import { MAX_REPLY_LENGTH, type Reply } from '@/lib/requestTypes';
+import { font } from '@/config/typography';
 
 export type QuickChoice = { label: string; onPress: () => void };
 
@@ -140,11 +141,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     padding: 10,
   },
-  reply: { fontSize: 16, color: colors.text },
+  reply: { ...font.body, color: colors.text },
   who: { fontWeight: '700' },
   box: { gap: 8 },
   warning: {
-    fontSize: 15,
+    ...font.body,
     fontWeight: '700',
     color: colors.text,
     backgroundColor: colors.warningBg,
@@ -157,15 +158,15 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     borderRadius: radius.sm,
     paddingHorizontal: 14,
-    fontSize: 18,
+    ...font.heading,
     backgroundColor: colors.card,
     color: colors.text,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },
-  counter: { fontSize: 14, color: colors.muted },
+  counter: { ...font.small, color: colors.muted },
   link: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 },
-  linkText: { fontSize: 16, fontWeight: '700', color: colors.link },
+  linkText: { ...font.body, fontWeight: '700', color: colors.link },
   send: {
     minHeight: 48,
     borderRadius: radius.sm,
@@ -173,7 +174,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 18,
   },
-  sendText: { color: '#FFFFFF', fontSize: 17, fontWeight: '800' },
+  sendText: { color: '#FFFFFF', ...font.heading },
   disabled: { opacity: 0.45 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
@@ -186,6 +187,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   chipTall: { minHeight: 56, borderRadius: radius.md, paddingHorizontal: 14 },
-  chipText: { fontSize: 16, fontWeight: '700', color: colors.primaryDark },
+  chipText: { ...font.body, fontWeight: '700', color: colors.primaryDark },
   pressed: { opacity: 0.75 },
 });

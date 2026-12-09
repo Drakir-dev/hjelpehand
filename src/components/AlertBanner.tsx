@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Banner } from '@/lib/useHelpAlerts';
+import { font } from '@/config/typography';
 
 const BG = {
   ny: '#1565C0',
@@ -49,7 +50,7 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
   },
-  title: { color: '#FFFFFF', fontSize: 21, fontWeight: '800' },
-  detail: { color: '#FFFFFF', fontSize: 17 },
-  hint: { color: '#FFFFFFCC', fontSize: 14, marginTop: 2 },
+  title: { color: '#FFFFFF', ...font.title },
+  detail: { color: '#FFFFFF', ...font.heading },
+  hint: { color: '#FFFFFFCC', ...font.small, marginTop: 2 },
 });

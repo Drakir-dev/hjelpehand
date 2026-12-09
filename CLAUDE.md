@@ -481,6 +481,14 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   (react-native-web viser ikke `accessibilityState` til skjermlesere).
 - Store trykkflater (minst 48 px), tydelige farger: Ledig grønn, Opptatt rød, Pause gul,
   Ikke på jobb grå. Tekst i tillegg til farge (fargeblinde).
+- **Skrift (Rikard 9. des: «vurder font, størrelse og tykkelse kritisk»):** telefonens egen skrift
+  (Roboto / San Francisco), og bare seks nivåer i `src/config/typography.ts`: `font.display` 28/800,
+  `font.title` 22/800, `font.heading` 18/700, `font.body` 16/500, `font.small` 14/500, `font.label`
+  12/700. Bruk `...font.body` i stilene, aldri egne `fontSize`-tall (unntak: logo, emoji, pil-tegn,
+  koden). Fremhevet tekst i body/small får `fontWeight: '700'`. Vanlig tekst er 500, ikke 400
+  (400 så tynn og «fremmed» ut ved siden av de fete knappene). Før var det 17 størrelser og 5 tykkelser.
+- «Sist sjekket DIPS» er én kompakt rad: DIPS-ikon, «DIPS sjekket 13:18» (fet) over «Rikard · ingen
+  nye» (grå), og liten knapp «✓ Ingen nye» til høyre (`dipsCheckLines`).
 - Kodeformat: Prettier (`.prettierrc`: enkle anførselstegn, 100 tegn).
 - Fungerer i stående format på telefon og smalt vindu i nettleser, også med stor skrift.
   Smal skjerm og stor skrift (UX-gjennomgang 8. des, S25): toppen er bygget i rader (knapper med

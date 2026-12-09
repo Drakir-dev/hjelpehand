@@ -15,6 +15,7 @@ import {
 import { callPhone } from '@/lib/phone';
 
 import { colors } from '@/config/colors';
+import { font } from '@/config/typography';
 
 export { colors };
 
@@ -137,7 +138,7 @@ const styles = StyleSheet.create({
   },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionLabel: {
-    fontSize: 13,
+    ...font.small,
     fontWeight: '700',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
@@ -155,7 +156,7 @@ const styles = StyleSheet.create({
   secondary: { backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.borderStrong },
   disabled: { opacity: 0.45 },
   pressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },
-  buttonText: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
+  buttonText: { color: '#FFFFFF', ...font.heading },
   secondaryText: { color: colors.text },
   avatar: {
     width: 44,
@@ -164,7 +165,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  avatarText: { color: '#FFFFFF', ...font.body, fontWeight: '700' },
   call: {
     minHeight: 48,
     minWidth: 76,
@@ -175,5 +176,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   callCompact: { minWidth: 48, width: 48, paddingHorizontal: 0 },
-  callText: { fontSize: 16, fontWeight: '700', color: colors.primaryDark },
+  callText: { ...font.body, fontWeight: '700', color: colors.primaryDark },
 });

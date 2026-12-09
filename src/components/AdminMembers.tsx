@@ -9,6 +9,7 @@ import { colleagueRecoveryCode } from '@/lib/recoveryStore';
 import type { Member } from '@/lib/members';
 import { removeMember } from '@/lib/team';
 import { ago } from '@/lib/time';
+import { font } from '@/config/typography';
 
 type Props = { team: string; myUid: string; members: Member[]; now: Date };
 
@@ -120,8 +121,8 @@ export function AdminMembers({ team, myUid, members, now }: Props) {
 
 const styles = StyleSheet.create({
   box: { gap: 8 },
-  label: { fontSize: 16, fontWeight: '600', color: colors.text },
-  hint: { fontSize: 15, color: colors.muted },
+  label: { ...font.body, fontWeight: '600', color: colors.text },
+  hint: { ...font.body, color: colors.muted },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -132,13 +133,13 @@ const styles = StyleSheet.create({
     minHeight: 56,
   },
   body: { flex: 1, paddingVertical: 6 },
-  name: { fontSize: 17, color: colors.text, fontWeight: '600' },
-  detail: { fontSize: 14, color: colors.muted },
+  name: { ...font.heading, fontWeight: '600', color: colors.text },
+  detail: { ...font.small, color: colors.muted },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 6 },
   button: { minHeight: 48, minWidth: 72, alignItems: 'center', justifyContent: 'center' },
-  codeText: { fontSize: 16, fontWeight: '700', color: colors.link },
+  codeText: { ...font.body, fontWeight: '700', color: colors.link },
   code: { fontSize: 18, fontWeight: '800', letterSpacing: 2, color: colors.text },
-  removeText: { fontSize: 16, fontWeight: '700', color: colors.danger },
+  removeText: { ...font.body, fontWeight: '700', color: colors.danger },
   yes: {
     minHeight: 44,
     paddingHorizontal: 12,
@@ -147,7 +148,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  yesText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
-  noText: { fontSize: 15, fontWeight: '600', color: colors.muted },
-  error: { fontSize: 16, color: colors.danger },
+  yesText: { color: '#FFFFFF', ...font.body, fontWeight: '700' },
+  noText: { ...font.body, fontWeight: '600', color: colors.muted },
+  error: { ...font.body, color: colors.danger },
 });

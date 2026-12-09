@@ -6,6 +6,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { BigButton, Card, colors } from '@/components/ui';
 import { deviceKind, homescreenHelp, unblockHelp } from '@/lib/device';
 import { disablePush, enablePush, getPushState, syncPush, type PushState } from '@/lib/push';
+import { font } from '@/config/typography';
 
 const HIDE_KEY = 'hjelpehand.pushPromptHidden';
 
@@ -112,9 +113,9 @@ export function PushControl({ team, uid, variant }: Props) {
 
 const styles = StyleSheet.create({
   prompt: { gap: 10, borderWidth: 1, borderColor: colors.help },
-  title: { fontSize: 18, fontWeight: '700', color: colors.text },
-  text: { fontSize: 15, color: colors.muted },
-  ok: { fontSize: 16, fontWeight: '600', color: colors.link },
-  error: { fontSize: 15, color: colors.danger },
+  title: { ...font.heading, color: colors.text },
+  text: { ...font.body, color: colors.muted },
+  ok: { ...font.body, fontWeight: '600', color: colors.link },
+  error: { ...font.body, color: colors.danger },
   settings: { gap: 8 },
 });

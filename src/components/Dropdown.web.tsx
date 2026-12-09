@@ -21,7 +21,7 @@ export function Dropdown<T extends string | number>({
         width: '100%',
         minWidth: 0,
         minHeight: 52,
-        fontSize: 17,
+        fontSize: 16,
         fontWeight: 600,
         fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
         color: colors.text,

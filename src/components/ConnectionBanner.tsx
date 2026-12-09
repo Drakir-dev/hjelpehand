@@ -3,6 +3,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, radius } from '@/components/ui';
 import { clearListenError, type ConnectionProblem } from '@/lib/connection';
+import { font } from '@/config/typography';
 
 type Props = { problem: ConnectionProblem; onReload: () => void };
 
@@ -54,8 +55,8 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 6,
   },
-  title: { fontSize: 17, fontWeight: '700', color: colors.text },
-  detail: { fontSize: 15, color: colors.text },
+  title: { ...font.heading, color: colors.text },
+  detail: { ...font.body, color: colors.text },
   button: {
     minHeight: 48,
     borderRadius: radius.sm,
@@ -66,5 +67,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 4,
   },
-  buttonText: { fontSize: 16, fontWeight: '700', color: colors.text },
+  buttonText: { ...font.body, fontWeight: '700', color: colors.text },
 });

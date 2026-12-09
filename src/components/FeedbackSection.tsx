@@ -11,6 +11,7 @@ import {
 } from '@/lib/feedback';
 import { removeFeedback, sendFeedback, setFeedbackDone, useFeedback } from '@/lib/feedbackStore';
 import { ago } from '@/lib/time';
+import { font } from '@/config/typography';
 
 type Props = { team: string; uid: string; name: string; isAdmin: boolean; now: Date };
 
@@ -252,9 +253,9 @@ function AdminFeedback({ team, now }: { team: string; now: Date }) {
 
 const styles = StyleSheet.create({
   box: { gap: 8 },
-  label: { fontSize: 16, fontWeight: '600', color: colors.text },
-  hint: { fontSize: 15, color: colors.muted },
-  ok: { fontSize: 15, fontWeight: '700', color: colors.green },
+  label: { ...font.body, fontWeight: '600', color: colors.text },
+  hint: { ...font.body, color: colors.muted },
+  ok: { ...font.body, fontWeight: '700', color: colors.green },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     flexGrow: 1,
@@ -268,7 +269,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   chipOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  chipText: { fontSize: 16, fontWeight: '700', color: colors.text },
+  chipText: { ...font.body, fontWeight: '700', color: colors.text },
   chipTextOn: { color: colors.primaryDark },
   input: {
     minHeight: 96,
@@ -276,13 +277,13 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     borderRadius: radius.sm,
     padding: 12,
-    fontSize: 17,
+    ...font.heading,
     backgroundColor: colors.card,
     color: colors.text,
     textAlignVertical: 'top',
   },
-  warn: { fontSize: 13, fontWeight: '700', color: colors.danger },
-  error: { fontSize: 15, fontWeight: '700', color: colors.danger },
+  warn: { ...font.small, fontWeight: '700', color: colors.danger },
+  error: { ...font.body, fontWeight: '700', color: colors.danger },
   toggle: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -293,17 +294,17 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     backgroundColor: colors.input,
   },
-  toggleText: { fontSize: 16, fontWeight: '700', color: colors.text, flexShrink: 1 },
+  toggleText: { ...font.body, fontWeight: '700', color: colors.text, flexShrink: 1 },
   item: { borderRadius: radius.sm, backgroundColor: colors.input },
   itemHead: { gap: 2, paddingHorizontal: 12, paddingVertical: 8, minHeight: 48 },
   itemDone: { opacity: 0.75 },
-  meta: { fontSize: 14, color: colors.muted, fontWeight: '600' },
-  text: { fontSize: 16, color: colors.text },
+  meta: { ...font.small, fontWeight: '600', color: colors.muted },
+  text: { ...font.body, color: colors.text },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 4 },
   action: { minHeight: 44, minWidth: 72, alignItems: 'center', justifyContent: 'center' },
-  linkText: { fontSize: 15, fontWeight: '700', color: colors.link },
-  dangerText: { fontSize: 15, fontWeight: '700', color: colors.danger },
-  mutedText: { fontSize: 15, fontWeight: '600', color: colors.muted },
+  linkText: { ...font.body, fontWeight: '700', color: colors.link },
+  dangerText: { ...font.body, fontWeight: '700', color: colors.danger },
+  mutedText: { ...font.body, fontWeight: '600', color: colors.muted },
   yes: {
     minHeight: 44,
     paddingHorizontal: 12,
@@ -312,5 +313,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  yesText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  yesText: { color: '#FFFFFF', ...font.body, fontWeight: '700' },
 });
