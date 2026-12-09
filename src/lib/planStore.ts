@@ -13,7 +13,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { reportListenError } from './connection';
 import { db } from './firebaseApp';
-import { toPlanItem, type PlanItem } from './plan';
+import { REMIND_BEFORE, hasPlace, toPlanItem, type PlanItem } from './plan';
 
 /** Hele teamets plan (synlig for alle, valgt 8. des). Få dokumenter, så vi lytter på alt. */
 export function useTeamPlan(team: string): PlanItem[] {
@@ -47,10 +47,13 @@ export async function addPlanItem(team: string, uid: string, item: NewPlanItem) 
     repeat: item.repeat,
     createdAt: serverTimestamp(),
   };
-  if (item.place && item.type !== 'fleks') data.place = item.place;
+  if (item.place && hasPlace(item.type)) data.place = item.place;
+  if (item.remind !== undefined && item.remind !== REMIND_BEFORE) data.remind = item.remind;
   if (item.repeat === 'once') data.date = item.date;
   if (item.repeat === 'weekly') data.weekday = item.weekday;
   if (item.clinic) data.clinic = item.clinic;
+  const title = item.title?.trim();
+  if (title) data.title = title;
   await setDoc(ref, data);
 }
 

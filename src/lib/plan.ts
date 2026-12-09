@@ -1,11 +1,12 @@
 // «Dagens plan» (valgt 8. des): faste og enkeltstående avtaler (møte, poliklinikk, fleks) med
 // påminnelse før start og forslag om status. Ren logikk uten database, testes i tests/plan.test.ts.
-// Ingen fritekst: bare type, sted og tid, så pasientinformasjon ikke kan havne her.
+// Eneste fritekst er en kort, frivillig tittel («Hva er det?», maks 40 tegn, Rikard 9. des) med
+// «Ikke skriv pasientinformasjon» og fødselsnummer-stopp i appen og reglene.
 import { clinicName } from '../config/clinics';
 
 import type { Status } from './workDay';
 
-export type PlanType = 'mote' | 'poliklinikk' | 'fleks' | 'annet';
+export type PlanType = 'mote' | 'poliklinikk' | 'fleks' | 'annet' | 'husk';
 export type Repeat = 'once' | 'weekly' | 'weekdays';
 
 export type PlanItem = {
@@ -25,19 +26,52 @@ export type PlanItem = {
   weekday?: number;
   /** Poliklinikk fra arbeidsplanen (src/config/clinics.ts), f.eks. «orttek». */
   clinic?: string;
+  /** Frivillig kort tekst, «Hva er det?» (1–40 tegn), f.eks. «Kurs». */
+  title?: string;
+  /** Påminnelse så mange minutter før start (REMIND_CHOICES). Mangler = 10 min. */
+  remind?: number;
 };
+
+/** Lengste tittel på en avtale. */
+export const MAX_PLAN_TITLE = 40;
 
 export const PLAN_TYPES: { id: PlanType; navn: string; emoji: string }[] = [
   { id: 'mote', navn: 'Møte', emoji: '👥' },
   { id: 'poliklinikk', navn: 'Poliklinikk', emoji: '🩺' },
   { id: 'fleks', navn: 'Fleks', emoji: '🏠' },
   { id: 'annet', navn: 'Annet', emoji: '📌' },
+  // Huskelapp (Rikard 9. des): bare tekst + tid og påminnelse. Ikke noe sted, endrer ikke
+  // status og vises ikke for kollegene.
+  { id: 'husk', navn: 'Huskelapp', emoji: '📝' },
 ];
+
+/** Typer uten sted. */
+export const hasPlace = (t: PlanType) => t !== 'fleks' && t !== 'husk';
+
+/** Hvor lenge før man kan få påminnelse (minutter). 0 = når det starter. */
+export const REMIND_CHOICES = [0, 5, 10, 15, 30, 60];
+
+/** Valgt påminnelse for avtalen (standard 10 min før). */
+export const remindBefore = (i: Pick<PlanItem, 'remind'>) => i.remind ?? REMIND_BEFORE;
+
+/** «om 10 min», «om 1 t». */
+export const leadText = (min: number) => (min >= 60 ? `om ${durationText(min)}` : `om ${min} min`);
+
+/** Varighet for en huskelapp (den har ingen egentlig lengde, men reglene krever minst 15). */
+export const HUSK_MINUTES = 15;
 
 /** Hele timer man kan velge som start. */
 export const PLAN_HOURS = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
 export const PLAN_QUARTERS = [0, 15, 30, 45];
 export const PLAN_DURATIONS = [30, 60, 90, 120, 180, 240];
+/** Alle starttider i nedtrekket: hvert kvarter 07:00–17:45 (minutter etter midnatt). */
+export const PLAN_STARTS = PLAN_HOURS.flatMap((h) => PLAN_QUARTERS.map((q) => h * 60 + q));
+
+/** Foreslått start: neste hele time, innenfor 07:00–17:00. */
+export function defaultStart(nowMinutes: number): number {
+  const next = Math.floor(nowMinutes / 60) * 60 + 60;
+  return Math.min(17 * 60, Math.max(7 * 60, next));
+}
 /** Påminnelse så mange minutter før start. */
 export const REMIND_BEFORE = 10;
 /** Hvor lenge «Ferdig – sett meg Ledig?» står etter slutt. */
@@ -55,9 +89,9 @@ export const WEEKDAY_NAMES = [
 
 export const typeName = (t: PlanType) => PLAN_TYPES.find((x) => x.id === t)?.navn ?? 'Avtale';
 
-/** Navnet som vises: poliklinikkens navn («ORTTEK») eller typen («Møte»). */
-export const itemName = (i: Pick<PlanItem, 'type' | 'clinic'>) =>
-  clinicName(i.clinic) ?? typeName(i.type);
+/** Navnet som vises: egen tittel («Kurs»), poliklinikkens navn («ORTTEK») eller typen («Møte»). */
+export const itemName = (i: Pick<PlanItem, 'type' | 'clinic' | 'title'>) =>
+  i.title || clinicName(i.clinic) || typeName(i.type);
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -121,7 +155,7 @@ export function itemsForDay(items: PlanItem[], workDay: string): PlanItem[] {
 /** Avtalen som pågår nå (den som startet sist hvis flere overlapper). */
 export function activeItem(items: PlanItem[], workDay: string, nowMin: number): PlanItem | null {
   const on = itemsForDay(items, workDay).filter(
-    (i) => i.start <= nowMin && nowMin < i.start + i.minutes,
+    (i) => i.type !== 'husk' && i.start <= nowMin && nowMin < i.start + i.minutes,
   );
   return on[on.length - 1] ?? null;
 }
@@ -147,7 +181,7 @@ export const eventKey = (day: string, id: string, kind: PlanEvent['kind']) =>
 
 /**
  * Hva som skal skje nå for mine avtaler i dag:
- * - «snart»: fra 10 min før til start (påminnelse, én gang)
+ * - «snart»: fra valgt tid før (standard 10 min) til start (påminnelse, én gang)
  * - «start»: mens avtalen pågår (forslag om status til jeg svarer)
  * - «slutt»: inntil 30 min etter slutt, men bare hvis jeg sa ja ved start
  * `handled` er nøklene jeg allerede er varslet om eller har svart på.
@@ -163,9 +197,16 @@ export function planEvents(
   for (const item of itemsForDay(mine, workDay)) {
     const end = item.start + item.minutes;
     const k = (kind: PlanEvent['kind']) => eventKey(workDay, item.id, kind);
-    if (nowMin >= item.start - REMIND_BEFORE && nowMin < item.start && !handled.has(k('snart'))) {
+    const lead = remindBefore(item);
+    if (
+      lead > 0 &&
+      nowMin >= item.start - lead &&
+      nowMin < item.start &&
+      !handled.has(k('snart'))
+    ) {
       out.push({ kind: 'snart', item, key: k('snart') });
     }
+    // Huskelapp: bare et varsel ved start (i 15 min), ingen spørsmål om status.
     if (nowMin >= item.start && nowMin < end && !handled.has(k('start'))) {
       out.push({ kind: 'start', item, key: k('start') });
     }
@@ -205,6 +246,8 @@ export function toPlanItem(id: string, d: Record<string, unknown>): PlanItem | n
     repeat,
     date: typeof d.date === 'string' ? d.date : undefined,
     weekday: typeof d.weekday === 'number' ? d.weekday : undefined,
+    remind: typeof d.remind === 'number' ? d.remind : undefined,
     clinic: typeof d.clinic === 'string' ? d.clinic : undefined,
+    title: typeof d.title === 'string' && d.title.trim() ? d.title : undefined,
   };
 }

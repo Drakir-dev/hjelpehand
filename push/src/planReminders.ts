@@ -2,10 +2,12 @@
 // testes i tests/plan-reminders.test.ts. Tjenesten kjøres hvert 5. minutt (cron i wrangler.toml).
 // Alle starttider er hele kvarter, så «10 min før» og «nå» faller alltid på et 5-minutters slag.
 import {
-  REMIND_BEFORE,
+  REMIND_CHOICES,
   clock,
   itemName,
+  leadText,
   occursOn,
+  remindBefore,
   statusFor,
   type PlanItem,
 } from '../../src/lib/plan';
@@ -28,8 +30,8 @@ export function reminderSlot(now: Date): Slot | null {
   return { workDay: workDayFor(now), minute };
 }
 
-/** Starttidene som gir påminnelse i dette slaget: «nå» og «om 10 min». */
-export const slotStarts = (slot: Slot) => [slot.minute, slot.minute + REMIND_BEFORE];
+/** Starttidene som kan gi påminnelse i dette slaget: «nå» og hvert valg av «X min før». */
+export const slotStarts = (slot: Slot) => REMIND_CHOICES.map((m) => slot.minute + m);
 
 export type PlanReminder = { uid: string; title: string; body: string; tag: string; ttl: number };
 
@@ -44,21 +46,26 @@ export function planReminders(
   const out: PlanReminder[] = [];
   for (const i of items) {
     if (!occursOn(i, slot.workDay)) continue;
-    const what = `${clock(i.start)}–${clock(i.start + i.minutes)}${i.place ? ` · ${placeName(i.place)}` : ''}`;
+    const husk = i.type === 'husk';
+    const icon = husk ? '📝' : '📋';
+    const what = husk
+      ? `Huskelapp kl. ${clock(i.start)}`
+      : `${clock(i.start)}–${clock(i.start + i.minutes)}${i.place ? ` · ${placeName(i.place)}` : ''}`;
     const tag = `plan-${i.id}`;
-    if (i.start === slot.minute + REMIND_BEFORE) {
+    const lead = remindBefore(i);
+    if (lead > 0 && i.start === slot.minute + lead) {
       out.push({
         uid: i.uid,
-        title: `📋 ${itemName(i)} om ${REMIND_BEFORE} min`,
+        title: `${icon} ${itemName(i)} ${leadText(lead)}`,
         body: what,
         tag,
-        ttl: REMIND_BEFORE * 60,
+        ttl: lead * 60,
       });
     } else if (i.start === slot.minute) {
       out.push({
         uid: i.uid,
-        title: `📋 ${itemName(i)} nå`,
-        body: `${what}. Trykk for å sette deg ${statusWord(i)}.`,
+        title: `${icon} ${itemName(i)} nå`,
+        body: husk ? what : `${what}. Trykk for å sette deg ${statusWord(i)}.`,
         tag,
         ttl: 15 * 60,
       });

@@ -23,9 +23,9 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - ALDRI pasientinformasjon. Eneste fritekstfelt er visningsnavn, navn på nytt sted,
   (frivillig) eget telefonnummer, (frivillig) kort tekst ved «Spørsmål»/«Annet», korte svar («💬 Svar») og
   meldinger i teamchatten (maks 200 tegn, stopper noe som ligner fødselsnummer), navn på
-  arrangement i teamkalenderen (maks 40 tegn) og tilbakemeldinger (maks 300 tegn). «Noen må ta pasienter» har bare et antall, aldri hvem.
+  arrangement i teamkalenderen (maks 40 tegn), «Hva er det?» i Min plan (maks 40 tegn) og tilbakemeldinger (maks 300 tegn). «Noen må ta pasienter» har bare et antall, aldri hvem.
   Legges fritekst til senere, skal feltet vise «Ikke skriv pasientinformasjon».
-  Alle fritekstfelt (svar, notat, chat, arrangement, tilbakemelding) stopper noe som ligner fødselsnummer, både i
+  Alle fritekstfelt (svar, notat, chat, arrangement, plan-tittel, tilbakemelding) stopper noe som ligner fødselsnummer, både i
   appen (`src/lib/privacy.ts`) og i reglene (`noIdNumber`) (UX-gjennomgang 8. des).
 - Gratis: Firebase Spark-plan. Ingen betalte tjenester. (Spark har ikke Cloud Functions
   eller planlagte jobber.) Varsler på låst skjerm sendes derfor av en liten gratis
@@ -95,8 +95,11 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
     spørren, den spurte og hjelperne. «Jeg kommer» kan ta med ett svar i samme skriving.
   - state: `open` | `accepted` (nok hjelpere) | `closed`
 - `teams/{teamCode}/plan/{id}` («Dagens plan», valgt 8. des):
-  `{ uid, type, place?, start, minutes, repeat, date?, weekday?, clinic?, createdAt }`
-  - type: `mote` | `poliklinikk` | `fleks` | `annet`. Ingen fritekst. place mangler for fleks.
+  `{ uid, type, place?, start, minutes, repeat, date?, weekday?, clinic?, title?, remind?, createdAt }`
+  - type: `mote` | `poliklinikk` | `fleks` | `annet` | `husk` (📝 Huskelapp, Rikard 9. des). place
+    mangler for fleks og huskelapp, og er frivillig ellers («Ingen sted»).
+  - title: frivillig «Hva er det?» (1–40 tegn, `noIdNumber`), vises i stedet for typen («Kurs til 10:00»).
+  - remind: påminnelse X min før (0, 5, 10, 15, 30, 60; mangler = 10).
   - start: minutter etter midnatt norsk tid, minutes: 15–720.
   - repeat: `once` (+ `date` = arbeidsdag) | `weekly` (+ `weekday` 1=man … 7=søn) | `weekdays`.
   - Synlig for hele teamet. Bare eier lager og fjerner (admin kan fjerne); ingen endring.
@@ -109,11 +112,20 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   de neste 6 dagene («I morgen · torsdag», «Mandag 14.12») og «Senere» for engangsavtaler lenger frem.
   Hver avtale er et kort med farget kant for typen (ingen merkelapp), klokkeslett til venstre, navn
   og 📍 + sted (Rikard 9. des: typeikonet, f.eks. stetoskop, passet ikke til stedet). Trykk på kortet viser «Hver mandag» + rød «Fjern»; ingen «Fjern» ellers.
-  Engangsavtaler kan legges på en av de neste 14 dagene (`addDays`/`dateText` i plan.ts). Legg til: type → klokkeslett (time + kvarter) → varighet → Bare i dag / Hver [ukedag] /
-  Hver hverdag → sted (ikke for fleks). Gamle «Bare i dag» slettes når panelet åpnes.
+  **Skjemaet «Ny avtale» (Rikard 9. des, valg A: nedtrekk som i Google/Apple Kalender, skisse
+  https://claude.ai/artifact/Jxaj8bqq52HWxSxTBZx5fb):** type (Møte, Poliklinikk, Fleks, Annet,
+  📝 Huskelapp) → «Hva er det?» (frivillig, maks 40, «Ikke skriv pasientinformasjon») → Dag / Fra kl. /
+  Varighet → Gjentas? / Påminnelse → Hvor? («Ingen sted», stedene, «+ Nytt sted …» med felt rett under).
+  Nedtrekkene er `<select>` på nett (`Dropdown.web.tsx`, telefonens egen liste), knapper i Expo Go
+  (`Dropdown.tsx`). Fra kl. = hvert kvarter 07:00–17:45 (`PLAN_STARTS`), foreslått neste hele time
+  (`defaultStart`). Dag = de neste 14 dagene. Sted = der jeg står, ellers «Ingen sted».
+  **Huskelapp:** bare tekst + tid + påminnelse; ingen sted eller varighet (lagres som 15 min), endrer
+  ikke status (ingen «Sett meg Opptatt»-kort), og vises ikke ved navnet mitt i kollegalisten
+  (`activeItem` hopper over den). Gamle «Bare i dag» slettes når panelet åpnes.
   Forklaringen om påminnelser vises bare når planen er tom; ellers ligger den bak ⓘ ved «Lukk»
   (Rikard 9. des).
-- Varslene er det viktigste (Rikard): `PlanPrompt.tsx` viser banner + lyd 10 min før og ved start,
+- Varslene er det viktigste (Rikard): `PlanPrompt.tsx` viser banner + lyd ved valgt påminnelse
+  (standard 10 min før, `remindBefore`) og ved start,
   og et kort «Sett meg Opptatt på Møterom» / «Nei takk» (fleks: «Sett meg Borte»). Sa man ja,
   kommer «Ferdig – sett meg Ledig» etter slutt (i 30 min). Huskes lokalt per dag
   (`usePlanMemory` i `planStore.ts`).
@@ -129,8 +141,9 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   `push/wrangler.toml`, gjør ingenting 20–06). Den leser med en egen tjenestekonto som bare kan lese
   (`plan-leser`, rollen Cloud Datastore Viewer; GitHub-hemmelighet `FIRESTORE_LESER`, satt inn i
   Cloudflare som `FIRESTORE_READER` ved publisering, `push/src/google.ts`). Per team: én spørring
-  `start IN [nå, nå+10]`, så bare treff koster lesing. Logikk i `push/src/planReminders.ts` (med
-  tester): «📋 Møte om 10 min» og «📋 Møte nå … Trykk for å sette deg Opptatt», tag `plan-<id>`.
+  `start IN [nå, nå+5, nå+10, nå+15, nå+30, nå+60]` (`slotStarts`), så bare treff koster lesing. Logikk i `push/src/planReminders.ts` (med
+  tester): «📋 Møte om 10 min» (eller valgt tid) og «📋 Møte nå … Trykk for å sette deg Opptatt»,
+  huskelapp «📝 Bestille utstyr om 10 min» / «… nå», tag `plan-<id>`.
   Sendes til eierens `pushSubs`, uansett status. Uten nøkkelen: bare påminnelser i åpen app.
 - Ikke Outlook-synk: krever IKT-godkjenning, og kalendere kan ha pasientinfo.
 

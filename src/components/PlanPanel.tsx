@@ -1,25 +1,29 @@
 // «📋 Min plan» (valgt 8. des): ligger i bakgrunnen bak 📋 i toppen. Legg inn møter, poliklinikk
-// og fleks med få trykk (ingen fritekst). Påminnelsene vises på hovedskjermen (PlanPrompt).
+// fleks og huskelapper med få trykk (bare en kort, frivillig tittel som fritekst). Påminnelsene vises på hovedskjermen (PlanPrompt).
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { PlaceButtons } from '@/components/PlaceButtons';
+import { Dropdown } from '@/components/Dropdown';
 import { BigButton, SectionLabel, colors, radius, shadow } from '@/components/ui';
 import {
+  HUSK_MINUTES,
+  MAX_PLAN_TITLE,
+  REMIND_BEFORE,
+  REMIND_CHOICES,
   PLAN_DURATIONS,
-  PLAN_HOURS,
-  PLAN_QUARTERS,
+  PLAN_STARTS,
   PLAN_TYPES,
   WEEKDAY_NAMES,
   addDays,
   clock,
   dateText,
+  defaultStart,
   durationText,
+  hasPlace,
   expiredItems,
   occursOn,
   repeatText,
   itemName,
-  typeName,
   weekdayOf,
   type PlanItem,
   type PlanType,
@@ -27,7 +31,10 @@ import {
 } from '@/lib/plan';
 import { CLINICS, toMinutes, type Clinic } from '@/config/clinics';
 import { addPlanItem, removePlanItem } from '@/lib/planStore';
-import { placeNameFrom, type Place } from '@/lib/places';
+import { isValidPlaceName, placeNameFrom, type Place } from '@/lib/places';
+import { splitRoom } from '@/config/places';
+import { privacyProblem } from '@/lib/privacy';
+import { osloMinutes } from '@/lib/workDay';
 
 type Props = {
   team: string;
@@ -45,8 +52,12 @@ type Props = {
 type Draft = {
   type: PlanType | null;
   place: string;
-  hour: number | null;
-  quarter: number;
+  /** «Hva er det?» (frivillig, maks 40 tegn). */
+  title: string;
+  /** Start, minutter etter midnatt. */
+  start: number;
+  /** Påminnelse så mange minutter før (REMIND_CHOICES). */
+  remind: number;
   minutes: number;
   repeat: Repeat;
   /** Dagen avtalen gjelder (engangs) eller ukedagen hentes fra (hver uke). */
@@ -55,6 +66,18 @@ type Draft = {
 
 /** Hvor langt frem man kan legge inn en engangsavtale. */
 const DAYS_AHEAD = 14;
+
+/** Verdien i «Hvor?» som åpner feltet for et nytt sted. */
+const NEW_PLACE = '__nytt';
+
+/** Eksempler i «Hva er det?» per type. */
+const TITLE_EXAMPLES: Record<PlanType, string> = {
+  mote: 'Avdelingsmøte',
+  poliklinikk: 'Skulderpoliklinikk',
+  fleks: 'Fleks',
+  husk: 'Bestille utstyr',
+  annet: 'Kurs, Veiledning',
+};
 
 export function PlanPanel({
   team,
@@ -78,6 +101,8 @@ export function PlanPanel({
   /** Poliklinikk fra arbeidsplanen som er åpnet for å velge dager. */
   const [clinicPick, setClinicPick] = useState<{ clinic: Clinic; days: number[] } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  /** Navn på nytt sted, skrevet inne i skjemaet. */
+  const [newPlace, setNewPlace] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   // Rydd bort gamle «Bare i dag»-avtaler når planen åpnes (noen få slettinger, aldri i løkke).
@@ -130,11 +155,15 @@ export function PlanPanel({
           <View style={[styles.stripe, { backgroundColor: TAG_COLORS[i.type].fg }]} />
           <View style={styles.timeCol}>
             <Text style={styles.timeStart}>{clock(i.start)}</Text>
-            <Text style={styles.timeEnd}>{clock(i.start + i.minutes)}</Text>
+            {i.type !== 'husk' && <Text style={styles.timeEnd}>{clock(i.start + i.minutes)}</Text>}
           </View>
           <View style={styles.flex}>
             <Text style={styles.itemName}>{itemName(i)}</Text>
-            {place && <Text style={styles.itemSub}>📍 {place}</Text>}
+            {i.type === 'husk' ? (
+              <Text style={styles.itemSub}>📝 Huskelapp</Text>
+            ) : (
+              place && <Text style={styles.itemSub}>📍 {place}</Text>
+            )}
           </View>
         </Pressable>
         {open && (
@@ -294,16 +323,18 @@ export function PlanPanel({
 
   function form(d: Draft) {
     const set = (p: Partial<Draft>) => setDraft({ ...d, ...p });
-    const ready = d.type !== null && d.hour !== null;
-    const start = (d.hour ?? 0) * 60 + d.quarter;
+    const titleProblem = privacyProblem(d.title);
+    const ready = d.type !== null && !titleProblem && d.place !== NEW_PLACE;
     async function save() {
       if (!ready || !d.type) return;
       const ok = await run('lagre', () =>
         addPlanItem(team, uid, {
           type: d.type!,
-          place: d.type === 'fleks' ? undefined : d.place,
-          start,
-          minutes: d.minutes,
+          title: d.title,
+          place: hasPlace(d.type!) && d.place ? d.place : undefined,
+          remind: d.remind,
+          start: d.start,
+          minutes: d.type === 'husk' ? HUSK_MINUTES : d.minutes,
           repeat: d.repeat,
           date: d.repeat === 'once' ? d.date : undefined,
           weekday: d.repeat === 'weekly' ? weekdayOf(d.date) : undefined,
@@ -314,66 +345,146 @@ export function PlanPanel({
         setAdding(false);
       }
     }
+    async function addNewPlace() {
+      if (!isValidPlaceName(newPlace)) {
+        setError('Stedet må ha 2–20 tegn: bokstaver, tall, mellomrom, punktum eller bindestrek.');
+        return;
+      }
+      const ok = await run('sted', async () => {
+        const id = await onAddPlace(newPlace.trim());
+        setDraft((cur) => (cur ? { ...cur, place: id } : cur));
+      });
+      if (ok) setNewPlace('');
+    }
+    const placeOptions = [
+      { value: '', label: 'Ingen sted' },
+      ...places.map((p) => ({ value: p.id, label: p.navn })),
+      { value: NEW_PLACE, label: '+ Nytt sted …' },
+    ];
     return (
       <View style={styles.form}>
-        <Text style={styles.step}>Hva?</Text>
+        <Text style={styles.step}>Ny avtale</Text>
         {chips(
           PLAN_TYPES.map((t) => ({ id: t.id, label: `${t.emoji} ${t.navn}` })),
           d.type,
           (type) => set({ type }),
         )}
 
-        <Text style={styles.step}>Starter kl.</Text>
-        {chips(
-          PLAN_HOURS.map((h) => ({ id: h, label: String(h).padStart(2, '0') })),
-          d.hour,
-          (hour) => set({ hour }),
-        )}
-        {chips(
-          PLAN_QUARTERS.map((q) => ({ id: q, label: `:${String(q).padStart(2, '0')}` })),
-          d.quarter,
-          (quarter) => set({ quarter }),
-        )}
+        <Text style={styles.step}>
+          Hva er det? <Text style={styles.optional}>(frivillig)</Text>
+        </Text>
+        <TextInput
+          style={styles.input}
+          value={d.title}
+          onChangeText={(title) => set({ title })}
+          placeholder={d.type ? `f.eks. ${TITLE_EXAMPLES[d.type]}` : 'f.eks. Kurs'}
+          placeholderTextColor={colors.faint}
+          maxLength={MAX_PLAN_TITLE}
+          autoCorrect={false}
+          accessibilityLabel="Hva er det? Frivillig"
+        />
+        <Text style={titleProblem ? styles.error : styles.warn}>
+          {titleProblem ??
+            (d.type === 'husk'
+              ? 'Ikke skriv pasientinformasjon.'
+              : 'Ikke skriv pasientinformasjon. Kollegene ser teksten.')}
+        </Text>
 
-        <Text style={styles.step}>Hvor lenge?</Text>
-        {chips(
-          PLAN_DURATIONS.map((m) => ({ id: m, label: durationText(m) })),
-          d.minutes,
-          (minutes) => set({ minutes }),
-        )}
+        <Text style={styles.step}>Når?</Text>
+        <View style={styles.whenRow}>
+          <View style={styles.whenCell}>
+            <Text style={styles.small}>Dag</Text>
+            <Dropdown
+              label="Dag"
+              value={d.date}
+              options={Array.from({ length: DAYS_AHEAD }, (_, n) => addDays(today, n)).map(
+                (day) => ({ value: day, label: dateText(day, today) }),
+              )}
+              onChange={(date) => set({ date })}
+            />
+          </View>
+          <View style={styles.whenCell}>
+            <Text style={styles.small}>Fra kl.</Text>
+            <Dropdown
+              label="Fra klokka"
+              value={d.start}
+              options={PLAN_STARTS.map((m) => ({ value: m, label: clock(m) }))}
+              onChange={(start) => set({ start })}
+            />
+          </View>
+          {d.type !== 'husk' && (
+            <View style={styles.whenCell}>
+              <Text style={styles.small}>Varighet</Text>
+              <Dropdown
+                label="Varighet"
+                value={d.minutes}
+                options={PLAN_DURATIONS.map((m) => ({ value: m, label: durationText(m) }))}
+                onChange={(minutes) => set({ minutes })}
+              />
+            </View>
+          )}
+        </View>
 
-        <Text style={styles.step}>Hvilken dag?</Text>
-        {chips(
-          Array.from({ length: DAYS_AHEAD }, (_, n) => addDays(today, n)).map((day) => ({
-            id: day,
-            label: dateText(day, today),
-          })),
-          d.date,
-          (date) => set({ date }),
-        )}
-        <Text style={styles.step}>Gjentas?</Text>
-        {chips<Repeat>(
-          [
-            { id: 'once', label: 'Bare denne dagen' },
-            { id: 'weekly', label: `Hver ${WEEKDAY_NAMES[weekdayOf(d.date) - 1]}` },
-            { id: 'weekdays', label: 'Hver hverdag' },
-          ],
-          d.repeat,
-          (repeat) => set({ repeat }),
-        )}
+        <View style={styles.whenRow}>
+          <View style={[styles.whenCell, styles.wide]}>
+            <Text style={styles.small}>Gjentas?</Text>
+            <Dropdown<Repeat>
+              label="Gjentas"
+              value={d.repeat}
+              options={[
+                { value: 'once', label: 'Én gang' },
+                { value: 'weekly', label: `Hver ${WEEKDAY_NAMES[weekdayOf(d.date) - 1]}` },
+                { value: 'weekdays', label: 'Hver hverdag' },
+              ]}
+              onChange={(repeat) => set({ repeat })}
+            />
+          </View>
+          <View style={[styles.whenCell, styles.wide]}>
+            <Text style={styles.small}>Påminnelse</Text>
+            <Dropdown
+              label="Påminnelse"
+              value={d.remind}
+              options={REMIND_CHOICES.map((m) => ({
+                value: m,
+                label: m === 0 ? 'Når det starter' : `${durationText(m)} før`,
+              }))}
+              onChange={(remind) => set({ remind })}
+            />
+          </View>
+        </View>
 
-        {d.type !== 'fleks' && (
+        {(d.type === null || hasPlace(d.type)) && (
           <>
             <Text style={styles.step}>Hvor?</Text>
-            <PlaceButtons
-              places={places}
-              current={d.place}
-              onSelect={(place) => set({ place })}
-              onAdd={async (name) => {
-                const id = await onAddPlace(name);
-                setDraft((cur) => (cur ? { ...cur, place: id } : cur));
-              }}
+            <Dropdown
+              label="Hvor"
+              value={d.place}
+              options={placeOptions}
+              onChange={(place) => set({ place })}
             />
+            {d.place === NEW_PLACE && (
+              <View style={styles.newPlace}>
+                <TextInput
+                  style={[styles.input, styles.flex]}
+                  value={newPlace}
+                  onChangeText={setNewPlace}
+                  placeholder="f.eks. Basseng"
+                  placeholderTextColor={colors.faint}
+                  maxLength={20}
+                  autoFocus
+                  autoCorrect={false}
+                  accessibilityLabel="Navn på nytt sted"
+                  onSubmitEditing={addNewPlace}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={busy === 'sted'}
+                  onPress={addNewPlace}
+                  style={({ pressed }) => [styles.addPlace, pressed && styles.pressed]}>
+                  <Text style={styles.addPlaceText}>{busy === 'sted' ? '…' : 'Legg til'}</Text>
+                </Pressable>
+              </View>
+            )}
           </>
         )}
 
@@ -391,9 +502,9 @@ export function PlanPanel({
               ? 'Lagrer …'
               : !d.type
                 ? 'Velg hva først'
-                : d.hour === null
-                  ? 'Velg klokkeslett'
-                  : `Lagre ${typeName(d.type).toLowerCase()} ${clock(start)}–${clock(start + d.minutes)}`}
+                : d.type === 'husk'
+                  ? `Lagre huskelapp kl. ${clock(d.start)}`
+                  : `Lagre ${clock(d.start)}–${clock(d.start + d.minutes)}`}
           </Text>
         </Pressable>
         <Pressable
@@ -501,9 +612,15 @@ export function PlanPanel({
             onPress={() =>
               setDraft({
                 type: null,
-                place: myPlace,
-                hour: null,
-                quarter: 0,
+                // Stedet der jeg står nå, ellers «Ingen sted».
+                place:
+                  splitRoom(myPlace).base !== 'annet' &&
+                  places.some((p) => p.id === splitRoom(myPlace).base)
+                    ? splitRoom(myPlace).base
+                    : '',
+                title: '',
+                remind: REMIND_BEFORE,
+                start: defaultStart(osloMinutes(new Date())),
                 minutes: 60,
                 repeat: 'once',
                 date: today,
@@ -543,6 +660,7 @@ const TAG_COLORS: Record<PlanType, { bg: string; fg: string }> = {
   mote: { bg: colors.purpleBg, fg: colors.purple },
   poliklinikk: { bg: colors.primarySoft, fg: colors.primaryDark },
   fleks: { bg: colors.neutralBg, fg: colors.text3 },
+  husk: { bg: colors.greenSoft, fg: colors.green },
   annet: { bg: colors.warningBg, fg: colors.amber },
 };
 
@@ -631,6 +749,31 @@ const styles = StyleSheet.create({
   },
   removeText: { fontSize: 16, fontWeight: '800', color: colors.danger },
   form: { gap: 10 },
+  optional: { fontSize: 14, fontWeight: '600', color: colors.muted },
+  input: {
+    minHeight: 52,
+    borderRadius: radius.sm,
+    borderWidth: 2,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.input,
+    color: colors.text,
+    fontSize: 17,
+    paddingHorizontal: 12,
+  },
+  warn: { fontSize: 13, color: colors.muted, marginTop: -4 },
+  whenRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  whenCell: { flexGrow: 1, flexBasis: 90, minWidth: 90, gap: 4 },
+  wide: { flexBasis: 150, minWidth: 150 },
+  small: { fontSize: 13, fontWeight: '700', color: colors.muted },
+  newPlace: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  addPlace: {
+    minHeight: 52,
+    borderRadius: radius.sm,
+    backgroundColor: colors.primary,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+  },
+  addPlaceText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
   step: { fontSize: 16, fontWeight: '800', color: colors.text },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {

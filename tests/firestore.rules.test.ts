@@ -646,6 +646,23 @@ describe('dagens plan', () => {
     await assertSucceeds(setDoc(planRef('anna', 'm'), item('anna', { clinic: 'orttek' })));
     await assertFails(setDoc(planRef('anna', 'n'), item('anna', { clinic: 'Pasient Ola' })));
   });
+
+  it('kort tittel («Hva er det?») er lov, men ikke tom, for lang eller med fødselsnummer', async () => {
+    await assertSucceeds(setDoc(planRef('anna', 't1'), item('anna', { title: 'Kurs' })));
+    await assertFails(setDoc(planRef('anna', 't2'), item('anna', { title: '' })));
+    await assertFails(setDoc(planRef('anna', 't3'), item('anna', { title: 'x'.repeat(41) })));
+    await assertFails(setDoc(planRef('anna', 't4'), item('anna', { title: 'Hos 01019912345' })));
+    await assertFails(setDoc(planRef('anna', 't5'), item('anna', { title: 42 })));
+  });
+
+  it('huskelapp uten sted, og påminnelse bare med kjente valg', async () => {
+    const husk = without(item('anna', { type: 'husk', title: 'Ring', minutes: 15 }), 'place');
+    await assertSucceeds(setDoc(planRef('anna', 'h1'), husk));
+    await assertSucceeds(setDoc(planRef('anna', 'h2'), item('anna', { remind: 30 })));
+    await assertSucceeds(setDoc(planRef('anna', 'h3'), item('anna', { remind: 0 })));
+    await assertFails(setDoc(planRef('anna', 'h4'), item('anna', { remind: 7 })));
+    await assertFails(setDoc(planRef('anna', 'h5'), item('anna', { remind: '10' })));
+  });
 });
 
 describe('telefonnummer', () => {

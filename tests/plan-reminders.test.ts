@@ -30,8 +30,8 @@ describe('reminderSlot', () => {
     expect(reminderSlot(at('21:00'))).toBeNull();
     expect(reminderSlot(at('06:00'))).not.toBeNull();
   });
-  it('slår opp starttider nå og om 10 min', () => {
-    expect(slotStarts({ workDay: 'x', minute: 590 })).toEqual([590, 600]);
+  it('slår opp starttider nå og for hvert valg av «før»', () => {
+    expect(slotStarts({ workDay: 'x', minute: 590 })).toEqual([590, 595, 600, 605, 620, 650]);
   });
 });
 
@@ -73,6 +73,23 @@ describe('planReminders', () => {
       'plan-tir',
       'plan-idag',
     ]);
+  });
+  it('valgt påminnelse: 30 min før, eller bare ved start', () => {
+    const [r] = planReminders([item({ remind: 30 })], slot('09:30'), names);
+    expect(r).toMatchObject({ title: '📋 Møte om 30 min', ttl: 1800 });
+    expect(planReminders([item({ remind: 30 })], slot('09:50'), names)).toEqual([]);
+    expect(planReminders([item({ remind: 60 })], slot('09:00'), names)[0].title).toBe(
+      '📋 Møte om 1 t',
+    );
+    expect(planReminders([item({ remind: 0 })], slot('09:50'), names)).toEqual([]);
+    expect(planReminders([item({ remind: 0 })], slot('10:00'), names)[0].title).toBe('📋 Møte nå');
+  });
+  it('huskelapp: egen tekst, ikke noe om status', () => {
+    const husk = item({ type: 'husk', place: undefined, title: 'Bestille utstyr', minutes: 15 });
+    const [r] = planReminders([husk], slot('09:50'), names);
+    expect(r).toMatchObject({ title: '📝 Bestille utstyr om 10 min', body: 'Huskelapp kl. 10:00' });
+    const [n] = planReminders([husk], slot('10:00'), names);
+    expect(n).toMatchObject({ title: '📝 Bestille utstyr nå', body: 'Huskelapp kl. 10:00' });
   });
   it('ingenting når tiden ikke passer', () => {
     expect(planReminders([item({})], slot('09:45'), names)).toEqual([]);

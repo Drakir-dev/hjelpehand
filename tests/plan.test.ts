@@ -6,7 +6,9 @@ import {
   dateText,
   busyText,
   clock,
+  defaultStart,
   durationText,
+  PLAN_STARTS,
   eventKey,
   expiredItems,
   itemsForDay,
@@ -44,12 +46,42 @@ describe('tid og tekst', () => {
     expect(busyText(item({ type: 'poliklinikk', clinic: 'orttek', minutes: 390 }))).toBe(
       'ORTTEK til 15:30',
     );
+    expect(busyText(item({ type: 'annet', title: 'Kurs' }))).toBe('Kurs til 10:00');
     expect(statusFor('fleks')).toBe('ikke_pa_jobb');
     expect(statusFor('poliklinikk')).toBe('opptatt');
   });
   it('norsk tid, også om sommeren', () => {
     expect(osloMinutes(new Date('2026-12-08T08:30:00Z'))).toBe(9 * 60 + 30);
     expect(osloMinutes(new Date('2026-07-01T08:30:00Z'))).toBe(10 * 60 + 30);
+  });
+});
+
+describe('starttid', () => {
+  it('foreslår neste hele time innenfor 07–17, og nedtrekket har hvert kvarter', () => {
+    expect(defaultStart(9 * 60 + 20)).toBe(10 * 60);
+    expect(defaultStart(5 * 60)).toBe(7 * 60);
+    expect(defaultStart(19 * 60)).toBe(17 * 60);
+    expect(PLAN_STARTS[0]).toBe(7 * 60);
+    expect(PLAN_STARTS[PLAN_STARTS.length - 1]).toBe(17 * 60 + 45);
+    expect(PLAN_STARTS).toHaveLength(44);
+  });
+  it('tittel leses, tom tittel ignoreres', () => {
+    const base = { uid: 'u', type: 'annet', start: 600, minutes: 60, repeat: 'weekdays' };
+    expect(toPlanItem('a', { ...base, title: 'Kurs' })?.title).toBe('Kurs');
+    expect(toPlanItem('a', { ...base, title: '  ' })?.title).toBeUndefined();
+  });
+});
+
+describe('huskelapp og valgt påminnelse', () => {
+  it('påminnelse kommer når man har valgt, huskelapp vises ikke som opptatt', () => {
+    const none = new Set<string>();
+    const early = item({ remind: 30 });
+    expect(planEvents([early], TUE, 9 * 60 - 31, none, none)).toEqual([]);
+    expect(planEvents([early], TUE, 9 * 60 - 30, none, none).map((e) => e.kind)).toEqual(['snart']);
+    expect(planEvents([item({ remind: 0 })], TUE, 9 * 60 - 5, none, none)).toEqual([]);
+    const husk = item({ type: 'husk', place: undefined, minutes: 15, title: 'Ring' });
+    expect(activeItem([husk], TUE, 9 * 60 + 5)).toBeNull();
+    expect(planEvents([husk], TUE, 9 * 60 + 5, none, none).map((e) => e.kind)).toEqual(['start']);
   });
 });
 
