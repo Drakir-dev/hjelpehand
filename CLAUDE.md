@@ -364,8 +364,9 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   `src/components/icons.tsx` (react-native-svg).
 - Toppen (`TopBar.tsx`): blått felt med teamnavn, «Hei, navn», stedsknapp (åpner «Hvor er du?»),
   runde knapper med tekst under (UX-gjennomgang 8. des): 📋 «Min plan», 💬 «Chat», ⚙ «Meny», og
-  «N ledige nå» (hopper til fanen Ledige). Chatten har også tekst under knappene (Tilbake, Kalender,
-  Søk, Varsler). 📅 betyr bare teamkalenderen; Min plan bruker 📋 overalt. Under: smal statusstripe med fire valg
+  «N ledige nå» (hopper til fanen Ledige). Chatten har også tekst under knappene (Kalender,
+  Søk, Varsler); tilbake er en tydelig pil ‹ rett før tittelen, som i WhatsApp (Rikard 9. des: den runde
+  knappen med tynn ← så rar ut; `ChevronLeft` i icons.tsx). 📅 betyr bare teamkalenderen; Min plan bruker 📋 overalt. Under: smal statusstripe med fire valg
   (Ledig/Opptatt/Pause/Borte), der valgt har statusfargen.
 - Hjelp: «Trenger hjelp nå»-kort øverst, så «Be om hjelp» med hjelpetypene som fliser to i bredden.
   Er hjelpetypene utenfor skjermen, står en fast blå knapp «Be om hjelp» nederst som hopper dit

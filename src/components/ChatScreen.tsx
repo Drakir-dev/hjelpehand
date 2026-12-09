@@ -17,6 +17,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddForm, TeamCalendar } from '@/components/TeamCalendar';
+import { ChevronLeft } from '@/components/icons';
 import { Avatar, BigButton, Card, colors, radius, shadow } from '@/components/ui';
 import { eventOn, eventTime } from '@/lib/calendar';
 import { addEventAndAnnounce, useTeamEvents } from '@/lib/calendarStore';
@@ -604,11 +605,8 @@ export function ChatScreen({
             accessibilityRole="button"
             accessibilityLabel="Tilbake"
             onPress={onClose}
-            style={({ pressed }) => [styles.headCol, pressed && styles.pressed]}>
-            <View style={styles.headBtn}>
-              <Text style={styles.headBtnText}>←</Text>
-            </View>
-            <Text style={styles.headLabel}>Tilbake</Text>
+            style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
+            <ChevronLeft color="#FFFFFF" size={30} />
           </Pressable>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
@@ -1141,6 +1139,15 @@ const styles = StyleSheet.create({
   },
   headBtnOn: { backgroundColor: colors.onBrand },
   headCol: { alignItems: 'center', gap: 2, minWidth: 52 },
+  // Tilbake (Rikard 9. des: den runde knappen med tynn pil så rar ut): tydelig pil rett før tittelen,
+  // som i WhatsApp. Stor trykkflate.
+  back: {
+    width: 44,
+    height: 48,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+    marginLeft: -4,
+  },
   headLabel: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   bell: {
     marginTop: 10,

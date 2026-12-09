@@ -64,6 +64,22 @@ export function ChevronDown({ color, size = 16 }: { color: string; size?: number
   );
 }
 
+/** Pil tilbake (tydelig vinkel, brukes i «‹ Tilbake»). */
+export function ChevronLeft({ color, size = 26 }: { color: string; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityElementsHidden>
+      <Path
+        d="M15 5l-7 7 7 7"
+        fill="none"
+        stroke={color}
+        strokeWidth={3}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
 /** Tannhjul for innstillinger (Feather «settings»). */
 export function GearIcon({ color, size = 22 }: { color: string; size?: number }) {
   const common = {
