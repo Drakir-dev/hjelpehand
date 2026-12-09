@@ -41,6 +41,7 @@ import { notifyPush } from '@/lib/push';
 import { privacyProblem } from '@/lib/privacy';
 import { ago } from '@/lib/time';
 import { shownStatus } from '@/lib/workDay';
+import { tapFeedback } from '@/lib/haptics';
 import { font } from '@/config/typography';
 
 const HELP_BLUE = colors.help;
@@ -243,6 +244,7 @@ export function HelpSection({
       ) {
         await onSetPlace(c.place);
       }
+      tapFeedback();
       const ref = await sendRequest(team, uid, me.displayName, c.place, {
         kind: c.kind,
         count: c.count,
@@ -287,6 +289,7 @@ export function HelpSection({
         );
         return;
       }
+      tapFeedback();
       notifyPush(team, r.id, 'kommer');
       const n = take ?? (partial(r) ? r.left : undefined);
       const undoText =

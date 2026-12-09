@@ -58,6 +58,7 @@ import { activeItem, busyText, itemsForDay } from '@/lib/plan';
 import { useTeamPlan } from '@/lib/planStore';
 import { needsDailyReset, osloMinutes, shownStatus, workDayFor } from '@/lib/workDay';
 import { setErrorReporter } from '@/lib/errorReporter';
+import { tapFeedback } from '@/lib/haptics';
 import { font } from '@/config/typography';
 
 type Props = { uid: string; membership: Membership; onLeft: () => void };
@@ -198,7 +199,10 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
         onSeen={chatSeen.markSeen}
         lastSeen={chatSeen.seen}
         names={Object.fromEntries(members.map((m) => [m.uid, m.displayName]))}
-        onSetStatus={(st) => setMyStatus(team, uid, st)}
+        onSetStatus={(st) => {
+          tapFeedback();
+          return setMyStatus(team, uid, st);
+        }}
         onClose={() => setShowChat(false)}
         startInCalendar={showChat === 'calendar'}
       />
@@ -412,7 +416,10 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
             }}
             onSetPlace={(p) => setMyPlace(team, uid, p)}
             onAddPlace={(name) => addPlace(team, uid, name, places)}
-            onSetStatus={(st) => setMyStatus(team, uid, st)}
+            onSetStatus={(st) => {
+              tapFeedback();
+              return setMyStatus(team, uid, st);
+            }}
             onSetCanTake={(n) => setMyCanTake(team, uid, n)}
             onSetCanHelp={(on) => setMyCanHelp(team, uid, on)}
             onAskMember={(memberUid, name) => {
