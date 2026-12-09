@@ -325,6 +325,11 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   Skjulte gir ingen nye varsler i åpen app (heller ikke når jeg blir Ledig, eller om nye svar;
   `hidden` i `computeAlerts`), og varsler ikke når de vises igjen. Under kortene står
   «1 skjult forespørsel · Vis igjen». Varselet på låst skjerm er allerede sendt og påvirkes ikke.
+- **«Kan ta X» følger tilbudet (Rikard 9. des: merket sto igjen etter at han ga Vilde 2):**
+  `canTakeNow` i requestTypes.ts regner merket ut fra det nyeste tilbudet (`kapasitet`, ikke avsluttet):
+  det som gjenstår (`left`), eller ingenting når alt er tatt (gamle tilbud uten `left`: når det er tatt
+  imot). Kollegalisten og «Har plass nå» bruker dette med en gang, også før eieren åpner appen. Eierens
+  app retter selve `canTake`. Velger man nytt antall, avsluttes gamle tilbud først (`closeMyOffers`).
 - **Nye i DIPS (Rikard 9. des):** den som sjekker DIPS (journalsystemet) og ikke kan ta alle selv,
   trykker «📋 Nye i DIPS» under «Be om hjelp», velger antall (1–6, aldri hvem) og trykker «Send – DIPS». Stedet er alltid DIPS
   (`DIPS_PLACE` = `dips` i places.ts, ikke i stedslista; Rikard 9. des), så det er ingen stedsvalg. «Varsle

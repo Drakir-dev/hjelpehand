@@ -140,3 +140,34 @@ describe('nye i DIPS (Rikard 9. des)', async () => {
     expect(NOT_BUSY_KINDS).toContain('dips');
   });
 });
+
+describe('canTakeNow («Kan ta X» følger tilbudet)', async () => {
+  const { canTakeNow } = await import('../src/lib/requestTypes');
+  const offer = (extra: Partial<R> = {}, min = 1) =>
+    r(`o${min}`, 'vilde', min, { kind: 'kapasitet', count: 2, ...extra });
+
+  it('uten tilbud vises merket som det er', () => {
+    expect(canTakeNow(2, 'vilde', [])).toBe(2);
+    expect(canTakeNow(undefined, 'vilde', [offer()])).toBeUndefined();
+  });
+
+  it('trekkes ned når noen tar, og forsvinner når alt er tatt', () => {
+    expect(canTakeNow(2, 'vilde', [offer({ left: 1, takes: [1] })])).toBe(1);
+    expect(canTakeNow(2, 'vilde', [offer({ left: 0, takes: [2], state: 'accepted' })])).toBe(
+      undefined,
+    );
+  });
+
+  it('gamle tilbud uten left: borte når tatt imot', () => {
+    expect(canTakeNow(2, 'vilde', [offer({ state: 'accepted' })])).toBeUndefined();
+    expect(canTakeNow(2, 'vilde', [offer()])).toBe(2);
+  });
+
+  it('avsluttede tilbud og andres tilbud teller ikke; nyeste tilbud gjelder', () => {
+    expect(canTakeNow(3, 'vilde', [offer({ state: 'closed', left: 0 })])).toBe(3);
+    expect(canTakeNow(3, 'kari', [offer({ left: 0, state: 'accepted' })])).toBe(3);
+    expect(
+      canTakeNow(3, 'vilde', [offer({ left: 0, state: 'accepted' }, 1), offer({ left: 3 }, 5)]),
+    ).toBe(3);
+  });
+});

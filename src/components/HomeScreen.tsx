@@ -36,11 +36,12 @@ import {
   setMyStatus,
   useMyMember,
   useAllMembers,
+  type Member,
 } from '@/lib/members';
 import { addPlace, useTeamPlaces } from '@/lib/places';
 import { useTodaysRequests, type HelpRequest } from '@/lib/requests';
 import { helpKindName } from '@/config/helpKinds';
-import { shownCount } from '@/lib/requestTypes';
+import { canTakeNow, shownCount } from '@/lib/requestTypes';
 import { STATUS_INFO } from '@/config/statuses';
 import { placeNameFrom } from '@/lib/places';
 import { clearListenError, useConnectionProblem } from '@/lib/connection';
@@ -71,6 +72,12 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   const { notMe, addNotMe } = useNotMe(team, uid);
   const recoveryCode = useMyRecoveryCode(team, uid);
   const requests = useTodaysRequests(team, today);
+  // «Kan ta X» følger tilbudet, også før eieren åpner appen igjen (Rikard 9. des).
+  const withOffer = (m: Member) => {
+    const n = canTakeNow(m.canTake, m.uid, requests);
+    return n === m.canTake ? m : { ...m, canTake: n };
+  };
+  const shownMembers = activeMembers.map(withOffer);
   const plan = useTeamPlan(team);
   const myPlan = plan.filter((i) => i.uid === uid);
   const [showPlan, setShowPlan] = useState(false);
@@ -370,7 +377,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
             team={team}
             uid={uid}
             me={me}
-            members={members}
+            members={members.map(withOffer)}
             requests={requests}
             places={places}
             now={now}
@@ -399,7 +406,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
               Kolleger
             </Text>
             <ColleagueList
-              members={activeMembers}
+              members={shownMembers}
               tab={tab}
               onTab={setTab}
               places={places}

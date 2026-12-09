@@ -33,7 +33,7 @@ import {
   splitRequests,
   type HelpRequest,
 } from '@/lib/requests';
-import { shownCount, takersText, tookAt } from '@/lib/requestTypes';
+import { canTakeNow, shownCount, takersText, tookAt } from '@/lib/requestTypes';
 import { dipsCheckText } from '@/lib/dips';
 import { markDipsChecked, useDipsCheck } from '@/lib/dipsStore';
 import { notifyPush } from '@/lib/push';
@@ -158,15 +158,22 @@ export function HelpSection({
     updateMemory((m) => pruneBusy(m, me.status, me.updatedAt));
   }, [me.status, me.updatedAt, updateMemory]);
 
-  // Tar noen bare noen av pasientene i tilbudet mitt, følger merket «Kan ta X» ved navnet med
-  // (Rikard 9. des). Ett skriv per endring, bare når merket er høyere enn det som gjenstår.
-  const myLeft = mine?.kind === 'kapasitet' && !mine.toUid ? mine.left : undefined;
+  // Tar noen pasientene i tilbudet mitt, følger merket «Kan ta X» ved navnet med (Rikard 9. des).
+  // Ett skriv per endring. Gjelder også gamle tilbud uten antall og tilbud til én bestemt.
+  const myCanTakeNow = canTakeNow(me.canTake, uid, requests);
+  function closeMyOffers() {
+    for (const r of requests) {
+      if (r.fromUid === uid && r.kind === 'kapasitet' && r.state !== 'closed') {
+        closeRequest(team, r.id).catch(() => {});
+      }
+    }
+  }
   useEffect(() => {
-    if (typeof myLeft !== 'number' || !me.canTake || me.canTake <= myLeft) return;
-    onSetCanTake(myLeft > 0 ? myLeft : null).catch(() => {});
+    if (!me.canTake || myCanTakeNow === me.canTake) return;
+    onSetCanTake(myCanTakeNow ?? null).catch(() => {});
     // onSetCanTake byttes ved hver visning; bare tallene skal styre.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [myLeft, me.canTake]);
+  }, [myCanTakeNow, me.canTake]);
 
   // «Spør» i kollegalisten: velg type på nytt, rettet mot den kollegaen.
   useEffect(() => {
@@ -465,6 +472,8 @@ export function HelpSection({
             me.canTake,
             (n) => {
               setPickCapacity(false);
+              // Nytt antall: gamle tilbud avsluttes, så de ikke trekker merket ned igjen.
+              closeMyOffers();
               run('kan-ta', () => onSetCanTake(n));
             },
             (n) => (n === 1 ? 'Kan ta 1 pasient' : `Kan ta ${n} pasienter`),
