@@ -21,7 +21,7 @@ import {
 import type { Status } from '@/lib/workDay';
 import { markBusy, markDone, pruneBusy, useHelpMemory } from '@/lib/helpMemory';
 import type { Member } from '@/lib/members';
-import { NO_PLACE, splitRoom } from '@/config/places';
+import { DIPS_PLACE, NO_PLACE, splitRoom } from '@/config/places';
 import { placeNameFrom, type Place } from '@/lib/places';
 import {
   acceptRequest,
@@ -203,9 +203,12 @@ export function HelpSection({
   function pickKind(kind: HelpKind) {
     setNotice(null);
     // «Noen må ta pasienter»: pasientene kan ligge hvor som helst, så stedet er valgfritt.
-    // Nye i DIPS: stedet er posten pasientene ligger på, også valgfritt.
-    const placeFree = kind === 'pasienter' || kind === 'dips';
-    setConfirm({ kind, note: '', place: placeFree ? NO_PLACE : me.place });
+    // Nye i DIPS: stedet er alltid DIPS (Rikard 9. des), så ingen stedsvalg.
+    setConfirm({
+      kind,
+      note: '',
+      place: kind === 'dips' ? DIPS_PLACE : kind === 'pasienter' ? NO_PLACE : me.place,
+    });
     // Ingen ledige: foreslå «Varsle alle på jobb» med en gang (valgt 8. des). Nye i DIPS går
     // alltid til alle på jobb som standard: det handler om hvem som har kapasitet (Rikard 9. des).
     setNotifyAll(!askTarget && (!anyoneFree || kind === 'dips'));
@@ -554,12 +557,12 @@ export function HelpSection({
           </Text>
         </Pressable>
 
-        {!offer && (
+        {!offer && c.kind !== 'dips' && (
           <>
             <Text style={styles.placeHint}>
               {c.place === NO_PLACE
                 ? 'Uten sted. Gjelder det ett bestemt sted? Velg post (frivillig):'
-                : c.kind === 'pasienter' || c.kind === 'dips'
+                : c.kind === 'pasienter'
                   ? `Gjelder ${placeText}.`
                   : 'Feil sted? Trykk riktig post. Rom er frivillig.'}
             </Text>

@@ -312,7 +312,8 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   på pasientkort. Logikk: `acceptRequest(…, take)`, `shownCount`/`takersText`/`tookAt` i
   `requestTypes.ts`, `leftText`/`answerTitle` i `helpKinds.ts`.
 - **Nye i DIPS (Rikard 9. des):** den som sjekker DIPS (journalsystemet) og ikke kan ta alle selv,
-  trykker «📋 Nye i DIPS» under «Be om hjelp», velger antall (1–6, aldri hvem) og evt. post. «Varsle
+  trykker «📋 Nye i DIPS» under «Be om hjelp», velger antall (1–6, aldri hvem) og trykker «Send – DIPS». Stedet er alltid DIPS
+  (`DIPS_PLACE` = `dips` i places.ts, ikke i stedslista; Rikard 9. des), så det er ingen stedsvalg. «Varsle
   alle på jobb» er valgt på forhånd, og «Har plass nå: Kari (2)» vises. Kortet heter «NYE I DIPS ·
   NOEN MED KAPASITET?» («Kari · 3 nye i DIPS til vurdering») og tas med «Ta 1 · Ta 2 · Alle 3» som
   over. Å ta en fra DIPS setter deg ikke Opptatt (vurderes senere; `NOT_BUSY_KINDS`), kortet dempes

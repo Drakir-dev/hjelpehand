@@ -60,3 +60,12 @@ describe('isValidPlaceName', () => {
     expect(isValidPlaceName('rom@12')).toBe(false);
   });
 });
+
+describe('DIPS som sted (Rikard 9. des)', async () => {
+  const { placeName, DIPS_PLACE } = await import('../src/config/places');
+  const { fixedPlaceName } = await import('../push/src/logic');
+  it('vises som DIPS i appen og i varsler', () => {
+    expect(placeName(DIPS_PLACE)).toBe('DIPS');
+    expect(fixedPlaceName(DIPS_PLACE)).toBe('DIPS');
+  });
+});
