@@ -109,7 +109,7 @@ service cloud.firestore {
 
     // Felles kontroll av et medlemsdokument: bare kjente felt, gyldige verdier og servertid.
     function validMember(d) {
-      return d.keys().hasOnly(['displayName', 'status', 'place', 'updatedAt', 'workDay', 'joinedAt', 'phone', 'canTake'])
+      return d.keys().hasOnly(['displayName', 'status', 'place', 'updatedAt', 'workDay', 'joinedAt', 'phone', 'canTake', 'canHelp'])
         && d.keys().hasAll(['displayName', 'status', 'place', 'updatedAt', 'workDay', 'joinedAt'])
         && d.displayName is string
         && d.displayName.trim().size() >= 1
@@ -125,7 +125,9 @@ service cloud.firestore {
         // Frivillig telefonnummer: 8–15 siffer, kan starte med +.
         && (!('phone' in d) || (d.phone is string && d.phone.matches('^[+]?[0-9]{8,15}$')))
         // «Kan ta X pasienter»: bare et antall 1–6, aldri hvem.
-        && (!('canTake' in d) || (d.canTake is int && d.canTake >= 1 && d.canTake <= 6));
+        && (!('canTake' in d) || (d.canTake is int && d.canTake >= 1 && d.canTake <= 6))
+        // «Kan hjelpe» (Rikard 9. des): bare true.
+        && (!('canHelp' in d) || d.canHelp == true);
     }
 
     // «Angre» / «Jeg kan likevel ikke» (Rikard 9. des): hjelper nr. i tar seg selv ut av
@@ -454,7 +456,7 @@ service cloud.firestore {
           && request.resource.data.fromName == memberName(team, request.auth.uid)
           && request.resource.data.place is string
           && request.resource.data.place.matches('^[a-z0-9_]{1,24}$')
-          && request.resource.data.kind in ['forflytning', 'to_personsloft', 'pasienter', 'tung', 'sporsmal', 'annet', 'kapasitet', 'dips']
+          && request.resource.data.kind in ['forflytning', 'to_personsloft', 'pasienter', 'tung', 'sporsmal', 'annet', 'kapasitet', 'dips', 'kanhjelpe']
           // «Noen må ta pasienter» og tilbudet «Kan ta X pasienter» har bare et antall (1–10),
           // aldri hvem. Andre typer har ikke antall.
           && (request.resource.data.kind in ['pasienter', 'kapasitet', 'dips']

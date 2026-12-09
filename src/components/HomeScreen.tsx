@@ -31,6 +31,7 @@ import { monthOf, timeline, unreadCount } from '@/lib/chat';
 import { useAbsences, useChatMonths, useChatSeen } from '@/lib/chatStore';
 import {
   resetForNewDay,
+  setMyCanHelp,
   setMyCanTake,
   setMyPlace,
   setMyStatus,
@@ -105,7 +106,11 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const myShownStatus = me ? shownStatus(me, now) : 'ikke_pa_jobb';
-  const [askTarget, setAskTarget] = useState<{ uid: string; name: string } | null>(null);
+  const [askTarget, setAskTarget] = useState<{
+    uid: string;
+    name: string;
+    offer?: boolean;
+  } | null>(null);
   const describeRequest = (r: HelpRequest) =>
     `${helpKindName(r.kind, shownCount(r), r.helpersNeeded)} · ${placeNameFrom(places, r.place)}`;
   const hidden = useHiddenRequests(team, uid, today);
@@ -400,6 +405,11 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
             onAddPlace={(name) => addPlace(team, uid, name, places)}
             onSetStatus={(st) => setMyStatus(team, uid, st)}
             onSetCanTake={(n) => setMyCanTake(team, uid, n)}
+            onSetCanHelp={(on) => setMyCanHelp(team, uid, on)}
+            onAskMember={(memberUid, name) => {
+              setAskTarget({ uid: memberUid, name, offer: true });
+              scrollRef.current?.scrollTo({ y: 0, animated: true });
+            }}
           />
 
           <Card style={styles.listCard}>

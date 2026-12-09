@@ -533,6 +533,18 @@ describe('hjelpeforespørsler', () => {
       );
     });
 
+    it('generelt tilbud «Kan hjelpe»: uten antall og uten tekst', async () => {
+      await assertSucceeds(
+        setDoc(reqRef('anna', 'k1'), request('anna', { kind: 'kanhjelpe', notifyAll: true })),
+      );
+      await assertFails(
+        setDoc(reqRef('anna', 'k2'), request('anna', { kind: 'kanhjelpe', count: 2 })),
+      );
+      await assertFails(
+        setDoc(reqRef('anna', 'k3'), request('anna', { kind: 'kanhjelpe', note: 'hei' })),
+      );
+    });
+
     it('gamle forespørsler uten left virker som før, og kan ikke få left', async () => {
       await setDoc(reqRef('anna'), request('anna', { kind: 'pasienter', count: 3 }));
       await assertFails(
@@ -868,6 +880,15 @@ describe('telefonnummer', () => {
     await assertFails(updateDoc(ref, { canTake: 0, updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(ref, { canTake: 7, updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(ref, { canTake: '3', updatedAt: serverTimestamp() }));
+  });
+
+  it('«Kan hjelpe» (Rikard 9. des): bare true på eget dokument', async () => {
+    await join('kari');
+    const ref = doc(db('kari'), 'teams', TEAM, 'members', 'kari');
+    await assertSucceeds(updateDoc(ref, { canHelp: true, updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ref, { canHelp: deleteField(), updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { canHelp: false, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { canHelp: 'ja', updatedAt: serverTimestamp() }));
   });
 
   it('kan ikke endre andres nummer', async () => {
