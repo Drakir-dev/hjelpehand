@@ -4,7 +4,15 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BigButton, colors, radius, shadow } from '@/components/ui';
-import { clock, itemName, planEvents, statusFor, type PlanEvent, type PlanItem } from '@/lib/plan';
+import {
+  clock,
+  itemName,
+  leadText,
+  planEvents,
+  statusFor,
+  type PlanEvent,
+  type PlanItem,
+} from '@/lib/plan';
 import { usePlanMemory } from '@/lib/planStore';
 import type { Banner } from '@/lib/useHelpAlerts';
 import { osloMinutes, type Status } from '@/lib/workDay';
@@ -42,7 +50,10 @@ export function PlanPrompt({
   const handled = new Set(mem.handled);
   const events = planEvents(items, today, osloMinutes(now), handled, new Set(mem.accepted));
   const what = (i: PlanItem) =>
-    `${itemName(i)} ${clock(i.start)}–${clock(i.start + i.minutes)}${i.place ? ` · ${placeName(i.place)}` : ''}`;
+    i.type === 'husk'
+      ? `📝 Huskelapp kl. ${clock(i.start)}`
+      : `${itemName(i)} ${clock(i.start)}–${clock(i.start + i.minutes)}${i.place ? ` · ${placeName(i.place)}` : ''}`;
+  const icon = (i: PlanItem) => (i.type === 'husk' ? '📝' : '📋');
 
   // Banner + lyd én gang: 10 min før og når det starter.
   const bannerKey = events
@@ -56,19 +67,25 @@ export function PlanPrompt({
       tone: 'plan',
       title:
         first.kind === 'snart'
-          ? `📋 ${itemName(first.item)} om ${first.item.start - osloMinutes(now)} min`
-          : `📋 ${itemName(first.item)} nå`,
+          ? `${icon(first.item)} ${itemName(first.item)} ${leadText(first.item.start - osloMinutes(now))}`
+          : `${icon(first.item)} ${itemName(first.item)} nå`,
       detail: what(first.item),
     });
     const keys = bannerKey.split('|').map((k) => `${k}:varsel`);
     // «Snart» er ferdig når banneret er vist.
-    const done = events.filter((e) => e.kind === 'snart').map((e) => e.key);
+    // Huskelapp har ikke noe kort ved start, så den er også ferdig.
+    const done = events
+      .filter((e) => e.kind === 'snart' || (e.kind === 'start' && e.item.type === 'husk'))
+      .map((e) => e.key);
     update((m) => ({ ...m, handled: [...m.handled, ...keys, ...done] }));
     // Kjøres når nye påminnelser dukker opp.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, bannerKey, mem.day, today]);
 
-  const card = events.find((e): e is PlanEvent & { kind: 'start' | 'slutt' } => e.kind !== 'snart');
+  const card = events.find(
+    (e): e is PlanEvent & { kind: 'start' | 'slutt' } =>
+      e.kind !== 'snart' && e.item.type !== 'husk',
+  );
   if (!card || !loaded) return null;
   const item = card.item;
 

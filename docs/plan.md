@@ -460,6 +460,8 @@ appen i uke to.
 - «Dagens plan» (8. des): møter, poliklinikk og fleks med påminnelse og statusforslag, synlig for
   teamet. Del 1 bygget (varsler når appen er åpen). Del 2 bygget: påminnelse på låst skjerm
   (varseltjenesten hvert 5. minutt, egen lesenøkkel `FIRESTORE_LESER`, se OPPDATERING.md).
+  9. des: kompakt skjema med nedtrekk, frivillig «Hva er det?» (maks 40 tegn), «Ingen sted»,
+  valg av påminnelse (ved start til 1 t før) og 📝 Huskelapp (tekst + tid, endrer ikke status).
 - Teamkalender: bygget 8. des inne i teamchatten (se CLAUDE.md «Teamkalender»). «I dag»-linja på
   hovedskjermen er også bygget. Mulig senere: «Ukens oppgaver».
 - Android-APK som ekte app, hvis noen foretrekker det fremfor hjemskjerm-lenken.

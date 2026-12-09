@@ -197,20 +197,28 @@ service cloud.firestore {
         allow delete: if signedIn() && (uid == request.auth.uid || isAdmin(team));
       }
 
-      // «Dagens plan» (valgt 8. des): avtaler med type, sted og tid. Ingen fritekst.
+      // «Dagens plan» (valgt 8. des): avtaler med type, sted og tid, og en frivillig kort tittel
+      // («Hva er det?», 1–40 tegn, uten fødselsnummer; Rikard 9. des).
       // Synlig for teamet («Møte til 10:00»). Bare eier lager og fjerner; ingen endring.
       match /plan/{itemId} {
         allow read: if isMember(team);
         allow create: if isMember(team)
           && itemId.matches('^[A-Za-z0-9_-]{1,40}$')
-          && request.resource.data.keys().hasOnly(['uid', 'type', 'place', 'start', 'minutes', 'repeat', 'date', 'weekday', 'clinic', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['uid', 'type', 'place', 'start', 'minutes', 'repeat', 'date', 'weekday', 'clinic', 'title', 'remind', 'createdAt'])
+          && (!('remind' in request.resource.data)
+                || request.resource.data.remind in [0, 5, 10, 15, 30, 60])
+          && (!('title' in request.resource.data)
+                || (request.resource.data.title is string
+                    && request.resource.data.title.size() >= 1
+                    && request.resource.data.title.size() <= 40
+                    && noIdNumber(request.resource.data.title)))
           // Poliklinikk fra fast liste i appen (src/config/clinics.ts), bare som id.
           && (!('clinic' in request.resource.data)
                 || (request.resource.data.clinic is string
                     && request.resource.data.clinic.matches('^[a-z0-9_]{1,24}$')))
           && request.resource.data.keys().hasAll(['uid', 'type', 'start', 'minutes', 'repeat', 'createdAt'])
           && request.resource.data.uid == request.auth.uid
-          && request.resource.data.type in ['mote', 'poliklinikk', 'fleks', 'annet']
+          && request.resource.data.type in ['mote', 'poliklinikk', 'fleks', 'annet', 'husk']
           && (!('place' in request.resource.data)
                 || (request.resource.data.place is string
                     && request.resource.data.place.matches('^[a-z0-9_]{1,24}$')))
