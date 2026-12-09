@@ -7,7 +7,9 @@ import {
   addDays,
   dayLabel,
   expiredAbsences,
+  findMsg,
   firstUnreadIndex,
+  msgPreview,
   monthOf,
   nextReaction,
   reactionCounts,
@@ -203,7 +205,7 @@ describe('reaksjoner', () => {
       at: { toDate: () => new Date(0) },
       text: 'Hei',
     };
-    expect(toChatMsg('2026-12', raw, { kari: 'ok' })?.reacts).toEqual({ kari: 'ok' });
+    expect(toChatMsg('2026-12', raw, { reacts: { kari: 'ok' } })?.reacts).toEqual({ kari: 'ok' });
   });
 });
 
@@ -214,5 +216,36 @@ describe('Nye meldinger-linja', () => {
     const items = [m('ola', 100), m('meg', 300), m('kari', 400), m('ola', 500)];
     expect(firstUnreadIndex(items, 'meg', 200)).toBe(2);
     expect(firstUnreadIndex(items, 'meg', 600)).toBe(-1);
+  });
+});
+
+describe('svar og ordnet', () => {
+  const raw = (o: Record<string, unknown>) => ({
+    id: 'abcdefgh',
+    uid: 'u',
+    name: 'Kari',
+    at: { toDate: () => new Date(0) },
+    ...o,
+  });
+  it('leser svar bare på tekst, og ordnet bare på bytte', () => {
+    expect(toChatMsg('2026-12', raw({ text: 'Ja', re: 'zzzzzzzz' }))?.re).toBe('zzzzzzzz');
+    const bytte = toChatMsg('2026-12', raw({ kind: 'bytte', day: TUE }), {
+      ordnet: true,
+      index: 3,
+    });
+    expect(bytte?.ordnet).toBe(true);
+    expect(bytte?.index).toBe(3);
+    expect(toChatMsg('2026-12', raw({ text: 'Hei' }), { ordnet: true })?.ordnet).toBeUndefined();
+  });
+
+  it('kort forhåndsvisning og oppslag', () => {
+    const long = msg({ text: 'x'.repeat(80) });
+    expect(msgPreview(long)).toHaveLength(60);
+    expect(msgPreview(msg({ kind: 'bytte', text: undefined, day: TUE }), TUE)).toBe(
+      '🔁 Vil bytte vakt i dag',
+    );
+    expect(findMsg([msg()], 'm1')?.name).toBe('Kari');
+    expect(findMsg([msg()], 'nei')).toBeUndefined();
+    expect(findMsg([msg()], undefined)).toBeUndefined();
   });
 });

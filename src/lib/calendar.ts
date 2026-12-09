@@ -131,7 +131,8 @@ export function dayEntries(
   for (const m of msgs) {
     if (m.day !== day) continue;
     if (m.kind === 'sent') out.push({ type: 'late', key: `l-${m.id}`, sort: 3000, msg: m });
-    if (m.kind === 'bytte') out.push({ type: 'swap', key: `s-${m.id}`, sort: 4000, msg: m });
+    if (m.kind === 'bytte' && !m.ordnet)
+      out.push({ type: 'swap', key: `s-${m.id}`, sort: 4000, msg: m });
   }
   return out.sort((a, b) => a.sort - b.sort || entryText(a).localeCompare(entryText(b), 'nb'));
 }

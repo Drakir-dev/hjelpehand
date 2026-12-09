@@ -94,6 +94,16 @@ describe('dagens innhold', () => {
     expect(list.map((e) => e.key)).toEqual(['e-b', 'e-a', 'a-ola', 'l-m2', 's-m1']);
   });
 
+  it('ordnet vaktbytte vises ikke', () => {
+    const list = dayEntries(
+      '2026-12-16',
+      [],
+      [],
+      [{ ...msg('m1', 'bytte', '2026-12-16'), ordnet: true }],
+    );
+    expect(list).toEqual([]);
+  });
+
   it('hopper over fravær som vises som «hele uka»', () => {
     const list = dayEntries(
       '2026-12-16',

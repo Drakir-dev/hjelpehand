@@ -68,11 +68,22 @@ service cloud.firestore {
         && onlyMyReact(before.get(k, {}), after.get(k, {}));
     }
 
+    // «Ordnet ✅» på et vaktbytte (9. des): bare den som spurte, eller admin. `ordnetAt` er
+    // plassen til meldingen i listen, så reglene kan sjekke eier og type.
+    function validOrdnet(team, m, before, after) {
+      return m.get('kind', '') == 'bytte'
+        && (m.uid == request.auth.uid || isAdmin(team))
+        && after is map
+        && after.diff(before).affectedKeys().hasOnly([m.id])
+        && (!(m.id in after) || after[m.id] == true)
+        && after.size() <= 2000;
+    }
+
     // Én chatmelding: kort tekst, eller en hurtigknapp (bytter vakt / kommer sent) med dato.
     // I mitt navn, med klokkeslett nær servertiden.
     function validChatMsg(team, m) {
       return m is map
-        && m.keys().hasOnly(['id', 'uid', 'name', 'at', 'text', 'kind', 'day', 'sub'])
+        && m.keys().hasOnly(['id', 'uid', 'name', 'at', 'text', 'kind', 'day', 'sub', 're'])
         && m.keys().hasAll(['id', 'uid', 'name', 'at'])
         && m.id is string
         && m.id.matches('^[a-z0-9]{8,20}$')
@@ -83,6 +94,8 @@ service cloud.firestore {
         && m.at < request.time + duration.value(1, 'h')
         && (!('text' in m) || (m.text is string && m.text.trim().size() >= 1 && m.text.size() <= 200 && noIdNumber(m.text)))
         && (!('day' in m) || (m.day is string && m.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
+        // Svar på en annen melding (bare id-en, ingen kopi av teksten). Bare tekstmeldinger.
+        && (!('re' in m) || (m.re is string && m.re.matches('^[a-z0-9]{8,20}$') && !('kind' in m)))
         && (!('kind' in m)
               ? ('text' in m && !('day' in m) && !('sub' in m))
               : m.kind == 'bytte'
@@ -261,6 +274,15 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reacts', 'reactMsg'])
           && validMsgReact(resource.data.get('reacts', {}), request.resource.data.reacts,
                            request.resource.data.reactMsg);
+
+        // «Ordnet ✅» på et vaktbytte (eier eller admin). Ingenting annet endres.
+        allow update: if isMember(team)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ordnet', 'ordnetAt'])
+          && request.resource.data.ordnetAt is int
+          && request.resource.data.ordnetAt >= 0
+          && request.resource.data.ordnetAt < resource.data.msgs.size()
+          && validOrdnet(team, resource.data.msgs[request.resource.data.ordnetAt],
+                         resource.data.get('ordnet', {}), request.resource.data.ordnet);
 
         allow delete: if false;
       }

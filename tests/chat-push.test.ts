@@ -53,6 +53,13 @@ describe('chatvarsel: hvem får varsel', () => {
     expect(p.ok && p.recipients.sort()).toEqual(['anna', 'kari']);
   });
 
+  it('svar: den som fikk svar varsles selv om hen er borte, men ikke med «Aldri»', () => {
+    const p = planChatPush(msg({ re: 'x1' }), 'kari', members, prefs, now, 'per');
+    expect(p.ok && p.recipients.sort()).toEqual(['anna', 'per']);
+    const q = planChatPush(msg({ re: 'x1' }), 'kari', members, prefs, now, 'ola');
+    expect(q.ok && q.recipients.sort()).toEqual(['anna']);
+  });
+
   it('viktig melding (vaktbytte) går også til «viktig» som er borte', () => {
     const p = planChatPush(
       msg({ uid: 'anna', name: 'Anna', kind: 'bytte', day: today, text: undefined }),
