@@ -1313,3 +1313,37 @@ describe('tilbakemeldinger', () => {
     await assertSucceeds(deleteDoc(fbRef('admin')));
   });
 });
+
+describe('sist sjekket DIPS', () => {
+  const ref = (uid: string, id = 'dips') => doc(db(uid), 'teams', TEAM, 'status', id);
+  const check = (uid: string, name: string, extra: Record<string, unknown> = {}) => ({
+    uid,
+    name,
+    count: 0,
+    at: serverTimestamp(),
+    workDay: '2026-12-09',
+    ...extra,
+  });
+  beforeEach(async () => {
+    await join('anna', 'Anna');
+    await join('kari', 'Kari');
+  });
+
+  it('medlem melder «ingen nye» eller antall i eget navn, og andre leser', async () => {
+    await assertSucceeds(setDoc(ref('anna'), check('anna', 'Anna')));
+    await assertSucceeds(setDoc(ref('kari'), check('kari', 'Kari', { count: 3 })));
+    await assertSucceeds(getDoc(ref('anna')));
+    await assertFails(getDoc(ref('ola')));
+  });
+
+  it('feil navn, antall, felt eller dokument stoppes', async () => {
+    await assertFails(setDoc(ref('anna'), check('anna', 'Kari')));
+    await assertFails(setDoc(ref('anna'), check('kari', 'Kari')));
+    await assertFails(setDoc(ref('anna'), check('anna', 'Anna', { count: 11 })));
+    await assertFails(setDoc(ref('anna'), check('anna', 'Anna', { count: -1 })));
+    await assertFails(setDoc(ref('anna'), check('anna', 'Anna', { note: 'Ola' })));
+    await assertFails(setDoc(ref('anna'), check('anna', 'Anna', { at: new Date(0) })));
+    await assertFails(setDoc(ref('anna', 'annet'), check('anna', 'Anna')));
+    await assertFails(setDoc(ref('ola'), check('ola', 'Ola')));
+  });
+});

@@ -379,6 +379,7 @@ forespørslene? Var appen åpen? Er svaret stort sett nei, gjør steg 10 før st
   med det som gjenstår til alt er tatt. Gjelder både «Noen må ta pasienter» og «Kan ta X pasienter».
 - Nye i DIPS (Rikard 9. des): egen hjelpeknapp «📋 Nye i DIPS» med antall til vurdering, varsel til
   alle på jobb, og kolleger tar med «Ta 1 · Ta 2». Gjør deg ikke Opptatt.
+  «✓ Sjekket, ingen nye» og linja «Sist sjekket DIPS 11:40 · Rikard» på forsiden (valgt 9. des).
 
 ### Steg 9: Pynt og sikkerhetssjekk (ferdig)
 

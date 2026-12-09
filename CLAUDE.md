@@ -315,6 +315,11 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   over. Å ta en fra DIPS setter deg ikke Opptatt (vurderes senere; `NOT_BUSY_KINDS`), kortet dempes
   ikke når du er Opptatt, og hjelpekortet har «Skjul». Varsel: «📋 Nye i DIPS – fra Kari» og
   «✓ Ola tar 1 pasient fra DIPS».
+  **Sist sjekket DIPS (Rikard 9. des):** under hjelpeknappene står «📋 Sist sjekket DIPS 11:40 ·
+  Rikard · ingen nye» (eller «3 nye»; «DIPS er ikke sjekket i appen i dag») med knappen «✓ Sjekket,
+  ingen nye». Å sende «Nye i DIPS» oppdaterer linja også. Ett dokument `teams/{team}/status/dips` =
+  `{ uid, name, count (0–10), at, workDay }`; alle medlemmer skriver i eget navn (reglene). Logikk i
+  `src/lib/dips.ts` (med tester), Firestore i `src/lib/dipsStore.ts`.
 - Er jeg Opptatt, vises «Trenger hjelp nå» dempet («Svar bare hvis du kan gå nå»).
 - Den som spurte får banner + vibrasjon når noen svarer, og kan «Avslutte» (`closed`) når som helst.
 - Ingen automatisk lukking utover nattlig nullstilling.

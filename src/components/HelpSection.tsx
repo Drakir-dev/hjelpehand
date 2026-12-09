@@ -33,6 +33,8 @@ import {
   type HelpRequest,
 } from '@/lib/requests';
 import { shownCount, takersText, tookAt } from '@/lib/requestTypes';
+import { dipsCheckText } from '@/lib/dips';
+import { markDipsChecked, useDipsCheck } from '@/lib/dipsStore';
 import { notifyPush } from '@/lib/push';
 import { privacyProblem } from '@/lib/privacy';
 import { ago } from '@/lib/time';
@@ -101,6 +103,7 @@ export function HelpSection({
   askRef,
 }: Props) {
   const { mine, open, helping: helpingAll, helped } = splitRequests(requests, uid);
+  const dipsCheck = useDipsCheck(team);
   const [memory, updateMemory] = useHelpMemory(team, uid);
   // Hjelpekort jeg har trykket «Ferdig» på, vises ikke mer.
   const helping = helpingAll.filter((r) => !memory.done.includes(r.id));
@@ -189,6 +192,10 @@ export function HelpSection({
         notifyAll,
       });
       notifyPush(team, ref.id, 'ny');
+      // «Nye i DIPS» teller også som «Sist sjekket DIPS» (Rikard 9. des).
+      if (c.kind === 'dips' && c.count) {
+        markDipsChecked(team, uid, me.displayName, c.count).catch(() => {});
+      }
       closePicker();
     });
   }
@@ -688,6 +695,34 @@ export function HelpSection({
     );
   }
 
+  /**
+   * «Sist sjekket DIPS 11:40 · Rikard · ingen nye» med «✓ Sjekket, ingen nye» (Rikard 9. des),
+   * så teamet ser at DIPS er sjekket også når det ikke er noe nytt.
+   */
+  function dipsRow() {
+    const justMe =
+      dipsCheck?.uid === uid &&
+      dipsCheck.count === 0 &&
+      now.getTime() - dipsCheck.at.getTime() < 60_000;
+    return (
+      <View style={styles.dipsRow}>
+        <Text style={[styles.dipsText, styles.flex]}>📋 {dipsCheckText(dipsCheck, now)}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Sjekket DIPS, ingen nye pasienter"
+          disabled={busy === 'dips-sjekk' || justMe}
+          onPress={() => run('dips-sjekk', () => markDipsChecked(team, uid, me.displayName, 0))}
+          style={({ pressed }) => [
+            styles.dipsButton,
+            justMe && styles.disabled,
+            pressed && { opacity: 0.7 },
+          ]}>
+          <Text style={styles.dipsButtonText}>{justMe ? '✓ Lagret' : '✓ Sjekket, ingen nye'}</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
   // «Spør» en bestemt kollega: alle typer unntatt «Tungt løft», pluss tilbud om å ta pasienter.
   const kinds: { id: HelpKind; navn: string }[] = askTarget
     ? [
@@ -942,6 +977,7 @@ export function HelpSection({
           </View>
         ))}
 
+      {!offDuty && !confirm && !askTarget && dipsRow()}
       {!offDuty && !confirm && !askTarget && capacityCard()}
     </View>
   );
@@ -1023,6 +1059,30 @@ const styles = StyleSheet.create({
   numberBox: { gap: 8 },
   numbers: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   takeBox: { gap: 6 },
+  dipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: radius.md,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  dipsText: { fontSize: 15, color: colors.text, minWidth: 180 },
+  dipsButton: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dipsButtonText: { fontSize: 15, fontWeight: '700', color: colors.link },
   takeLabel: { fontSize: 15, fontWeight: '700', color: colors.text },
   takeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   take: {
