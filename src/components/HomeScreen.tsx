@@ -158,6 +158,8 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
         isAdmin={membership.isAdmin}
         today={today}
         onSeen={chatSeen.markSeen}
+        lastSeen={chatSeen.seen}
+        names={Object.fromEntries(members.map((m) => [m.uid, m.displayName]))}
         onSetStatus={(st) => setMyStatus(team, uid, st)}
         onClose={() => setShowChat(false)}
         startInCalendar={showChat === 'calendar'}

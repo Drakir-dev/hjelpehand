@@ -163,6 +163,10 @@ skriving. Meldinger blir liggende og kan søkes opp; fravær slettes når datoen
 tenkt som grunnlag for teamkalenderen. Detaljer i CLAUDE.md («Teamchat»). Varsel på låst skjerm
 om nye meldinger velges med 🔔 i chatten (standard: fravær og bytter alltid, resten bare på jobb).
 
+Forbedret etter beste praksis fra Slack/WhatsApp/helseapper (9. des): reaksjoner 👍 ✅ ❤️ 😂 🙏
+uten varsel (også på fravær), en «Nye meldinger»-linje der du slapp, og «Sender…» / «Venter på
+nett…» / «Ikke sendt – prøv igjen». Neste: «Ordnet ✅» på vaktbytte og svar på en bestemt melding.
+
 ### Teamkalender (valgt 8. des)
 
 Erstatter teamets papirkalender og ligger inne i teamchatten (📅 øverst i chatten). Én uke om
