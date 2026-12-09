@@ -181,7 +181,8 @@ skjerm). Detaljer i CLAUDE.md («Teamkalender»).
 
 ⚙ «Meny» har øverst «💬 Gi tilbakemelding»: velg 💡 Forslag eller 🐞 Noe virker ikke, skriv kort
 (maks 300 tegn, «Ikke skriv pasientinformasjon», stopper fødselsnummer) og send. Bare admin
-(Rikard) ser tilbakemeldingene, rett under knappen, og kan merke dem ✓ Ferdig eller slette dem.
+(Rikard) ser tilbakemeldingene bak én lukket rad «📥 Tilbakemeldinger · N nye», og kan merke dem
+✓ Ferdig eller slette dem. Testbank står over.
 Detaljer i CLAUDE.md («Tilbakemeldinger»).
 
 ## Byggeprompter

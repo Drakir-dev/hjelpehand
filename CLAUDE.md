@@ -218,10 +218,13 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   `src/lib/calendarStore.ts`.
 
 ## Tilbakemeldinger (Rikard 9. des)
-- Øverst under ⚙ «Meny»: «💬 Gi tilbakemelding» → 💡 Forslag / 🐞 Noe virker ikke → kort tekst
+- Under ⚙ «Meny», rett etter Testbank (Rikard 9. des: Testbank skal ikke skyves ned):
+  «💬 Gi tilbakemelding» → 💡 Forslag / 🐞 Noe virker ikke → kort tekst
   (3–300 tegn, «Ikke skriv pasientinformasjon», stopper fødselsnummer) → Send. Med navn.
-- Bare admin leser: «Tilbakemeldinger (admin) · N nye» rett under knappen, ikke ferdige først,
-  med «✓ Ferdig» (kan angres) og «Slett» (Ja, slett). Lytter bare mens menyen er åpen.
+- Bare admin leser: én lukket rad «📥 Tilbakemeldinger · N nye ▸» (Rikard 9. des: tok for mye plass).
+  Åpnet: én kort rad per tilbakemelding (ikon, navn, tid, første linje); trykk viser hele teksten med
+  «✓ Ferdig» (kan angres) og «Slett» (Ja, slett). Ferdige ligger bak «Vis ferdige (N)». Lytter bare
+  mens menyen er åpen.
 - Data: `teams/{team}/feedback/{id}` = `{ uid, name, kind: 'forslag'|'feil', text, createdAt, done? }`.
   Reglene: medlem lager i eget navn; bare admin leser, endrer bare `done` og sletter.
 - Logikk i `src/lib/feedback.ts` (med tester), Firestore i `src/lib/feedbackStore.ts`, visning i
