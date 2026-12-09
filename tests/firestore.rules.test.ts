@@ -23,7 +23,7 @@ import {
   arrayRemove,
   arrayUnion,
 } from 'firebase/firestore';
-import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 const TEAM = 'test-elg-trapp-47';
 
@@ -443,6 +443,77 @@ describe('hjelpeforespørsler', () => {
   it('kan ikke slette forespørsler', async () => {
     await setDoc(reqRef('anna'), request('anna'));
     await assertFails(deleteDoc(reqRef('anna')));
+  });
+
+  describe('ta noen av pasientene (left/takes)', () => {
+    const pas = (extra: Record<string, unknown> = {}) =>
+      request('anna', { kind: 'pasienter', count: 3, left: 3, takes: [], ...extra });
+
+    it('starter med left = count og tom takes, bare for typer med antall', async () => {
+      await assertSucceeds(setDoc(reqRef('anna'), pas()));
+      await assertFails(setDoc(reqRef('anna', 'r2'), pas({ left: 2 })));
+      await assertFails(setDoc(reqRef('anna', 'r3'), pas({ takes: [1] })));
+      const noTakes: Record<string, unknown> = pas();
+      delete noTakes.takes;
+      await assertFails(setDoc(reqRef('anna', 'r4'), noTakes));
+      await assertFails(setDoc(reqRef('anna', 'r5'), request('anna', { left: 1, takes: [] })));
+      await assertSucceeds(
+        setDoc(
+          reqRef('anna', 'r6'),
+          request('anna', { kind: 'kapasitet', count: 2, left: 2, takes: [] }),
+        ),
+      );
+    });
+
+    it('tar 1 av 3: trekkes fra og står åpen, så tar en annen resten', async () => {
+      await setDoc(reqRef('anna'), pas());
+      await assertSucceeds(
+        updateDoc(reqRef('kari'), { ...come('kari', 'Kari', [], [], 'open'), left: 2, takes: [1] }),
+      );
+      // Samme person kan ikke ta flere ganger.
+      await assertFails(
+        updateDoc(reqRef('kari'), {
+          ...come('kari', 'Kari', ['kari'], ['Kari'], 'accepted'),
+          left: 0,
+          takes: [1, 2],
+        }),
+      );
+      await assertSucceeds(
+        updateDoc(reqRef('per'), {
+          ...come('per', 'Per', ['kari'], ['Kari'], 'accepted'),
+          left: 0,
+          takes: [1, 2],
+        }),
+      );
+      const d = (await getDoc(reqRef('anna'))).data()!;
+      expect(d.state).toBe('accepted');
+      expect(d.takes).toEqual([1, 2]);
+    });
+
+    it('feil antall, feil takes eller feil state stoppes', async () => {
+      await setDoc(reqRef('anna'), pas());
+      const open = come('kari', 'Kari', [], [], 'open');
+      // Tar ingenting, mer enn det er, eller under null.
+      await assertFails(updateDoc(reqRef('kari'), { ...open, left: 3, takes: [0] }));
+      await assertFails(updateDoc(reqRef('kari'), { ...open, left: -1, takes: [4] }));
+      // takes stemmer ikke med det som ble trukket fra.
+      await assertFails(updateDoc(reqRef('kari'), { ...open, left: 2, takes: [2] }));
+      // Lukket selv om det er igjen, eller åpen når alt er tatt.
+      await assertFails(
+        updateDoc(reqRef('kari'), { ...come('kari', 'Kari'), left: 1, takes: [2] }),
+      );
+      await assertFails(updateDoc(reqRef('kari'), { ...open, left: 0, takes: [3] }));
+      // Uten å trekke fra (gammel app) går ikke.
+      await assertFails(updateDoc(reqRef('kari'), come('kari', 'Kari')));
+    });
+
+    it('gamle forespørsler uten left virker som før, og kan ikke få left', async () => {
+      await setDoc(reqRef('anna'), request('anna', { kind: 'pasienter', count: 3 }));
+      await assertFails(
+        updateDoc(reqRef('kari'), { ...come('kari', 'Kari'), left: 0, takes: [3] }),
+      );
+      await assertSucceeds(updateDoc(reqRef('kari'), come('kari', 'Kari')));
+    });
   });
 });
 

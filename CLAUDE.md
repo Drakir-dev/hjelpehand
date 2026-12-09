@@ -74,10 +74,15 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   - displayName maks 30 tegn
   - place: id fra `src/config/places.ts` eller fra teamets egne steder (`places`-samlingen)
 - `teams/{teamCode}/requests/{id}`:
-  `{ fromUid, fromName, place, kind, count?, note?, toUid?, toName?, notifyAll?, helpersNeeded, helperUids, helperNames, replies?, createdAt, workDay, state }`
+  `{ fromUid, fromName, place, kind, count?, left?, takes?, note?, toUid?, toName?, notifyAll?, helpersNeeded, helperUids, helperNames, replies?, createdAt, workDay, state }`
   - kind (hurtigknapp i stedet for fritekst): `forflytning` | `to_personsloft` | `pasienter` |
     `tung` | `sporsmal` | `annet` | `kapasitet` (tilbud «Kan ta X pasienter», ikke en hjelpeknapp)
   - count: bare for `pasienter` og `kapasitet` (1–10): «Trenger at noen tar 3 pasienter» (valgt 8. des).
+  - left/takes (Rikard 9. des, «ta noen av pasientene»): `left` = hvor mange som gjenstår (starter på
+    count), `takes` = hvor mange hver hjelper tok (samme rekkefølge som `helperUids`). Den som svarer
+    velger «Ta 1 · Ta 2 · Alle 3»; antallet trekkes fra, og forespørselen står `open` til `left` er 0
+    (da `accepted`). Reglene sjekker at `takes` får `gammel left − ny left` bakerst. Gamle
+    forespørsler uten `left` virker som før (én tar alle).
   - note: frivillig kort tekst (1–80 tegn) bare for `sporsmal` og `annet` (valgt 8. des).
     Feltet viser «Ikke skriv pasientinformasjon».
   - toUid/toName: «Spør» en bestemt kollega direkte (valgt 8. des). «Spør» vises ved alle på jobb,
@@ -292,6 +297,16 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   sender en forespørsel med `kind: 'kapasitet'` og `notifyAll` (vises som «TILBYR HJELP» med
   «Ja, ta mine pasienter»; å ta imot gjør deg ikke Opptatt). Velger noen «Noen må ta pasienter»,
   vises «Har plass nå: Kari (2)». Overskrifter på varsler: `newAlertTitle`/`answerTitle` i helpKinds.
+- **Ta noen av pasientene (Rikard 9. des):** på «Noen må ta 3 pasienter» og «Kan ta 2 pasienter»
+  velger den som svarer hvor mange («Hvor mange tar du?» / «Hvor mange skal Vilde ta?» med knappene
+  «Ta 1 · Ta 2 · Alle 3»; ett trykk). Er det bare 1 igjen: «Jeg tar pasienten» / «Ja, ta 1 av mine».
+  Kortet blir stående for de andre med det som gjenstår («Eva · Trenger at noen tar 2 pasienter»,
+  «Kari tar 1 allerede»; tilbud: «Har allerede 1 pasient fra Kari»). Den som spurte får varsel
+  «✓ Kari tar 1 pasient» med «Trenger fortsatt 2 pasienter» (tilbud: «✓ Kari vil at du tar 1
+  pasient», «Kan ta 1 til»), og merket «Kan ta X» ved navnet følger med nedover. Hjelperen ser
+  «Du tar 1 pasient for Eva». Samme person kan bare svare én gang. «Kommer om 5 min» vises ikke
+  på pasientkort. Logikk: `acceptRequest(…, take)`, `shownCount`/`takersText`/`tookAt` i
+  `requestTypes.ts`, `leftText`/`answerTitle` i `helpKinds.ts`.
 - Er jeg Opptatt, vises «Trenger hjelp nå» dempet («Svar bare hvis du kan gå nå»).
 - Den som spurte får banner + vibrasjon når noen svarer, og kan «Avslutte» (`closed`) når som helst.
 - Ingen automatisk lukking utover nattlig nullstilling.

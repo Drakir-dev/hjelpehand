@@ -13,6 +13,8 @@ import {
   NOTE_KINDS,
   PATIENT_COUNTS,
   helpKindName,
+  leftText,
+  patients,
   type HelpKind,
 } from '@/config/helpKinds';
 import type { Status } from '@/lib/workDay';
@@ -29,6 +31,7 @@ import {
   splitRequests,
   type HelpRequest,
 } from '@/lib/requests';
+import { shownCount, takersText, tookAt } from '@/lib/requestTypes';
 import { notifyPush } from '@/lib/push';
 import { privacyProblem } from '@/lib/privacy';
 import { ago } from '@/lib/time';
@@ -120,6 +123,16 @@ export function HelpSection({
     updateMemory((m) => pruneBusy(m, me.status, me.updatedAt));
   }, [me.status, me.updatedAt, updateMemory]);
 
+  // Tar noen bare noen av pasientene i tilbudet mitt, følger merket «Kan ta X» ved navnet med
+  // (Rikard 9. des). Ett skriv per endring, bare når merket er høyere enn det som gjenstår.
+  const myLeft = mine?.kind === 'kapasitet' && !mine.toUid ? mine.left : undefined;
+  useEffect(() => {
+    if (typeof myLeft !== 'number' || !me.canTake || me.canTake <= myLeft) return;
+    onSetCanTake(myLeft > 0 ? myLeft : null).catch(() => {});
+    // onSetCanTake byttes ved hver visning; bare tallene skal styre.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myLeft, me.canTake]);
+
   // «Spør» i kollegalisten: velg type på nytt, rettet mot den kollegaen.
   useEffect(() => {
     if (askTarget) {
@@ -137,7 +150,9 @@ export function HelpSection({
   const placeName = (id: string) => placeNameFrom(places, id);
   const phoneOf = (memberUid: string) => members.find((m) => m.uid === memberUid)?.phone;
   const anyoneFree = members.some((m) => m.uid !== uid && shownStatus(m, now) === 'ledig');
-  const kindText = (r: HelpRequest) => helpKindName(r.kind, r.count, r.helpersNeeded);
+  const kindText = (r: HelpRequest) => helpKindName(r.kind, shownCount(r), r.helpersNeeded);
+  /** Kan bare noen av pasientene tas (Rikard 9. des)? Gamle forespørsler har ikke `left`. */
+  const partial = (r: HelpRequest) => typeof r.left === 'number';
 
   async function run(key: string, action: () => Promise<unknown>) {
     setBusy(key);
@@ -184,14 +199,16 @@ export function HelpSection({
     setNotifyAll(!askTarget && !anyoneFree);
   }
 
-  function accept(r: HelpRequest, text?: string) {
+  function accept(r: HelpRequest, text?: string, take?: number) {
     run(r.id, async () => {
-      const ok = await acceptRequest(team, r.id, uid, me.displayName, text);
+      const ok = await acceptRequest(team, r.id, uid, me.displayName, text, take);
       if (!ok) {
         setNotice(
-          r.kind === 'kapasitet'
-            ? `Noen har allerede tatt imot tilbudet fra ${r.fromName}.`
-            : `Nok hjelpere kommer allerede til ${r.fromName}.`,
+          partial(r)
+            ? `Noen andre rakk å ta først. Se kortet fra ${r.fromName} på nytt.`
+            : r.kind === 'kapasitet'
+              ? `Noen har allerede tatt imot tilbudet fra ${r.fromName}.`
+              : `Nok hjelpere kommer allerede til ${r.fromName}.`,
         );
         return;
       }
@@ -265,22 +282,42 @@ export function HelpSection({
     );
   }
 
+  /** Tilbud om å ta pasienter: «1 pasient fra Rikard, 1 pasient fra Kari». */
+  function fromWhom(r: HelpRequest) {
+    return r.helperNames
+      .map((name, i) => {
+        const n = tookAt(r, i);
+        return n ? `${patients(n)} fra ${name}` : name;
+      })
+      .join(', ');
+  }
+
+  /** Hvem som har tatt hva på min forespørsel. */
+  function takenLine(r: HelpRequest) {
+    if (r.kind === 'kapasitet') {
+      if (!partial(r)) return `✓ ${r.helperNames.join(', ')} tar imot`;
+      // Tilbudet mitt: de andre gir meg pasienter.
+      return `✓ Du tar ${fromWhom(r)}`;
+    }
+    if (partial(r)) return `✓ ${takersText(r)}`;
+    return `✓ ${helpersText(r.helperNames)}`;
+  }
+
   function myRequest(r: HelpRequest) {
     const done = r.state === 'accepted';
     const missing = r.helpersNeeded - r.helperUids.length;
     return (
       <View style={[styles.card, done ? styles.cardDone : styles.cardWaiting]}>
         <Text style={styles.bigLine}>
-          {r.kind === 'kapasitet'
-            ? r.helperNames.length > 0
-              ? `✓ ${r.helperNames.join(', ')} tar imot`
-              : 'Du tilbyr å ta pasienter'
-            : r.helperNames.length > 0
-              ? `✓ ${helpersText(r.helperNames)}`
+          {r.helperNames.length > 0
+            ? takenLine(r)
+            : r.kind === 'kapasitet'
+              ? 'Du tilbyr å ta pasienter'
               : 'Du ber om hjelp'}
         </Text>
         <Text style={styles.detail}>
-          {kindText(r)} · {placeName(r.place)} · {ago(r.createdAt, now)}
+          {helpKindName(r.kind, r.count, r.helpersNeeded)} · {placeName(r.place)} ·{' '}
+          {ago(r.createdAt, now)}
         </Text>
         {r.note && <Text style={styles.note}>«{r.note}»</Text>}
         {r.toName && <Text style={styles.tag}>Spurt direkte: {r.toName}</Text>}
@@ -288,7 +325,9 @@ export function HelpSection({
         {!done && (
           <Text style={styles.detail}>
             {r.helperNames.length > 0
-              ? `Venter på ${missing} til …`
+              ? partial(r)
+                ? `${leftText(r.kind, r.left)} …`
+                : `Venter på ${missing} til …`
               : r.toName
                 ? `Venter på svar fra ${r.toName} …`
                 : anyoneFree || r.notifyAll
@@ -594,6 +633,45 @@ export function HelpSection({
     );
   }
 
+  /**
+   * «Ta 1 · Ta 2 · Ta 3»: velg hvor mange av pasientene (Rikard 9. des). Ett trykk; resten blir
+   * stående på kortet for andre.
+   */
+  function takeButtons(r: HelpRequest, quiet: boolean) {
+    const left = r.left ?? 0;
+    const offer = r.kind === 'kapasitet';
+    return (
+      <View style={styles.takeBox}>
+        <Text style={styles.takeLabel}>
+          {offer ? `Hvor mange skal ${r.fromName} ta?` : 'Hvor mange tar du?'}
+        </Text>
+        <View style={styles.takeRow}>
+          {Array.from({ length: left }, (_, i) => i + 1).map((n) => (
+            <Pressable
+              key={n}
+              accessibilityRole="button"
+              accessibilityLabel={
+                offer
+                  ? `${r.fromName} tar ${patients(n)} for meg`
+                  : `Jeg tar ${patients(n)} for ${r.fromName}`
+              }
+              disabled={busy === r.id}
+              onPress={() => accept(r, undefined, n)}
+              style={({ pressed }) => [
+                styles.take,
+                quiet && styles.takeQuiet,
+                pressed && { opacity: 0.8 },
+              ]}>
+              <Text style={[styles.takeText, quiet && styles.takeTextQuiet]}>
+                {n === left && n > 1 ? `Alle ${n}` : `Ta ${n}`}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+    );
+  }
+
   // «Spør» en bestemt kollega: alle typer unntatt «Tungt løft», pluss tilbud om å ta pasienter.
   const kinds: { id: HelpKind; navn: string }[] = askTarget
     ? [
@@ -626,21 +704,38 @@ export function HelpSection({
       {helping.map((r) => {
         const others = r.helperNames.filter((_, i) => r.helperUids[i] !== uid);
         const fromPhone = phoneOf(r.fromUid);
+        const took = tookAt(r, r.helperUids.indexOf(uid));
         return (
           <View key={r.id} style={[styles.card, styles.cardDone]}>
             <Text style={styles.bigLine}>
               {r.kind === 'kapasitet'
-                ? `${r.fromName} tar pasienter for deg`
-                : `Du skal hjelpe ${r.fromName}`}
+                ? took
+                  ? `${r.fromName} tar ${patients(took)} for deg`
+                  : `${r.fromName} tar pasienter for deg`
+                : took
+                  ? `Du tar ${patients(took)} for ${r.fromName}`
+                  : `Du skal hjelpe ${r.fromName}`}
             </Text>
             <Text style={styles.detail}>
-              {kindText(r)} · {placeName(r.place)}
+              {took ? placeName(r.place) : `${kindText(r)} · ${placeName(r.place)}`}
             </Text>
             {r.note && <Text style={styles.note}>«{r.note}»</Text>}
-            {others.length > 0 && <Text style={styles.detail}>Sammen med {others.join(', ')}</Text>}
+            {others.length > 0 && (
+              <Text style={styles.detail}>
+                {partial(r) ? 'Også: ' : 'Sammen med '}
+                {partial(r)
+                  ? takersText({
+                      helperNames: r.helperNames.filter((_, i) => r.helperUids[i] !== uid),
+                      takes: r.takes?.filter((_, i) => r.helperUids[i] !== uid),
+                    })
+                  : others.join(', ')}
+              </Text>
+            )}
             {r.state === 'open' && (
               <Text style={styles.detail}>
-                Venter på {r.helpersNeeded - r.helperUids.length} til …
+                {partial(r)
+                  ? leftText(r.kind, r.left)
+                  : `Venter på ${r.helpersNeeded - r.helperUids.length} til …`}
               </Text>
             )}
             {fromPhone && (
@@ -734,7 +829,11 @@ export function HelpSection({
               {r.note && <Text style={styles.note}>«{r.note}»</Text>}
               {r.helperNames.length > 0 && (
                 <Text style={styles.detail}>
-                  {helpersText(r.helperNames)}, trenger {r.helpersNeeded - r.helperUids.length} til
+                  {partial(r)
+                    ? offer
+                      ? `Har allerede ${fromWhom(r)}`
+                      : `${takersText(r)} allerede`
+                    : `${helpersText(r.helperNames)}, trenger ${r.helpersNeeded - r.helperUids.length} til`}
                 </Text>
               )}
               {quiet && (
@@ -742,15 +841,27 @@ export function HelpSection({
               )}
               {replies(
                 r,
-                offer
+                offer || r.kind === 'pasienter'
                   ? []
                   : QUICK_COME.map((label) => ({ label, onPress: () => accept(r, label) })),
-                <BigButton
-                  title={offer ? 'Ja, ta mine pasienter' : 'Jeg kommer'}
-                  variant={quiet ? 'secondary' : undefined}
-                  busy={busy === r.id}
-                  onPress={() => accept(r)}
-                />,
+                partial(r) && (r.left ?? 0) > 1 ? (
+                  takeButtons(r, quiet)
+                ) : (
+                  <BigButton
+                    title={
+                      offer
+                        ? partial(r)
+                          ? 'Ja, ta 1 av mine'
+                          : 'Ja, ta mine pasienter'
+                        : r.kind === 'pasienter' && partial(r)
+                          ? 'Jeg tar pasienten'
+                          : 'Jeg kommer'
+                    }
+                    variant={quiet ? 'secondary' : undefined}
+                    busy={busy === r.id}
+                    onPress={() => accept(r)}
+                  />
+                ),
               )}
             </View>
           );
@@ -885,6 +996,22 @@ const styles = StyleSheet.create({
   needWhere: { fontSize: 16, color: colors.text2 },
   numberBox: { gap: 8 },
   numbers: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  takeBox: { gap: 6 },
+  takeLabel: { fontSize: 15, fontWeight: '700', color: colors.text },
+  takeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  take: {
+    flexGrow: 1,
+    minWidth: 64,
+    minHeight: 48,
+    paddingHorizontal: 10,
+    borderRadius: radius.md,
+    backgroundColor: HELP_BLUE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  takeQuiet: { backgroundColor: colors.card, borderWidth: 2, borderColor: colors.borderStrong },
+  takeText: { fontSize: 17, fontWeight: '800', color: '#FFFFFF' },
+  takeTextQuiet: { color: colors.text },
   number: {
     minWidth: 52,
     minHeight: 52,

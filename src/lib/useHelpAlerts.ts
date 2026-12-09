@@ -66,7 +66,7 @@ export function useHelpAlerts(
     } else {
       show({
         tone: 'kommer',
-        title: answerTitle(last.request.kind, last.name),
+        title: answerTitle(last.request.kind, last.name, last.took),
         detail: last.text ? `«${last.text}» · ${describe(last.request)}` : describe(last.request),
       });
     }

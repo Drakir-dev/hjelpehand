@@ -39,6 +39,7 @@ import {
 import { addPlace, useTeamPlaces } from '@/lib/places';
 import { useTodaysRequests, type HelpRequest } from '@/lib/requests';
 import { helpKindName } from '@/config/helpKinds';
+import { shownCount } from '@/lib/requestTypes';
 import { STATUS_INFO } from '@/config/statuses';
 import { placeNameFrom } from '@/lib/places';
 import { clearListenError, useConnectionProblem } from '@/lib/connection';
@@ -90,7 +91,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   const myShownStatus = me ? shownStatus(me, now) : 'ikke_pa_jobb';
   const [askTarget, setAskTarget] = useState<{ uid: string; name: string } | null>(null);
   const describeRequest = (r: HelpRequest) =>
-    `${helpKindName(r.kind, r.count, r.helpersNeeded)} · ${placeNameFrom(places, r.place)}`;
+    `${helpKindName(r.kind, shownCount(r), r.helpersNeeded)} · ${placeNameFrom(places, r.place)}`;
   const alerts = useHelpAlerts(requests, uid, myShownStatus, describeRequest);
   const [error, setError] = useState<string | null>(null);
   // Fast «Be om hjelp» nederst (valgt 8. des): vises når hjelpetypene er utenfor skjermen.

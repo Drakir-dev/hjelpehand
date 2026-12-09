@@ -1,11 +1,18 @@
 // Ren logikk for varseltjenesten (ingen nett, ingen krypto). Testes i tests/push-logic.test.ts.
 // Bruker de samme reglene som appen: hvem som skal varsles (alerts.ts) og arbeidsdag (workDay.ts).
 import { inConversation, shouldAlertMe } from '../../src/lib/alerts';
-import { toReplies, type HelpRequest } from '../../src/lib/requestTypes';
+import {
+  shownCount,
+  toReplies,
+  toTakes,
+  tookAt,
+  type HelpRequest,
+} from '../../src/lib/requestTypes';
 import { shownStatus, type Status } from '../../src/lib/workDay';
 import {
   answerTitle,
   helpKindName,
+  leftText,
   newAlertTitle,
   type HelpKind,
 } from '../../src/config/helpKinds';
@@ -69,6 +76,8 @@ export function toRequest(d: FsDoc): HelpRequest {
     helperUids: strings(f.helperUids),
     helperNames: strings(f.helperNames),
     replies: toReplies(f.replies),
+    left: typeof f.left === 'number' ? f.left : undefined,
+    takes: toTakes(f.takes),
   };
 }
 
@@ -120,7 +129,7 @@ export function planPush(
   placeName: string,
   now: Date,
 ): Plan {
-  const what = `${helpKindName(r.kind, r.count, r.helpersNeeded)} · ${placeName}`;
+  const what = `${helpKindName(r.kind, shownCount(r), r.helpersNeeded)} · ${placeName}`;
   if (event === 'ny') {
     if (r.fromUid !== callerUid) return { ok: false, status: 403, reason: 'ikke din' };
     if (r.state !== 'open') return { ok: false, status: 409, reason: 'ikke åpen' };
@@ -161,11 +170,14 @@ export function planPush(
   if (r.state === 'closed') return { ok: false, status: 409, reason: 'avsluttet' };
   // Skrev hjelperen et svar samtidig («Kommer om 5 min»), står det først i teksten.
   const said = r.replies.filter((x) => x.uid === callerUid).pop()?.text;
+  // Tok hjelperen bare noen av pasientene, står det som gjenstår i teksten (Rikard 9. des).
+  const rest = leftText(r.kind, r.left);
+  const kindLine = rest ? `${rest} · ${placeName}` : what;
   return {
     ok: true,
     recipients: [r.fromUid],
-    title: answerTitle(r.kind, r.helperNames[i] ?? 'Noen'),
-    body: said ? `«${said}» · ${what}` : what,
+    title: answerTitle(r.kind, r.helperNames[i] ?? 'Noen', tookAt(r, i)),
+    body: said ? `«${said}» · ${kindLine}` : kindLine,
     tag: `kommer-${r.id}-${callerUid}`,
   };
 }
