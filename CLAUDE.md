@@ -134,7 +134,9 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - Én felles tråd for teamet, også utenom arbeidstid, i stedet for WhatsApp-gruppen. 💬 i toppen
   (med tall for nye meldinger, «sist sett» huskes lokalt) åpner `ChatScreen.tsx` som egen skjerm.
 - Variant A fra skissen (https://claude.ai/artifact/CK42RStCMEamAZvzhoCY65) med ukelinja
-  «Borte denne uka» øverst (kan skjules). Hurtigknapper: 🤒 Syk (I dag / I morgen, etter kl. 14 er I morgen valgt; i dag kan sette deg Borte),
+  «Fravær denne uka · N borte» øverst (Rikard 9. des: åpen når noen er borte, skjult helt når ingen er
+  borte og ingenting skjer i dag; kan lukkes). Hurtigknappene har ikon over kort tekst (Syk, Fravær,
+  Bytte, Forsinket, Arrangement) så de står på én rad. Hurtigknapper: 🤒 Syk (I dag / I morgen, etter kl. 14 er I morgen valgt; i dag kan sette deg Borte),
   🌴 Fravær (Ferie/Kurs/Avspasering/Permisjon/Annet, fra–til), 🔁 Bytter vakt (andre svarer
   «Jeg kan», som blir en vanlig melding) og ⏰ Kommer sent (i dag/i morgen, klokkeslett).
 - Meldinger slettes **ikke** av seg selv og kan søkes opp (🔍, «Søk lenger tilbake» henter én
@@ -352,7 +354,8 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
 - Kollegalisten viser alle i teamet (også Ikke på jobb, nedtonet nederst), med faner
   Alle / Ledige («Bare min post» er fjernet, Rikard 9. des: den ble ikke brukt). Rydding av listen (tilbakemelding 8. des):
   to linjer per person (navn + klokkeslett for siste oppdatering; status + sted), «Spør» er en smal
-  kantknapp, Usikker og Borte samles nederst i «Ikke aktive nå (N)» som er lukket til man åpner den,
+  kantknapp (har noen i lista telefonnummer, står det tom plass der 📞 mangler, så «Spør» står på
+  linje; Rikard 9. des), Usikker og Borte samles nederst i «Ikke aktive nå (N)» som er lukket til man åpner den,
   og merket «Ny» vises bare når de fleste i teamet ikke er nye. Ikke på jobb heter «Borte» overalt i appen. Initialer i
   statusfarge, «Spør»-knapp ved de som er Ledig, og 📞 når nummer finnes.
 - Tilgjengelighet: bruk `aria-checked`/`aria-selected`/`aria-expanded`, ikke `accessibilityState`
