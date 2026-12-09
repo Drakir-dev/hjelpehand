@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   prompt: { gap: 10, borderWidth: 1, borderColor: colors.help },
   title: { fontSize: 18, fontWeight: '700', color: colors.text },
   text: { fontSize: 15, color: colors.muted },
-  ok: { fontSize: 16, fontWeight: '600', color: colors.primary },
+  ok: { fontSize: 16, fontWeight: '600', color: colors.link },
   error: { fontSize: 15, color: colors.danger },
   settings: { gap: 8 },
 });

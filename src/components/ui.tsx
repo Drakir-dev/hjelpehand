@@ -14,29 +14,9 @@ import {
 
 import { callPhone } from '@/lib/phone';
 
-export const colors = {
-  text: '#0F172A',
-  // Litt mørkere enn før, så grå tekst holder WCAG AA også på den lyseblå bakgrunnen.
-  muted: '#556274',
-  border: '#E2E8F0',
-  borderStrong: '#CBD5E1',
-  // Én blåfarge for alt man kan trykke på (valgt 8. des, design F).
-  primary: '#0369A1',
-  primarySoft: '#E0F2FE',
-  primaryDark: '#075985',
-  /** Det blå toppfeltet. */
-  brand: '#075985',
-  help: '#0369A1',
-  helpSoft: '#E0F2FE',
-  danger: '#B91C1C',
-  warningBg: '#FEF3C7',
-  warningBorder: '#F59E0B',
-  successBg: '#DCFCE7',
-  successBorder: '#16A34A',
-  background: '#F0F7FC',
-  card: '#FFFFFF',
-  input: '#F8FAFC',
-};
+import { colors } from '@/config/colors';
+
+export { colors };
 
 export const radius = { sm: 12, md: 16, lg: 22, pill: 999 };
 
@@ -172,7 +152,7 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
   },
   primary: { backgroundColor: colors.primary },
-  secondary: { backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: colors.borderStrong },
+  secondary: { backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.borderStrong },
   disabled: { opacity: 0.45 },
   pressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },
   buttonText: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },

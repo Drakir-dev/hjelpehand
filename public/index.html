@@ -10,8 +10,16 @@
     <!-- Hjemskjerm-app (iPhone og Android). -->
     <link rel="manifest" href="/manifest.json" />
     <meta name="theme-color" content="#075985" />
-    <!-- Appen har bare lyse farger. Hindrer at Samsung/Chrome gjør den mørk automatisk. -->
-    <meta name="color-scheme" content="only light" />
+    <!-- Appen har egne lyse og mørke farger (mørk modus 8. des). «light dark» hindrer at
+         Samsung/Chrome mørklegger appen på egen hånd i tillegg. -->
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Mørk/lys valgt under ⚙ settes før appen tegnes, så skjermen ikke blinker hvit.
+      try {
+        var t = localStorage.getItem('hh-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -20,13 +28,20 @@
     <link rel="icon" type="image/png" href="/icon-192.png" />
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
     <style id="expo-reset">
-      :root {
-        color-scheme: only light;
-      }
       html,
       body {
         height: 100%;
-        background-color: #ffffff;
+        background-color: #f0f7fc;
+      }
+      @media (prefers-color-scheme: dark) {
+        html:not([data-theme='light']),
+        html:not([data-theme='light']) body {
+          background-color: #0a1222;
+        }
+      }
+      html[data-theme='dark'],
+      html[data-theme='dark'] body {
+        background-color: #0a1222;
       }
       body {
         overflow: hidden;

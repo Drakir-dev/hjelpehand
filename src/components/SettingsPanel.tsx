@@ -10,6 +10,8 @@ import { removePlace, type Place } from '@/lib/places';
 import { shareInvite } from '@/lib/invite';
 import { openTestbank } from '@/lib/testbank';
 import { MAX_NAME_LENGTH, leaveTeam } from '@/lib/team';
+import { THEME_LABELS, type ThemeMode } from '@/config/theme';
+import { getThemeMode, setThemeMode, themeChoiceAvailable } from '@/lib/themeMode';
 
 type Props = {
   team: string;
@@ -48,6 +50,12 @@ export function SettingsPanel({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [inviteMsg, setInviteMsg] = useState<string | null>(null);
+  const [theme, setTheme] = useState<ThemeMode>(getThemeMode);
+
+  function chooseTheme(mode: ThemeMode) {
+    setThemeMode(mode);
+    setTheme(mode);
+  }
 
   const nameChanged = name.trim().length > 0 && name.trim() !== currentName;
 
@@ -163,6 +171,35 @@ export function SettingsPanel({
       </Text>
       <BigButton title="🔔 Test varsel" variant="secondary" onPress={onTestAlert} />
 
+      {themeChoiceAvailable && (
+        <>
+          <Text style={styles.label}>Utseende</Text>
+          <Text style={styles.hint}>«Som telefonen» blir mørk når telefonen er i mørk modus.</Text>
+          <View style={styles.themeRow} accessibilityRole="radiogroup">
+            {(Object.keys(THEME_LABELS) as ThemeMode[]).map((m) => {
+              const on = theme === m;
+              return (
+                <Pressable
+                  key={m}
+                  accessibilityRole="radio"
+                  aria-checked={on}
+                  onPress={() => chooseTheme(m)}
+                  style={({ pressed }) => [
+                    styles.themeChip,
+                    on && styles.themeChipOn,
+                    pressed && { opacity: 0.7 },
+                  ]}>
+                  <Text style={[styles.themeText, on && styles.themeTextOn]}>
+                    {m === 'light' ? '☀️ ' : m === 'dark' ? '🌙 ' : '📱 '}
+                    {THEME_LABELS[m]}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      )}
+
       {customPlaces.length > 0 && (
         <View style={styles.places}>
           <Text style={styles.label}>Steder teamet har lagt til</Text>
@@ -221,9 +258,24 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     paddingHorizontal: 14,
     fontSize: 18,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.card,
     color: colors.text,
   },
+  themeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  themeChip: {
+    flexGrow: 1,
+    minHeight: 48,
+    paddingHorizontal: 12,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  themeChipOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  themeText: { fontSize: 16, fontWeight: '700', color: colors.text },
+  themeTextOn: { color: colors.primaryDark },
   places: { gap: 8 },
   placeRow: {
     flexDirection: 'row',

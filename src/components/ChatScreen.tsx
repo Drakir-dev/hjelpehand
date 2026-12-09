@@ -70,11 +70,11 @@ type Props = {
 type Mode = null | 'syk' | 'fravaer' | 'bytte' | 'sent' | 'event';
 
 const QUICK: { mode: Exclude<Mode, null>; label: string; bg: string; fg: string }[] = [
-  { mode: 'syk', label: '🤒 Syk', bg: '#FEE2E2', fg: '#991B1B' },
-  { mode: 'fravaer', label: '🌴 Fravær', bg: '#EDE9FE', fg: '#5B21B6' },
-  { mode: 'bytte', label: '🔁 Bytter vakt', bg: '#FEF3C7', fg: '#92400E' },
+  { mode: 'syk', label: '🤒 Syk', bg: colors.redBg, fg: colors.red },
+  { mode: 'fravaer', label: '🌴 Fravær', bg: colors.purpleBg, fg: colors.purple },
+  { mode: 'bytte', label: '🔁 Bytter vakt', bg: colors.warningBg, fg: colors.amber },
   { mode: 'sent', label: '⏰ Kommer sent', bg: colors.primarySoft, fg: colors.primaryDark },
-  { mode: 'event', label: '📌 Arrangement', bg: '#DCFCE7', fg: '#166534' },
+  { mode: 'event', label: '📌 Arrangement', bg: colors.greenTint, fg: colors.green },
 ];
 
 const PREF_TEXT: Record<ChatPref, { label: string; help: string }> = {
@@ -892,7 +892,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.16)',
   },
-  headBtnOn: { backgroundColor: '#FFFFFF' },
+  headBtnOn: { backgroundColor: colors.onBrand },
   headCol: { alignItems: 'center', gap: 2, minWidth: 52 },
   headLabel: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   bell: {
@@ -909,7 +909,7 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: radius.md,
     borderWidth: 2,
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
     gap: 2,
   },
   prefRowOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
@@ -936,7 +936,7 @@ const styles = StyleSheet.create({
     minHeight: 32,
   },
   weekTitle: { fontSize: 15, fontWeight: '800', color: colors.primaryDark },
-  weekToggle: { fontSize: 14, fontWeight: '700', color: colors.primary },
+  weekToggle: { fontSize: 14, fontWeight: '700', color: colors.link },
   week: { flexDirection: 'row', gap: 4 },
   weekDay: {
     flex: 1,
@@ -944,7 +944,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 6,
     borderRadius: 10,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.neutralBg,
     gap: 4,
   },
   weekToday: { borderWidth: 2, borderColor: colors.primary },
@@ -968,7 +968,7 @@ const styles = StyleSheet.create({
   bubbleMe: { backgroundColor: colors.primary, borderRadius: 18, borderBottomRightRadius: 4 },
   event: { backgroundColor: colors.card, borderRadius: 14, borderLeftWidth: 5, ...shadow },
   eventTitle: { fontSize: 16, fontWeight: '800', color: colors.text },
-  eventSub: { fontSize: 15, color: '#334155' },
+  eventSub: { fontSize: 15, color: colors.text2 },
   name: { fontSize: 14, fontWeight: '800', color: colors.primaryDark },
   text: { fontSize: 17, color: colors.text },
   textMe: { fontSize: 17, color: '#FFFFFF' },
@@ -990,7 +990,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: 14,
     borderRadius: radius.pill,
-    backgroundColor: '#FEE2E2',
+    backgroundColor: colors.redBg,
     justifyContent: 'center',
     alignSelf: 'flex-start',
   },
@@ -1046,7 +1046,7 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
-  info: { fontSize: 15, fontWeight: '700', color: '#166534' },
+  info: { fontSize: 15, fontWeight: '700', color: colors.green },
   error: { fontSize: 15, fontWeight: '700', color: colors.danger },
   muted: { fontSize: 15, color: colors.muted },
   form: { gap: 10, maxWidth: 560, width: '100%', alignSelf: 'center', padding: 12 },
@@ -1060,7 +1060,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     borderWidth: 2,
     borderColor: colors.border,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.card,
     justifyContent: 'center',
   },
   chipOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
@@ -1080,6 +1080,6 @@ const styles = StyleSheet.create({
   boxTick: { color: '#FFFFFF', fontSize: 18, fontWeight: '800' },
   checkText: { fontSize: 17, fontWeight: '700', color: colors.text },
   calLink: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
-  calLinkText: { fontSize: 15, fontWeight: '800', color: colors.primary },
+  calLinkText: { fontSize: 15, fontWeight: '800', color: colors.link },
   pressed: { opacity: 0.8 },
 });

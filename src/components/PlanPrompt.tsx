@@ -125,9 +125,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primarySoft,
     ...shadow,
   },
-  label: { fontSize: 13, fontWeight: '800', letterSpacing: 0.6, color: colors.primary },
+  label: { fontSize: 13, fontWeight: '800', letterSpacing: 0.6, color: colors.link },
   big: { fontSize: 20, fontWeight: '800', color: colors.text },
   detail: { fontSize: 16, color: colors.text },
   link: { minHeight: 48, justifyContent: 'center', alignSelf: 'center', paddingHorizontal: 8 },
-  linkText: { fontSize: 16, fontWeight: '700', color: colors.primary },
+  linkText: { fontSize: 16, fontWeight: '700', color: colors.link },
 });

@@ -469,10 +469,10 @@ const REPEAT_GROUPS: { title: string; types: PlanType[] }[] = [
 ];
 
 const TAG_COLORS: Record<PlanType, { bg: string; fg: string }> = {
-  mote: { bg: '#EDE9FE', fg: '#5B21B6' },
+  mote: { bg: colors.purpleBg, fg: colors.purple },
   poliklinikk: { bg: colors.primarySoft, fg: colors.primaryDark },
-  fleks: { bg: '#F1F5F9', fg: '#475569' },
-  annet: { bg: colors.warningBg, fg: '#92400E' },
+  fleks: { bg: colors.neutralBg, fg: colors.text3 },
+  annet: { bg: colors.warningBg, fg: colors.amber },
 };
 
 /** Lite merke med typen, så møter skiller seg fra poliklinikk og fleks. */
@@ -513,7 +513,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { alignSelf: 'center' },
   link: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 },
-  linkText: { fontSize: 16, fontWeight: '700', color: colors.primary },
+  linkText: { fontSize: 16, fontWeight: '700', color: colors.link },
   clinic: {
     borderRadius: radius.md,
     borderWidth: 1.5,
@@ -524,8 +524,8 @@ const styles = StyleSheet.create({
   },
   clinicOpen: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   clinicHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
-  clinicAction: { fontSize: 16, fontWeight: '800', color: colors.primary },
-  clinicDone: { color: '#166534' },
+  clinicAction: { fontSize: 16, fontWeight: '800', color: colors.link },
+  clinicDone: { color: colors.green },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -545,7 +545,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     borderWidth: 2,
     borderColor: colors.borderStrong,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 12,

@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     fontSize: 18,
     color: colors.text,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.card,
   },
   tip: { backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: 16, gap: 6 },
   tipTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
