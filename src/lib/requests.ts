@@ -191,6 +191,34 @@ export async function acceptRequest(
 }
 
 /**
+ * «Angre» / «Jeg kan likevel ikke» (Rikard 9. des): tar meg ut av hjelperne. Det jeg tok legges
+ * tilbake, og forespørselen blir åpen igjen. Gir `false` hvis jeg ikke er med (eller den er lukket).
+ */
+export async function withdrawRequest(team: string, id: string, uid: string) {
+  const ref = doc(db, 'teams', team, 'requests', id);
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return false;
+    const d = snap.data();
+    const uids: string[] = Array.isArray(d.helperUids) ? d.helperUids : [];
+    const i = uids.indexOf(uid);
+    if (i < 0 || d.state === 'closed') return false;
+    const without = <T>(l: T[]) => l.filter((_, j) => j !== i);
+    const names: string[] = Array.isArray(d.helperNames) ? d.helperNames : [];
+    const takes: number[] = Array.isArray(d.takes) ? d.takes : [];
+    tx.update(ref, {
+      helperUids: without(uids),
+      helperNames: without(names),
+      state: 'open',
+      ...(typeof d.left === 'number'
+        ? { left: d.left + (takes[i] ?? 0), takes: without(takes) }
+        : {}),
+    });
+    return true;
+  });
+}
+
+/**
  * Fritekstsvar under en forespørsel. Transaksjon, så svaret alltid legges bakerst.
  * Gir `false` hvis forespørselen er avsluttet eller full av svar.
  */

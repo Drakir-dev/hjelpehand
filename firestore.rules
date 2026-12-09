@@ -128,6 +128,28 @@ service cloud.firestore {
         && (!('canTake' in d) || (d.canTake is int && d.canTake >= 1 && d.canTake <= 6));
     }
 
+    // «Angre» / «Jeg kan likevel ikke» (Rikard 9. des): hjelper nr. i tar seg selv ut av
+    // forespørselen. Samme plass fjernes fra helperUids, helperNames og takes, og det jeg tok
+    // legges tilbake i left. Reglene kan ikke finne plassen selv, så vi prøver plass 0–5.
+    function withoutAt(l, i) {
+      return l.size() == 1 ? []
+        : (i == 0 ? l[1:l.size()]
+          : (i == l.size() - 1 ? l[0:i] : l[0:i].concat(l[i + 1:l.size()])));
+    }
+    function withdrawAt(o, n, i) {
+      return o.helperUids.size() > i
+        && o.helperUids[i] == request.auth.uid
+        && n.helperUids == withoutAt(o.helperUids, i)
+        && n.helperNames == withoutAt(o.helperNames, i)
+        && ('left' in o
+              ? (n.takes == withoutAt(o.takes, i) && n.left == o.left + o.takes[i])
+              : !('left' in n) && !('takes' in n));
+    }
+    function validWithdraw(o, n) {
+      return withdrawAt(o, n, 0) || withdrawAt(o, n, 1) || withdrawAt(o, n, 2)
+        || withdrawAt(o, n, 3) || withdrawAt(o, n, 4) || withdrawAt(o, n, 5);
+    }
+
     // Navnet til et medlem, slik det står i medlemsdokumentet. Brukes så ingen kan sende
     // eller svare i en annens navn.
     function memberName(team, uid) {
@@ -523,6 +545,15 @@ service cloud.firestore {
                 || request.auth.uid in resource.data.helperUids)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replies'])
           && validNewReply(team, resource.data.get('replies', []), request.resource.data.replies);
+
+        // «Angre» / «Jeg kan likevel ikke»: en hjelper trekker seg. Forespørselen blir åpen igjen.
+        allow update: if isMember(team)
+          && resource.data.state in ['open', 'accepted']
+          && request.auth.uid in resource.data.helperUids
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['state', 'helperUids', 'helperNames', 'left', 'takes'])
+          && request.resource.data.state == 'open'
+          && validWithdraw(resource.data, request.resource.data);
 
         // «Avslutt»: den som spurte lukker sin egen forespørsel. Bare state endres.
         allow update: if signedIn()
