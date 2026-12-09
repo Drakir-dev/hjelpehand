@@ -54,7 +54,6 @@ export function FeedbackSection({ team, uid, name, isAdmin, now }: Props) {
       <Text style={styles.label}>Forslag eller feil?</Text>
       {!open ? (
         <>
-          <Text style={styles.hint}>Si fra hva som kan bli bedre, eller hva som ikke virker.</Text>
           <BigButton
             title="💬 Gi tilbakemelding"
             variant="secondary"
@@ -120,12 +119,21 @@ export function FeedbackSection({ team, uid, name, isAdmin, now }: Props) {
   );
 }
 
-/** Bare for admin. Lytter bare mens menyen er åpen. */
+/**
+ * Bare for admin. Én lukket rad «📥 Tilbakemeldinger · 1 ny ▸» som åpnes ved trykk. Hver
+ * tilbakemelding er én kort rad (ikon, navn, første linje); trykk viser hele teksten med
+ * «✓ Ferdig» og «Slett». Ferdige ligger bak «Vis ferdige». Lytter bare mens menyen er åpen.
+ */
 function AdminFeedback({ team, now }: { team: string; now: Date }) {
   const list = useFeedback(team, true);
+  const [open, setOpen] = useState(false);
+  const [showDone, setShowDone] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const fresh = list.filter((f) => !f.done).length;
+  const fresh = list.filter((f) => !f.done);
+  const done = list.filter((f) => f.done);
+  const shown = showDone ? list : fresh;
 
   function run(p: Promise<unknown>) {
     setError(null);
@@ -134,56 +142,109 @@ function AdminFeedback({ team, now }: { team: string; now: Date }) {
 
   return (
     <View style={styles.box}>
-      <Text style={styles.label}>Tilbakemeldinger (admin){fresh > 0 ? ` · ${fresh} nye` : ''}</Text>
-      {list.length === 0 && <Text style={styles.hint}>Ingen tilbakemeldinger ennå.</Text>}
-      {list.map((f: Feedback) => (
-        <View key={f.id} style={[styles.item, f.done && styles.itemDone]}>
-          <Text style={styles.meta}>
-            {f.kind === 'feil' ? '🐞' : '💡'} {f.name}
-            {f.createdAt ? ` · ${ago(f.createdAt, now)}` : ''}
-            {f.done ? ' · ✓ Ferdig' : ''}
-          </Text>
-          <Text style={[styles.text, f.done && { color: colors.muted }]} selectable>
-            {f.text}
-          </Text>
-          <View style={styles.actions}>
-            {confirmId === f.id ? (
-              <>
+      <Pressable
+        accessibilityRole="button"
+        aria-expanded={open}
+        onPress={() => setOpen(!open)}
+        style={({ pressed }) => [styles.toggle, pressed && { opacity: 0.7 }]}>
+        <Text style={styles.toggleText}>
+          📥 Tilbakemeldinger
+          {fresh.length > 0 ? ` · ${fresh.length} ${fresh.length === 1 ? 'ny' : 'nye'}` : ''}
+        </Text>
+        <Text style={styles.toggleText}>{open ? '▾' : '▸'}</Text>
+      </Pressable>
+
+      {open && (
+        <>
+          {shown.length === 0 && (
+            <Text style={styles.hint}>
+              {list.length === 0 ? 'Ingen tilbakemeldinger ennå.' : 'Ingen nye.'}
+            </Text>
+          )}
+          {shown.map((f: Feedback) => {
+            const expanded = openId === f.id;
+            return (
+              <View key={f.id} style={[styles.item, f.done && styles.itemDone]}>
                 <Pressable
                   accessibilityRole="button"
+                  aria-expanded={expanded}
                   onPress={() => {
+                    setOpenId(expanded ? null : f.id);
                     setConfirmId(null);
-                    run(removeFeedback(team, f.id));
                   }}
-                  style={({ pressed }) => [styles.yes, pressed && { opacity: 0.8 }]}>
-                  <Text style={styles.yesText}>Ja, slett</Text>
+                  style={styles.itemHead}>
+                  <Text style={styles.meta} numberOfLines={1}>
+                    {f.kind === 'feil' ? '🐞' : '💡'} {f.name}
+                    {f.createdAt ? ` · ${ago(f.createdAt, now)}` : ''}
+                    {f.done ? ' · ✓' : ''}
+                  </Text>
+                  <Text
+                    style={[styles.text, f.done && { color: colors.muted }]}
+                    numberOfLines={expanded ? undefined : 1}
+                    selectable={expanded}>
+                    {f.text}
+                  </Text>
                 </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setConfirmId(null)}
-                  style={styles.action}>
-                  <Text style={styles.mutedText}>Avbryt</Text>
-                </Pressable>
-              </>
-            ) : (
-              <>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => run(setFeedbackDone(team, f.id, !f.done))}
-                  style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}>
-                  <Text style={styles.linkText}>{f.done ? 'Angre ferdig' : '✓ Ferdig'}</Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setConfirmId(f.id)}
-                  style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}>
-                  <Text style={styles.dangerText}>Slett</Text>
-                </Pressable>
-              </>
-            )}
-          </View>
-        </View>
-      ))}
+                {expanded && (
+                  <View style={styles.actions}>
+                    {confirmId === f.id ? (
+                      <>
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => {
+                            setConfirmId(null);
+                            setOpenId(null);
+                            run(removeFeedback(team, f.id));
+                          }}
+                          style={({ pressed }) => [styles.yes, pressed && { opacity: 0.8 }]}>
+                          <Text style={styles.yesText}>Ja, slett</Text>
+                        </Pressable>
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => setConfirmId(null)}
+                          style={styles.action}>
+                          <Text style={styles.mutedText}>Avbryt</Text>
+                        </Pressable>
+                      </>
+                    ) : (
+                      <>
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => {
+                            setOpenId(null);
+                            run(setFeedbackDone(team, f.id, !f.done));
+                          }}
+                          style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}>
+                          <Text style={styles.linkText}>
+                            {f.done ? 'Angre ferdig' : '✓ Ferdig'}
+                          </Text>
+                        </Pressable>
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => setConfirmId(f.id)}
+                          style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}>
+                          <Text style={styles.dangerText}>Slett</Text>
+                        </Pressable>
+                      </>
+                    )}
+                  </View>
+                )}
+              </View>
+            );
+          })}
+          {done.length > 0 && (
+            <Pressable
+              accessibilityRole="button"
+              aria-expanded={showDone}
+              onPress={() => setShowDone(!showDone)}
+              style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}>
+              <Text style={styles.linkText}>
+                {showDone ? 'Skjul ferdige' : `Vis ferdige (${done.length})`}
+              </Text>
+            </Pressable>
+          )}
+        </>
+      )}
       {error && <Text style={styles.error}>{error}</Text>}
     </View>
   );
@@ -222,7 +283,19 @@ const styles = StyleSheet.create({
   },
   warn: { fontSize: 13, fontWeight: '700', color: colors.danger },
   error: { fontSize: 15, fontWeight: '700', color: colors.danger },
-  item: { gap: 4, padding: 12, borderRadius: radius.sm, backgroundColor: colors.input },
+  toggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    minHeight: 52,
+    paddingHorizontal: 14,
+    borderRadius: radius.sm,
+    backgroundColor: colors.input,
+  },
+  toggleText: { fontSize: 16, fontWeight: '700', color: colors.text, flexShrink: 1 },
+  item: { borderRadius: radius.sm, backgroundColor: colors.input },
+  itemHead: { gap: 2, paddingHorizontal: 12, paddingVertical: 8, minHeight: 48 },
   itemDone: { opacity: 0.75 },
   meta: { fontSize: 14, color: colors.muted, fontWeight: '600' },
   text: { fontSize: 16, color: colors.text },

@@ -120,13 +120,13 @@ export function SettingsPanel({
     <View style={styles.panel}>
       <Text style={styles.heading}>Innstillinger</Text>
 
-      <FeedbackSection team={team} uid={uid} name={currentName} isAdmin={isAdmin} now={now} />
-
       <Text style={styles.label}>Testbank Fysio</Text>
       <Text style={styles.hint}>
         Tester med normverdier og ferdig tekst til DIPS. Åpnes i nettleseren.
       </Text>
       <BigButton title="🧪 Åpne Testbank" variant="secondary" onPress={openTestbank} />
+
+      <FeedbackSection team={team} uid={uid} name={currentName} isAdmin={isAdmin} now={now} />
 
       <Text style={styles.label}>Inviter kolleger</Text>
       <Text style={styles.hint}>
