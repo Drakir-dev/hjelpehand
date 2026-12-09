@@ -71,6 +71,10 @@ export function PlanPanel({
   const [adding, setAdding] = useState(false);
   /** Forklaringen vises bare når planen er tom, ellers bak ⓘ (Rikard 9. des). */
   const [showHelp, setShowHelp] = useState(false);
+  /** Avtalen som er trykket på (viser «Fjern»). */
+  const [picked, setPicked] = useState<string | null>(null);
+  /** «Resten av uka» er åpnet. */
+  const [showWeek, setShowWeek] = useState(false);
   /** Poliklinikk fra arbeidsplanen som er åpnet for å velge dager. */
   const [clinicPick, setClinicPick] = useState<{ clinic: Clinic; days: number[] } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -84,12 +88,18 @@ export function PlanPanel({
   }, []);
 
   const todays = items.filter((i) => occursOn(i, today)).sort((a, b) => a.start - b.start);
+  // Neste 6 dager (i dag står over), én gruppe per dag (avtaler som gjentas står på hver dag de gjelder).
+  const week = Array.from({ length: 6 }, (_, n) => addDays(today, n + 1))
+    .map((day) => ({
+      day,
+      list: items.filter((i) => occursOn(i, day)).sort((a, b) => a.start - b.start),
+    }))
+    .filter((g) => g.list.length > 0);
+  const weekEnd = addDays(today, 6);
   const later = items
-    .filter((i) => i.repeat === 'once' && (i.date ?? '') > today)
+    .filter((i) => i.repeat === 'once' && (i.date ?? '') > weekEnd)
     .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || a.start - b.start);
-  const repeating = items
-    .filter((i) => i.repeat !== 'once' && !occursOn(i, today))
-    .sort((a, b) => (a.weekday ?? 0) - (b.weekday ?? 0) || a.start - b.start);
+  const weekCount = week.reduce((n, g) => n + g.list.length, 0) + later.length;
 
   async function run(key: string, action: () => Promise<unknown>) {
     setBusy(key);
@@ -105,31 +115,52 @@ export function PlanPanel({
     }
   }
 
+  /** Én avtale: farget kant for typen, klokkeslett til venstre. Trykk viser «Fjern» (9. des). */
   function row(i: PlanItem) {
+    const t = PLAN_TYPES.find((x) => x.id === i.type);
+    const open = picked === i.id;
+    const place = i.place ? placeNameFrom(places, i.place) : null;
     return (
-      <View key={i.id} style={styles.item}>
-        <View style={styles.flex}>
-          <TypeTag type={i.type} />
-          <Text style={styles.itemTime}>
-            {clock(i.start)}–{clock(i.start + i.minutes)} {itemName(i)}
-          </Text>
-          <Text style={styles.itemSub}>
-            {[
-              i.place ? placeNameFrom(places, i.place) : null,
-              i.repeat === 'once' ? dateText(i.date ?? today, today) : repeatText(i),
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </Text>
-        </View>
+      <View key={i.id} style={[styles.item, open && styles.itemOpen]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Fjern ${itemName(i)} ${clock(i.start)}`}
-          disabled={busy === i.id}
-          onPress={() => run(i.id, () => removePlanItem(team, i.id))}
-          style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}>
-          <Text style={styles.linkText}>{busy === i.id ? '…' : 'Fjern'}</Text>
+          aria-expanded={open}
+          accessibilityLabel={`${clock(i.start)} til ${clock(i.start + i.minutes)} ${itemName(i)}${place ? `, ${place}` : ''}. Trykk for å fjerne.`}
+          onPress={() => setPicked(open ? null : i.id)}
+          style={({ pressed }) => [styles.itemRow, pressed && styles.pressed]}>
+          <View style={[styles.stripe, { backgroundColor: TAG_COLORS[i.type].fg }]} />
+          <View style={styles.timeCol}>
+            <Text style={styles.timeStart}>{clock(i.start)}</Text>
+            <Text style={styles.timeEnd}>{clock(i.start + i.minutes)}</Text>
+          </View>
+          <View style={styles.flex}>
+            <Text style={styles.itemName}>{itemName(i)}</Text>
+            {place && (
+              <Text style={styles.itemSub}>
+                {t?.emoji} {place}
+              </Text>
+            )}
+          </View>
         </Pressable>
+        {open && (
+          <View style={styles.itemActions}>
+            <Text style={[styles.itemSub, styles.flex]}>
+              {i.repeat === 'once'
+                ? `Bare ${dateText(i.date ?? today, today).toLowerCase()}`
+                : repeatText(i)}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Fjern ${itemName(i)} ${clock(i.start)}`}
+              disabled={busy === i.id}
+              onPress={async () => {
+                if (await run(i.id, () => removePlanItem(team, i.id))) setPicked(null);
+              }}
+              style={({ pressed }) => [styles.removeBtn, pressed && styles.pressed]}>
+              <Text style={styles.removeText}>{busy === i.id ? '…' : 'Fjern'}</Text>
+            </Pressable>
+          </View>
+        )}
       </View>
     );
   }
@@ -413,27 +444,57 @@ export function PlanPanel({
 
       {error && <Text style={styles.error}>{error}</Text>}
 
-      <SectionLabel>I dag</SectionLabel>
-      {todays.length === 0 ? (
-        <Text style={styles.empty}>Ingenting i planen i dag.</Text>
-      ) : (
-        todays.map(row)
+      <View style={styles.todayBox}>
+        <Text style={styles.todayTitle} accessibilityRole="header">
+          I dag · {WEEKDAY_NAMES[weekdayOf(today) - 1]}
+        </Text>
+        {todays.length === 0 ? (
+          <Text style={styles.empty}>Ingenting i planen i dag.</Text>
+        ) : (
+          todays.map(row)
+        )}
+      </View>
+
+      {weekCount > 0 && (
+        <Pressable
+          accessibilityRole="button"
+          aria-expanded={showWeek}
+          onPress={() => setShowWeek((v) => !v)}
+          style={({ pressed }) => [styles.weekHead, pressed && styles.pressed]}>
+          <Text style={[styles.weekTitle, styles.flex]}>Resten av uka</Text>
+          <Text style={styles.weekCount}>
+            {weekCount} {weekCount === 1 ? 'avtale' : 'avtaler'} {showWeek ? '▴' : '▾'}
+          </Text>
+        </Pressable>
       )}
-      {later.length > 0 && (
-        <View style={styles.group}>
-          <SectionLabel>Senere</SectionLabel>
-          {later.map(row)}
-        </View>
+      {showWeek && (
+        <>
+          {week.map((g) => (
+            <View key={g.day} style={styles.dayGroup}>
+              <Text style={styles.dayTitle} accessibilityRole="header">
+                {dayTitle(g.day, today)}
+              </Text>
+              {g.list.map(row)}
+            </View>
+          ))}
+          {later.length > 0 && (
+            <View style={styles.dayGroup}>
+              <Text style={styles.dayTitle} accessibilityRole="header">
+                Senere
+              </Text>
+              {later.map((i) => (
+                <View key={i.id} style={styles.laterItem}>
+                  <Text style={styles.laterDate}>{dateText(i.date ?? today, today)}</Text>
+                  {row(i)}
+                </View>
+              ))}
+            </View>
+          )}
+        </>
       )}
-      {REPEAT_GROUPS.map((g) => {
-        const list = repeating.filter((i) => g.types.includes(i.type));
-        return list.length > 0 ? (
-          <View key={g.title} style={styles.group}>
-            <SectionLabel>{g.title}</SectionLabel>
-            {list.map(row)}
-          </View>
-        ) : null;
-      })}
+      {items.length > 0 && !picked && (
+        <Text style={styles.hint}>Trykk på en avtale for å fjerne den.</Text>
+      )}
 
       {draft ? (
         form(draft)
@@ -475,12 +536,13 @@ export function PlanPanel({
   );
 }
 
-/** Faste avtaler andre dager, gruppert etter type (tilbakemelding 8. des: skill møter fra resten). */
-const REPEAT_GROUPS: { title: string; types: PlanType[] }[] = [
-  { title: 'Møter andre dager', types: ['mote'] },
-  { title: 'Poliklinikker andre dager', types: ['poliklinikk'] },
-  { title: 'Fleks og annet andre dager', types: ['fleks', 'annet'] },
-];
+/** «I morgen · torsdag», «Fredag 11.12». */
+function dayTitle(day: string, today: string): string {
+  const name = WEEKDAY_NAMES[weekdayOf(day) - 1];
+  if (day === addDays(today, 1)) return `I morgen · ${name}`;
+  const [, m, d] = day.split('-');
+  return `${name[0].toUpperCase()}${name.slice(1)} ${d}.${m}`;
+}
 
 const TAG_COLORS: Record<PlanType, { bg: string; fg: string }> = {
   mote: { bg: colors.purpleBg, fg: colors.purple },
@@ -489,29 +551,7 @@ const TAG_COLORS: Record<PlanType, { bg: string; fg: string }> = {
   annet: { bg: colors.warningBg, fg: colors.amber },
 };
 
-/** Lite merke med typen, så møter skiller seg fra poliklinikk og fleks. */
-function TypeTag({ type }: { type: PlanType }) {
-  const t = PLAN_TYPES.find((x) => x.id === type);
-  const c = TAG_COLORS[type];
-  return (
-    <View style={[styles.tag, { backgroundColor: c.bg }]}>
-      <Text style={[styles.tagText, { color: c.fg }]}>
-        {t?.emoji} {t?.navn}
-      </Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  group: { gap: 12 },
-  tag: {
-    alignSelf: 'flex-start',
-    borderRadius: radius.pill,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    marginBottom: 2,
-  },
-  tagText: { fontSize: 12, fontWeight: '700' },
   card: {
     borderRadius: radius.lg,
     padding: 16,
@@ -540,16 +580,61 @@ const styles = StyleSheet.create({
   clinicHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
   clinicAction: { fontSize: 16, fontWeight: '800', color: colors.link },
   clinicDone: { color: colors.green },
-  item: {
+  todayBox: {
+    borderRadius: radius.md,
+    backgroundColor: colors.primarySoft,
+    padding: 12,
+    gap: 8,
+  },
+  todayTitle: { fontSize: 19, fontWeight: '800', color: colors.text },
+  weekHead: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingVertical: 6,
+    minHeight: 52,
+    marginTop: 4,
+    paddingTop: 8,
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
+  weekTitle: { fontSize: 19, fontWeight: '800', color: colors.text },
+  weekCount: { fontSize: 16, fontWeight: '700', color: colors.link },
+  dayGroup: { gap: 8, marginTop: 4 },
+  dayTitle: { fontSize: 16, fontWeight: '800', color: colors.text2 },
+  laterItem: { gap: 4 },
+  laterDate: { fontSize: 14, fontWeight: '700', color: colors.muted },
+  hint: { fontSize: 14, color: colors.muted, textAlign: 'center' },
+  item: {
+    borderRadius: radius.sm,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
+  },
+  itemOpen: { borderColor: colors.primary },
+  itemRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingRight: 12 },
+  stripe: { alignSelf: 'stretch', width: 5 },
+  timeCol: { minWidth: 54 },
+  timeStart: { fontSize: 17, fontWeight: '800', color: colors.text },
+  timeEnd: { fontSize: 14, color: colors.muted },
+  itemName: { fontSize: 17, fontWeight: '700', color: colors.text },
   itemTime: { fontSize: 17, fontWeight: '700', color: colors.text },
   itemSub: { fontSize: 14, color: colors.muted },
+  itemActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingBottom: 10,
+  },
+  removeBtn: {
+    minHeight: 44,
+    paddingHorizontal: 18,
+    borderRadius: radius.sm,
+    borderWidth: 2,
+    borderColor: colors.danger,
+    justifyContent: 'center',
+  },
+  removeText: { fontSize: 16, fontWeight: '800', color: colors.danger },
   form: { gap: 10 },
   step: { fontSize: 16, fontWeight: '800', color: colors.text },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
