@@ -350,8 +350,7 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   er Borte er andres forespørsler samlet i én linje «N kolleger trenger hjelp nå · Vis», og «Spør»
   vises ikke (UX-gjennomgang 8. des).
 - Kollegalisten viser alle i teamet (også Ikke på jobb, nedtonet nederst), med faner
-  Alle / Ledige og en egen bryter «Bare min post» som kan kombineres med begge (samme post uansett
-  rom; virker ikke når eget sted er Annet/Flere steder). Rydding av listen (tilbakemelding 8. des):
+  Alle / Ledige («Bare min post» er fjernet, Rikard 9. des: den ble ikke brukt). Rydding av listen (tilbakemelding 8. des):
   to linjer per person (navn + klokkeslett for siste oppdatering; status + sted), «Spør» er en smal
   kantknapp, Usikker og Borte samles nederst i «Ikke aktive nå (N)» som er lukket til man åpner den,
   og merket «Ny» vises bare når de fleste i teamet ikke er nye. Ikke på jobb heter «Borte» overalt i appen. Initialer i

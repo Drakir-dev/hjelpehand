@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { Avatar, CallButton, colors } from '@/components/ui';
-import { splitRoom } from '@/config/places';
 import { STATUS_INFO } from '@/config/statuses';
 import type { Member } from '@/lib/members';
 import { placeNameFrom, type Place } from '@/lib/places';
@@ -16,19 +15,14 @@ const SORT: Record<ShownStatus, number> = {
   ikke_pa_jobb: 4,
 };
 
-/** «post» er beholdt for kompatibilitet; «Bare min post» er nå en egen bryter (tilbakemelding 8. des). */
+/** «post» er beholdt for kompatibilitet («Bare min post» er fjernet, Rikard 9. des). */
 export type ColleagueTab = 'alle' | 'ledige' | 'post';
-
-/** Steder som ikke er en post man kan filtrere på. */
-const NOT_A_POST = ['annet', 'flere_steder'];
 
 type Props = {
   members: Member[];
-  /** Fanene øverst i listen (design F): Alle / Ledige / Min post. */
+  /** Fanene øverst i listen (design F): Alle / Ledige. */
   tab: ColleagueTab;
   onTab: (t: ColleagueTab) => void;
-  /** Mitt sted, for «Min post» (samme post, uansett rom). */
-  myPlace: string;
   places: Place[];
   myUid: string;
   now: Date;
@@ -43,7 +37,6 @@ export function ColleagueList({
   members,
   tab,
   onTab,
-  myPlace,
   places,
   myUid,
   now,
@@ -52,11 +45,6 @@ export function ColleagueList({
 }: Props) {
   const narrow = useWindowDimensions().width < 380;
   const today = workDayFor(now);
-  const myPost = splitRoom(myPlace).base;
-  const havePost = !NOT_A_POST.includes(myPost);
-  /** «Bare min post»: kan kombineres med Alle og Ledige. */
-  const [postOnly, setPostOnly] = useState(false);
-  const onPost = postOnly && havePost;
   const all = members
     .filter((m) => m.uid !== myUid)
     .map((m) => ({ m, shown: shownStatus(m, now) }))
@@ -64,16 +52,13 @@ export function ColleagueList({
       (a, b) =>
         SORT[a.shown] - SORT[b.shown] || a.m.displayName.localeCompare(b.m.displayName, 'nb'),
     );
-  const scope = onPost
-    ? all.filter((r) => r.shown !== 'ikke_pa_jobb' && splitRoom(r.m.place).base === myPost)
-    : all;
+  const scope = all;
   const free = scope.filter((r) => r.shown === 'ledig');
   const rows = tab === 'ledige' ? free : scope;
   const tabs: { id: ColleagueTab; label: string }[] = [
-    { id: 'alle', label: `${onPost ? 'På posten' : 'Alle'} (${scope.length})` },
+    { id: 'alle', label: `Alle (${scope.length})` },
     { id: 'ledige', label: `Ledige (${free.length})` },
   ];
-  const postName = havePost ? placeNameFrom(places, myPost) : '';
   /** Usikker og Borte samles nederst i en gruppe som er lukket til man åpner den. */
   const [showInactive, setShowInactive] = useState(false);
   const isActive = (r: { shown: ShownStatus }) =>
@@ -155,31 +140,13 @@ export function ColleagueList({
           );
         })}
       </View>
-      <Pressable
-        accessibilityRole="checkbox"
-        aria-checked={onPost}
-        disabled={!havePost}
-        onPress={() => setPostOnly((v) => !v)}
-        style={({ pressed }) => [
-          styles.postToggle,
-          onPost && styles.postToggleOn,
-          pressed && { opacity: 0.8 },
-        ]}>
-        <Text style={[styles.postToggleText, onPost && styles.postToggleTextOn]}>
-          {havePost
-            ? `${onPost ? '☑' : '☐'} Bare min post (${postName})`
-            : '📍 Velg din post øverst for å se bare den'}
-        </Text>
-      </Pressable>
       {activeRows.length === 0 && inactive.length === 0 && (
         <Text style={styles.empty}>
           {all.length === 0
             ? 'Ingen andre i teamet ennå. Del invitasjonslenken.'
             : tab === 'ledige'
-              ? onPost
-                ? 'Ingen er ledige på din post akkurat nå.'
-                : 'Ingen er ledige akkurat nå.'
-              : 'Ingen andre på jobb på din post nå.'}
+              ? 'Ingen er ledige akkurat nå.'
+              : 'Ingen andre på jobb nå.'}
         </Text>
       )}
       {activeRows.length === 0 && inactive.length > 0 && (
@@ -245,17 +212,6 @@ const styles = StyleSheet.create({
   },
   groupHeadText: { fontSize: 16, fontWeight: '700', color: colors.text3 },
   groupHint: { fontSize: 14, color: colors.muted, flexShrink: 1 },
-  postToggle: {
-    minHeight: 48,
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  postToggleOn: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-  postToggleText: { fontSize: 15, fontWeight: '600', color: colors.muted },
-  postToggleTextOn: { color: colors.primaryDark },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
