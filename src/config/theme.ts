@@ -25,6 +25,8 @@ export const lightPalette = {
   help: '#0369A1',
   helpSoft: '#E0F2FE',
   danger: '#B91C1C',
+  /** Sterk oransje topp på «Trenger hjelp nå» (hvit tekst, 5,2:1). Lik i begge moduser. */
+  urgent: '#C2410C',
   warningBg: '#FEF3C7',
   warningBorder: '#F59E0B',
   successBg: '#DCFCE7',
@@ -69,6 +71,7 @@ export const darkPalette: Palette = {
   help: '#0B74B5',
   helpSoft: '#0F2F4C',
   danger: '#FCA5A5',
+  urgent: '#C2410C',
   warningBg: '#3A2C0B',
   warningBorder: '#D97706',
   successBg: '#0F2E1D',

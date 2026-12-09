@@ -25,6 +25,7 @@ import { SettingsPanel } from '@/components/SettingsPanel';
 import { TopBar } from '@/components/TopBar';
 import { BigButton, Card, SectionLabel, colors } from '@/components/ui';
 import { ChatScreen } from '@/components/ChatScreen';
+import { Icon } from '@/components/icons';
 import { dayEntries, daySummary } from '@/lib/calendar';
 import { useTeamEvents } from '@/lib/calendarStore';
 import { monthOf, timeline, unreadCount } from '@/lib/chat';
@@ -317,8 +318,9 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
               accessibilityLabel={`I dag: ${todayText}. Trykk for å åpne kalenderen.`}
               onPress={() => setShowChat('calendar')}
               style={({ pressed }) => [styles.today, pressed && { opacity: 0.8 }]}>
+              <Icon name="calendar" color={colors.green} size={18} />
               <Text style={styles.todayText} numberOfLines={2}>
-                📌 I dag: {todayText}
+                I dag: {todayText}
               </Text>
               <Text style={styles.todayMore}>Kalender ›</Text>
             </Pressable>

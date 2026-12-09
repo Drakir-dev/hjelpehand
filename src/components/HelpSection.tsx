@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type HostInstance } from 'react-native';
 
-import { HelpIcon } from '@/components/icons';
+import { HelpIcon, Icon } from '@/components/icons';
 import { PlaceButtons } from '@/components/PlaceButtons';
 import { Replies } from '@/components/Replies';
 import { BigButton, CallButton, colors, radius, shadow } from '@/components/ui';
@@ -506,7 +506,8 @@ export function HelpSection({
       return (
         <View style={[styles.card, styles.cardChoose]}>
           <View style={styles.nameRow}>
-            <Text style={[styles.bigLine, styles.flex]}>🙋 Jeg kan hjelpe</Text>
+            <Icon name="hand" color={colors.green} />
+            <Text style={[styles.bigLine, styles.flex]}>Jeg kan hjelpe</Text>
             <Pressable
               accessibilityRole="button"
               onPress={() => setOfferForm(null)}
@@ -554,7 +555,10 @@ export function HelpSection({
           accessibilityRole="button"
           onPress={() => setOfferForm({ note: '' })}
           style={({ pressed }) => [styles.offerButton, pressed && styles.kindPressed]}>
-          <Text style={styles.offerText}>🙋 Jeg kan hjelpe</Text>
+          <View style={styles.offerTitleRow}>
+            <Icon name="hand" color={colors.green} size={24} />
+            <Text style={styles.offerText}>Jeg kan hjelpe</Text>
+          </View>
           <Text style={styles.offerSub}>Vis kollegene at du har tid</Text>
         </Pressable>
       );
@@ -562,7 +566,7 @@ export function HelpSection({
     return (
       <View style={[styles.card, styles.cardOffer]}>
         <Text style={styles.bigLine}>
-          🙋 Du viser:{' '}
+          Du viser:{' '}
           {me.canTake ? helpKindName('kapasitet', me.canTake).toLowerCase() : 'kan hjelpe'}
         </Text>
         <Text style={styles.detail}>Kollegene ser det ved navnet ditt.</Text>
@@ -1138,32 +1142,45 @@ export function HelpSection({
           const dips = r.kind === 'dips';
           // Nye i DIPS haster ikke på samme måte, så kortet dempes ikke når jeg er Opptatt.
           const quiet = iAmBusy && r.toUid !== uid && !offer && !general && !dips;
+          // Ekte hjelpebehov som ikke er dempet får sterk oransje topp (ikke DIPS og tilbud).
+          const strong = !quiet && !offer && !general && !dips;
           return (
             <View
               key={r.id}
               style={[
                 styles.card,
                 offer || general ? styles.cardOffer : styles.cardNeed,
+                strong && styles.cardStrong,
                 quiet && styles.cardQuiet,
               ]}>
-              <Text style={[styles.needLabel, (offer || general) && styles.offerLabel]}>
-                {offer || general
-                  ? 'TILBYR HJELP'
-                  : r.toUid === uid
-                    ? 'SPØR DEG DIREKTE'
-                    : dips
-                      ? 'NYE I DIPS · NOEN MED KAPASITET?'
-                      : 'TRENGER HJELP NÅ'}
-              </Text>
-              <View style={styles.nameRow}>
-                <Text style={[styles.bigLine, styles.flex]}>
-                  {r.fromName} · {kindText(r)}
+              {/* Sterk farge øverst der det haster (idé fra Samønsk, Rikard 9. des). */}
+              <View style={strong ? styles.needHead : styles.needHeadPlain}>
+                <Text
+                  style={[
+                    styles.needLabel,
+                    (offer || general) && styles.offerLabel,
+                    strong && styles.onStrongSoft,
+                  ]}>
+                  {offer || general
+                    ? 'TILBYR HJELP'
+                    : r.toUid === uid
+                      ? 'SPØR DEG DIREKTE'
+                      : dips
+                        ? 'NYE I DIPS · NOEN MED KAPASITET?'
+                        : 'TRENGER HJELP NÅ'}
                 </Text>
-                {fromPhone && <CallButton phone={fromPhone} compact label={`Ring ${r.fromName}`} />}
+                <View style={styles.nameRow}>
+                  <Text style={[styles.bigLine, styles.flex, strong && styles.onStrong]}>
+                    {r.fromName} · {kindText(r)}
+                  </Text>
+                  {fromPhone && (
+                    <CallButton phone={fromPhone} compact label={`Ring ${r.fromName}`} />
+                  )}
+                </View>
+                <Text style={[styles.needWhere, strong && styles.onStrongSoft]}>
+                  {placeName(r.place)} · {ago(r.createdAt, now)}
+                </Text>
               </View>
-              <Text style={styles.needWhere}>
-                {placeName(r.place)} · {ago(r.createdAt, now)}
-              </Text>
               {r.note && <Text style={styles.note}>«{r.note}»</Text>}
               {r.helperNames.length > 0 && (
                 <Text style={styles.detail}>
@@ -1397,6 +1414,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 2,
   },
+  offerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   offerText: { ...font.heading, color: colors.green },
   offerSub: { ...font.small, color: colors.muted },
   canTakeHint: {
@@ -1408,6 +1426,19 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   cardQuiet: { borderColor: colors.borderStrong, borderWidth: 1.5 },
+  cardStrong: { borderColor: colors.urgent, borderWidth: 2, overflow: 'hidden' },
+  needHead: {
+    marginTop: -16,
+    marginHorizontal: -16,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 12,
+    gap: 4,
+    backgroundColor: colors.urgent,
+  },
+  needHeadPlain: { gap: 10 },
+  onStrong: { color: '#FFFFFF' },
+  onStrongSoft: { color: '#FFFFFF', opacity: 0.92 },
   center: { alignItems: 'center' },
   needLabel: { ...font.small, fontWeight: '700', letterSpacing: 0.6, color: colors.link },
   needWhere: { ...font.body, color: colors.text2 },

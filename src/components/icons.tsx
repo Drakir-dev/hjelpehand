@@ -106,3 +106,61 @@ export function GearIcon({ color, size = 22 }: { color: string; size?: number })
     </Svg>
   );
 }
+
+/** Navn på strek-ikonene i `Icon` (idé fra Samønsk, 9. des: strek-ikoner i stedet for emoji). */
+export type IconName =
+  | 'plan'
+  | 'chat'
+  | 'menu'
+  | 'home'
+  | 'calendar'
+  | 'search'
+  | 'bell'
+  | 'hand'
+  | 'phone'
+  | 'sick'
+  | 'away'
+  | 'swap'
+  | 'clock'
+  | 'pin';
+
+// Stiene er tegnet i 24 × 24 med strek 2 (samme stil som Feather og hjelpe-ikonene over).
+const PATHS: Record<IconName, string[]> = {
+  plan: ['M9 3h6v3H9z', 'M15 4.5h3V21H6V4.5h3', 'M9 11h6M9 15h4'],
+  chat: ['M4 5h16v11H9l-5 4z'],
+  menu: ['M4 7h16M4 12h16M4 17h16'],
+  home: ['M4 11l8-7 8 7', 'M6 9.5V20h4v-6h4v6h4V9.5'],
+  calendar: ['M4 6h16v14H4z', 'M4 10h16M9 3v5M15 3v5'],
+  search: ['M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13z', 'M15.5 15.5L20 20'],
+  bell: ['M6 16V11a6 6 0 0 1 12 0v5l2 2H4z', 'M10 20a2 2 0 0 0 4 0'],
+  hand: [
+    'M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V12M14 11V6.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-3l-2-4a1.5 1.5 0 0 1 2.6-1.5L8 15',
+  ],
+  phone: [
+    'M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z',
+  ],
+  sick: ['M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z', 'M12 9v8'],
+  away: ['M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9z', 'M12 12v8M9 20h6'],
+  swap: ['M4 8h14l-4-4M20 16H6l4 4'],
+  clock: ['M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z', 'M12 7v5l3 2'],
+  pin: ['M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z', 'M12 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4z'],
+};
+
+/** Ett strek-ikon etter navn. Brukes i stedet for emoji i knapper og merkelapper. */
+export function Icon({ name, color, size = 22 }: { name: IconName; color: string; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityElementsHidden>
+      {PATHS[name].map((d, i) => (
+        <Path
+          key={i}
+          d={d}
+          fill="none"
+          stroke={color}
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ))}
+    </Svg>
+  );
+}

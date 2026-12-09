@@ -18,7 +18,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddForm, TeamCalendar } from '@/components/TeamCalendar';
-import { ChevronLeft } from '@/components/icons';
+import { ChevronLeft, Icon, type IconName } from '@/components/icons';
 import { Avatar, BigButton, Card, colors, radius, shadow } from '@/components/ui';
 import { eventOn, eventTime } from '@/lib/calendar';
 import { addEventAndAnnounce, useTeamEvents } from '@/lib/calendarStore';
@@ -93,12 +93,24 @@ const OFFLINE_MS = 4000;
 
 type Mode = null | 'syk' | 'fravaer' | 'bytte' | 'sent' | 'event';
 
-const QUICK: { mode: Exclude<Mode, null>; label: string; bg: string; fg: string }[] = [
-  { mode: 'syk', label: '🤒 Syk', bg: colors.redBg, fg: colors.red },
-  { mode: 'fravaer', label: '🌴 Fravær', bg: colors.purpleBg, fg: colors.purple },
-  { mode: 'bytte', label: '🔁 Bytte', bg: colors.warningBg, fg: colors.amber },
-  { mode: 'sent', label: '⏰ Forsinket', bg: colors.primarySoft, fg: colors.primaryDark },
-  { mode: 'event', label: '📌 Arrangement', bg: colors.greenTint, fg: colors.green },
+const QUICK: {
+  mode: Exclude<Mode, null>;
+  label: string;
+  icon: IconName;
+  bg: string;
+  fg: string;
+}[] = [
+  { mode: 'syk', label: 'Syk', icon: 'sick', bg: colors.redBg, fg: colors.red },
+  { mode: 'fravaer', label: 'Fravær', icon: 'away', bg: colors.purpleBg, fg: colors.purple },
+  { mode: 'bytte', label: 'Bytte', icon: 'swap', bg: colors.warningBg, fg: colors.amber },
+  {
+    mode: 'sent',
+    label: 'Forsinket',
+    icon: 'clock',
+    bg: colors.primarySoft,
+    fg: colors.primaryDark,
+  },
+  { mode: 'event', label: 'Arrangement', icon: 'pin', bg: colors.greenTint, fg: colors.green },
 ];
 
 const PREF_TEXT: Record<ChatPref, { label: string; help: string }> = {
@@ -108,7 +120,7 @@ const PREF_TEXT: Record<ChatPref, { label: string; help: string }> = {
     help: 'Syk, fravær, vaktbytte og «kommer sent» hele døgnet. Andre meldinger bare når du er på jobb.',
   },
   jobb: { label: 'Bare når jeg er på jobb', help: 'Ingen varsler når du står som Borte.' },
-  aldri: { label: 'Aldri', help: 'Du ser nye meldinger på 💬 når du åpner appen.' },
+  aldri: { label: 'Aldri', help: 'Du ser nye meldinger på Chat når du åpner appen.' },
 };
 
 /** Første måned med chat. Eldre måneder finnes ikke. */
@@ -690,7 +702,7 @@ export function ChatScreen({
             }}
             style={({ pressed }) => [styles.headCol, pressed && styles.pressed]}>
             <View style={[styles.headBtn, calOpen && styles.headBtnOn]}>
-              <Text style={styles.headBtnText}>📅</Text>
+              <Icon name="calendar" color={calOpen ? colors.brand : '#FFFFFF'} />
             </View>
             <Text style={styles.headLabel}>Kalender</Text>
           </Pressable>
@@ -704,7 +716,7 @@ export function ChatScreen({
             }}
             style={({ pressed }) => [styles.headCol, pressed && styles.pressed]}>
             <View style={[styles.headBtn, searching && styles.headBtnOn]}>
-              <Text style={styles.headBtnText}>🔍</Text>
+              <Icon name="search" color={searching ? colors.brand : '#FFFFFF'} />
             </View>
             <Text style={styles.headLabel}>Søk</Text>
           </Pressable>
@@ -715,7 +727,7 @@ export function ChatScreen({
             onPress={toggleBell}
             style={({ pressed }) => [styles.headCol, pressed && styles.pressed]}>
             <View style={[styles.headBtn, bellOpen && styles.headBtnOn]}>
-              <Text style={styles.headBtnText}>🔔</Text>
+              <Icon name="bell" color={bellOpen ? colors.brand : '#FFFFFF'} />
             </View>
             <Text style={styles.headLabel}>Varsler</Text>
           </Pressable>
@@ -770,7 +782,7 @@ export function ChatScreen({
               onEvent={async (e) => {
                 await addEventAndAnnounce(me, e);
                 setMode(null);
-                setInfo('Lagt inn i kalenderen (📅 øverst).');
+                setInfo('Lagt inn i kalenderen (Kalender øverst).');
               }}
             />
           </Card>
@@ -955,9 +967,9 @@ export function ChatScreen({
                         { backgroundColor: q.bg },
                         pressed && styles.pressed,
                       ]}>
-                      <Text style={styles.quickIcon}>{q.label.split(' ')[0]}</Text>
+                      <Icon name={q.icon} color={q.fg} size={24} />
                       <Text style={[styles.quickText, { color: q.fg }]} numberOfLines={1}>
-                        {q.label.split(' ').slice(1).join(' ')}
+                        {q.label}
                       </Text>
                     </Pressable>
                   ))}
@@ -1255,7 +1267,6 @@ const styles = StyleSheet.create({
   prefRowOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   prefLabel: { ...font.body, fontWeight: '700', color: colors.text },
   prefHelp: { ...font.small, color: colors.muted },
-  headBtnText: { color: '#FFFFFF', ...font.title },
   title: { color: '#FFFFFF', ...font.title },
   weekWrap: {
     marginTop: 10,
@@ -1446,7 +1457,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  quickIcon: { ...font.title },
   quickText: { ...font.small, fontWeight: '700' },
   inputRow: { flexDirection: 'row', gap: 8, maxWidth: 560, width: '100%', alignSelf: 'center' },
   input: {

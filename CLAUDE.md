@@ -505,6 +505,14 @@ Hele planen med byggesteg ligger i `docs/plan.md`.
   statusfarge, «Spør»-knapp ved de som er Ledig, og 📞 når nummer finnes.
 - **Lett vibrasjon (Rikard 9. des, idé fra Samønsk):** `tapFeedback()` (`src/lib/haptics.ts`, 15 ms)
   ved statusvalg, «Jeg kommer»/«Ta N» og «Send». Bare Android; iPhone-nettlesere kan ikke vibrere.
+- **Strek-ikoner i stedet for emoji (Rikard 9. des, idé fra Samønsk, skisse
+  https://claude.ai/artifact/2p2CNXrz4vfmC9cP5RD1q2):** `Icon name=…` i `src/components/icons.tsx`
+  (plan, chat, menu, home, calendar, search, bell, hand, phone, sick, away, swap, clock, pin). Brukes i
+  knapper og merkelapper (toppen, chatten, «I dag», «Jeg kan hjelpe», Ring, Svar). Emoji står fortsatt i
+  varseltekster og chatmeldinger. Nytt ikon: legg en sti i `PATHS`.
+- **Sterk farge der det haster:** «Trenger hjelp nå»-kort (ikke dempet, ikke tilbud eller DIPS) har en
+  oransje topp (`colors.urgent` #C2410C, hvit tekst, lik i lys og mørk) med type, navn og sted; resten
+  av kortet er hvitt. Oransje er ledig fordi grønt, rødt og gult er statusfarger.
 - Tilgjengelighet: bruk `aria-checked`/`aria-selected`/`aria-expanded`, ikke `accessibilityState`
   (react-native-web viser ikke `accessibilityState` til skjermlesere).
 - Store trykkflater (minst 48 px), tydelige farger: Ledig grønn, Opptatt rød, Pause gul,
