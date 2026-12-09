@@ -19,7 +19,7 @@ med ett helt team (5 til 15 personer), og målet er å finne ut om teamet faktis
 | Innlogging | Invitasjonslenke med lang teamkode inni + fritt valgt visningsnavn. Kollegaer skriver bare navnet. Ingen passord eller e-post. |
 | Statuser | Ledig, Opptatt, Pause, Ikke på jobb. Ikke oppdatert på 3 timer vises som «Usikker». |
 | Hva man gjør | Status + sted fra liste. Ingen fritekst i første test. |
-| Steder | Treningssal, Sengepost, Intensiv, Poliklinikk, Kontor, Møterom, Lunsj, Annet (i én fil som er lett å endre). I tillegg kan alle i teamet legge til egne steder med «+ Nytt sted» og fjerne dem i ⚙ (valgt 8. des). |
+| Steder | Gymsal (het Treningssal), Sengepost, Intensiv, Poliklinikk, Kontor, Møterom, Lunsj, Annet (i én fil som er lett å endre). I tillegg kan alle i teamet legge til egne steder med «+ Nytt sted» og fjerne dem i ⚙ (valgt 8. des). |
 | Be om hjelp | Ett trykk på en hurtigknapp: Forflytning, To-personsløft, Spørsmål eller Annet. |
 | Hvem ser forespørselen | Alle som er på jobb ser den i listen. Varsel går til dem som er Ledig. |
 | Svar | Første «Jeg kommer» lukker forespørselen, og den som spurte får beskjed. «Kommer om 5/10 min» gjør det samme med et kort svar. «💬 Svar» lar alle skrive et kort svar (maks 80 tegn) uten å love å komme (valgt 8. des). |

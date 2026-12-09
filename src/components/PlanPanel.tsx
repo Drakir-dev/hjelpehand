@@ -117,7 +117,6 @@ export function PlanPanel({
 
   /** Én avtale: farget kant for typen, klokkeslett til venstre. Trykk viser «Fjern» (9. des). */
   function row(i: PlanItem) {
-    const t = PLAN_TYPES.find((x) => x.id === i.type);
     const open = picked === i.id;
     const place = i.place ? placeNameFrom(places, i.place) : null;
     return (
@@ -135,11 +134,7 @@ export function PlanPanel({
           </View>
           <View style={styles.flex}>
             <Text style={styles.itemName}>{itemName(i)}</Text>
-            {place && (
-              <Text style={styles.itemSub}>
-                {t?.emoji} {place}
-              </Text>
-            )}
+            {place && <Text style={styles.itemSub}>📍 {place}</Text>}
           </View>
         </Pressable>
         {open && (
