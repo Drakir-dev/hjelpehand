@@ -36,15 +36,17 @@ import {
   setMyStatus,
   useMyMember,
   useAllMembers,
+  type Member,
 } from '@/lib/members';
 import { addPlace, useTeamPlaces } from '@/lib/places';
 import { useTodaysRequests, type HelpRequest } from '@/lib/requests';
 import { helpKindName } from '@/config/helpKinds';
-import { shownCount } from '@/lib/requestTypes';
+import { canTakeNow, shownCount } from '@/lib/requestTypes';
 import { STATUS_INFO } from '@/config/statuses';
 import { placeNameFrom } from '@/lib/places';
 import { clearListenError, useConnectionProblem } from '@/lib/connection';
 import { useHelpAlerts } from '@/lib/useHelpAlerts';
+import { useHiddenRequests } from '@/lib/hiddenRequests';
 import { isInactive } from '@/lib/inactive';
 import { possibleOldMe } from '@/lib/duplicates';
 import { useNotMe } from '@/lib/duplicatesStore';
@@ -70,6 +72,12 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   const { notMe, addNotMe } = useNotMe(team, uid);
   const recoveryCode = useMyRecoveryCode(team, uid);
   const requests = useTodaysRequests(team, today);
+  // «Kan ta X» følger tilbudet, også før eieren åpner appen igjen (Rikard 9. des).
+  const withOffer = (m: Member) => {
+    const n = canTakeNow(m.canTake, m.uid, requests);
+    return n === m.canTake ? m : { ...m, canTake: n };
+  };
+  const shownMembers = activeMembers.map(withOffer);
   const plan = useTeamPlan(team);
   const myPlan = plan.filter((i) => i.uid === uid);
   const [showPlan, setShowPlan] = useState(false);
@@ -99,7 +107,14 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   const [askTarget, setAskTarget] = useState<{ uid: string; name: string } | null>(null);
   const describeRequest = (r: HelpRequest) =>
     `${helpKindName(r.kind, shownCount(r), r.helpersNeeded)} · ${placeNameFrom(places, r.place)}`;
-  const alerts = useHelpAlerts(requests, uid, myShownStatus, describeRequest);
+  const hidden = useHiddenRequests(team, uid, today);
+  const alerts = useHelpAlerts(
+    requests,
+    uid,
+    myShownStatus,
+    describeRequest,
+    hidden.ready ? hidden.hidden : null,
+  );
   const [error, setError] = useState<string | null>(null);
   // Fast «Be om hjelp» nederst (valgt 8. des): vises når hjelpetypene er utenfor skjermen.
   const askRef = useRef<HostInstance>(null);
@@ -362,12 +377,18 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
             team={team}
             uid={uid}
             me={me}
-            members={members}
+            members={members.map(withOffer)}
             requests={requests}
             places={places}
             now={now}
             askTarget={askTarget}
             onClearTarget={() => setAskTarget(null)}
+            hidden={hidden.hidden}
+            onHide={(id) => {
+              hidden.hide(id);
+              alerts.dismiss();
+            }}
+            onShowHidden={hidden.showAll}
             offDuty={myShown === 'ikke_pa_jobb'}
             onStart={() => {
               // Første gang (eller sted «Annet»): spør hvor man er med en gang.
@@ -385,7 +406,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
               Kolleger
             </Text>
             <ColleagueList
-              members={activeMembers}
+              members={shownMembers}
               tab={tab}
               onTab={setTab}
               places={places}

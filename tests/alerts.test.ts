@@ -22,6 +22,22 @@ const r = (id: string, fromUid: string, extra: Partial<R> = {}): R => ({
 });
 
 describe('computeAlerts', () => {
+  it('«Kan ikke nå»: skjult gir ikke varsel, heller ikke når den vises igjen', () => {
+    const hid = computeAlerts(emptyMemory(), [r('a', 'kari')], 'meg', 'ledig', ['a']);
+    expect(hid.alerts).toEqual([]);
+    const shownAgain = computeAlerts(hid.memory, [r('a', 'kari')], 'meg', 'ledig', []);
+    expect(shownAgain.alerts).toEqual([]);
+    // Nye svar på en skjult forespørsel varsler heller ikke.
+    const withReply = r('a', 'kari', {
+      replies: [{ uid: 'per', name: 'Per', text: 'Hvor er du?' }],
+    });
+    const r1 = computeAlerts(emptyMemory(), [r('a', 'kari')], 'meg', 'ledig', ['a']);
+    expect(computeAlerts(r1.memory, [withReply], 'meg', 'ledig', ['a']).alerts).toEqual([]);
+    // En annen forespørsel varsler som før.
+    const other = computeAlerts(hid.memory, [r('a', 'kari'), r('b', 'per')], 'meg', 'ledig', ['a']);
+    expect(other.alerts.map((a) => a.request.id)).toEqual(['b']);
+  });
+
   it('varsler én gang om ny forespørsel når jeg er Ledig', () => {
     const first = computeAlerts(emptyMemory(), [r('a', 'kari')], 'meg', 'ledig');
     expect(first.alerts.map((a) => a.type)).toEqual(['ny']);

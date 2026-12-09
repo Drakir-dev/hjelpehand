@@ -33,7 +33,7 @@ import {
   splitRequests,
   type HelpRequest,
 } from '@/lib/requests';
-import { shownCount, takersText, tookAt } from '@/lib/requestTypes';
+import { canTakeNow, shownCount, takersText, tookAt } from '@/lib/requestTypes';
 import { dipsCheckText } from '@/lib/dips';
 import { markDipsChecked, useDipsCheck } from '@/lib/dipsStore';
 import { notifyPush } from '@/lib/push';
@@ -86,6 +86,10 @@ type Props = {
   onSetCanTake: (count: number | null) => Promise<void>;
   /** Peker på «Be om hjelp», så den faste knappen nederst vet om den synes (valgt 8. des). */
   askRef?: RefObject<HostInstance | null>;
+  /** Forespørsler jeg har skjult med «Kan ikke nå». */
+  hidden: string[];
+  onHide: (id: string) => void;
+  onShowHidden: () => void;
 };
 
 export function HelpSection({
@@ -105,8 +109,14 @@ export function HelpSection({
   onSetStatus,
   onSetCanTake,
   askRef,
+  hidden,
+  onHide,
+  onShowHidden,
 }: Props) {
-  const { mine, open, helping: helpingAll, helped } = splitRequests(requests, uid);
+  const { mine, open: openAll, helping: helpingAll, helped } = splitRequests(requests, uid);
+  // «Kan ikke nå» (Rikard 9. des): skjult bare for meg, på denne enheten.
+  const open = openAll.filter((r) => !hidden.includes(r.id));
+  const hiddenCount = openAll.length - open.length;
   const dipsCheck = useDipsCheck(team);
   const [memory, updateMemory] = useHelpMemory(team, uid);
   // Hjelpekort jeg har trykket «Ferdig» på, vises ikke mer.
@@ -148,15 +158,22 @@ export function HelpSection({
     updateMemory((m) => pruneBusy(m, me.status, me.updatedAt));
   }, [me.status, me.updatedAt, updateMemory]);
 
-  // Tar noen bare noen av pasientene i tilbudet mitt, følger merket «Kan ta X» ved navnet med
-  // (Rikard 9. des). Ett skriv per endring, bare når merket er høyere enn det som gjenstår.
-  const myLeft = mine?.kind === 'kapasitet' && !mine.toUid ? mine.left : undefined;
+  // Tar noen pasientene i tilbudet mitt, følger merket «Kan ta X» ved navnet med (Rikard 9. des).
+  // Ett skriv per endring. Gjelder også gamle tilbud uten antall og tilbud til én bestemt.
+  const myCanTakeNow = canTakeNow(me.canTake, uid, requests);
+  function closeMyOffers() {
+    for (const r of requests) {
+      if (r.fromUid === uid && r.kind === 'kapasitet' && r.state !== 'closed') {
+        closeRequest(team, r.id).catch(() => {});
+      }
+    }
+  }
   useEffect(() => {
-    if (typeof myLeft !== 'number' || !me.canTake || me.canTake <= myLeft) return;
-    onSetCanTake(myLeft > 0 ? myLeft : null).catch(() => {});
+    if (!me.canTake || myCanTakeNow === me.canTake) return;
+    onSetCanTake(myCanTakeNow ?? null).catch(() => {});
     // onSetCanTake byttes ved hver visning; bare tallene skal styre.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [myLeft, me.canTake]);
+  }, [myCanTakeNow, me.canTake]);
 
   // «Spør» i kollegalisten: velg type på nytt, rettet mot den kollegaen.
   useEffect(() => {
@@ -455,6 +472,8 @@ export function HelpSection({
             me.canTake,
             (n) => {
               setPickCapacity(false);
+              // Nytt antall: gamle tilbud avsluttes, så de ikke trekker merket ned igjen.
+              closeMyOffers();
               run('kan-ta', () => onSetCanTake(n));
             },
             (n) => (n === 1 ? 'Kan ta 1 pasient' : `Kan ta ${n} pasienter`),
@@ -1012,6 +1031,19 @@ export function HelpSection({
                   />
                 ),
               )}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Kan ikke nå: skjul ${offer ? 'tilbudet' : 'forespørselen'} fra ${r.fromName}`}
+                onPress={() => onHide(r.id)}
+                style={({ pressed }) => [
+                  styles.linkButton,
+                  styles.center,
+                  pressed && { opacity: 0.6 },
+                ]}>
+                <Text style={styles.hideText}>
+                  {offer ? 'Trenger ikke nå – skjul' : 'Kan ikke nå – skjul'}
+                </Text>
+              </Pressable>
             </View>
           );
         },
@@ -1026,6 +1058,17 @@ export function HelpSection({
             {showAllOpen
               ? 'Vis færre'
               : `+${open.length - MAX_OPEN_SHOWN} ${open.length - MAX_OPEN_SHOWN === 1 ? 'forespørsel' : 'forespørsler'} til ▾`}
+          </Text>
+        </Pressable>
+      )}
+      {hiddenCount > 0 && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onShowHidden}
+          style={({ pressed }) => [styles.hiddenRow, pressed && { opacity: 0.7 }]}>
+          <Text style={styles.hiddenText}>
+            {hiddenCount === 1 ? '1 skjult forespørsel' : `${hiddenCount} skjulte forespørsler`} ·{' '}
+            <Text style={styles.hiddenLink}>Vis igjen</Text>
           </Text>
         </Pressable>
       )}
@@ -1088,6 +1131,10 @@ const styles = StyleSheet.create({
   heading: { fontSize: 20, fontWeight: '800', color: colors.text },
   linkButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   linkText: { fontSize: 16, fontWeight: '700', color: colors.link },
+  hideText: { fontSize: 15, fontWeight: '700', color: colors.muted },
+  hiddenRow: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
+  hiddenText: { fontSize: 15, color: colors.muted },
+  hiddenLink: { fontWeight: '800', color: colors.link },
   startCard: { borderWidth: 2, borderColor: '#15803D' },
   startButton: {
     minHeight: 72,

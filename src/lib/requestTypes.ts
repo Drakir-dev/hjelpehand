@@ -72,6 +72,28 @@ export function shownCount(r: Pick<HelpRequest, 'count' | 'left'>): number | und
   return typeof r.left === 'number' && r.left > 0 ? r.left : r.count;
 }
 
+/**
+ * «Kan ta X pas.» ved navnet, justert etter tilbudet (Rikard 9. des): er noen av pasientene i det
+ * nyeste tilbudet tatt, vises bare det som gjenstår, og ingenting når alt er tatt. Gamle tilbud
+ * uten `left` regnes som brukt opp når de er tatt imot. Avsluttede tilbud teller ikke.
+ */
+export function canTakeNow(
+  canTake: number | undefined,
+  uid: string,
+  requests: Pick<HelpRequest, 'fromUid' | 'kind' | 'state' | 'count' | 'left' | 'createdAt'>[],
+): number | undefined {
+  if (!canTake) return undefined;
+  let offer: (typeof requests)[number] | undefined;
+  for (const r of requests) {
+    if (r.fromUid !== uid || r.kind !== 'kapasitet' || r.state === 'closed') continue;
+    if (!offer || r.createdAt.getTime() > offer.createdAt.getTime()) offer = r;
+  }
+  if (!offer) return canTake;
+  const left =
+    typeof offer.left === 'number' ? offer.left : offer.state === 'accepted' ? 0 : canTake;
+  return left > 0 ? Math.min(canTake, left) : undefined;
+}
+
 /** «Kari tar 1, Ola tar 2» (pasienter) eller bare navnene. */
 export function takersText(r: Pick<HelpRequest, 'helperNames' | 'takes'>): string {
   return r.helperNames
