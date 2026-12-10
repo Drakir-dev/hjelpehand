@@ -25,6 +25,7 @@ import {
   type Absence,
   type ChatMsg,
   type TimelineItem,
+  seenCount,
 } from '../src/lib/chat';
 
 const TUE = '2026-12-08';
@@ -247,5 +248,20 @@ describe('svar og ordnet', () => {
     expect(findMsg([msg()], 'm1')?.name).toBe('Kari');
     expect(findMsg([msg()], 'nei')).toBeUndefined();
     expect(findMsg([msg()], undefined)).toBeUndefined();
+  });
+});
+
+describe('sett av', () => {
+  const at = new Date('2026-12-10T08:00:00Z');
+  const seen = {
+    anna: new Date('2026-12-10T08:05:00Z'),
+    kari: new Date('2026-12-10T07:59:00Z'),
+    ola: new Date('2026-12-10T09:00:00Z'),
+    borte: new Date('2026-12-10T09:00:00Z'),
+  };
+  it('teller andre som har sett etter meldingen, ikke avsender eller tidligere kolleger', () => {
+    expect(seenCount(at, 'ola', seen, ['anna', 'kari', 'ola'])).toBe(1);
+    expect(seenCount(at, 'kari', seen, ['anna', 'kari', 'ola'])).toBe(2);
+    expect(seenCount(at, 'kari', {}, ['anna'])).toBe(0);
   });
 });

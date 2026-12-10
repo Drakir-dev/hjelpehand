@@ -302,3 +302,22 @@ export function toAbsence(id: string, d: Record<string, unknown>): Absence | nul
     at: at && typeof at.toDate === 'function' ? at.toDate() : new Date(),
   };
 }
+
+/**
+ * «Sett av N» (Rikard 10. des, bare antall): hvor mange andre i teamet som har hatt chatten
+ * åpen etter at meldingen kom. Avsenderen telles ikke, og bare nåværende medlemmer telles.
+ */
+export function seenCount(
+  at: Date,
+  sender: string,
+  seen: Record<string, Date>,
+  members: Iterable<string>,
+): number {
+  let n = 0;
+  for (const uid of members) {
+    if (uid === sender) continue;
+    const t = seen[uid];
+    if (t && t.getTime() >= at.getTime()) n++;
+  }
+  return n;
+}

@@ -121,3 +121,5 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   Navnet er 2–20 tegn: bokstaver, tall, mellomrom, punktum og bindestrek. Feltet viser
   «Ikke skriv pasientinformasjon». Reglene: bare medlemmer kan lese, lage og slette; ingen endring.
   Fjernes et sted som noen står på, vises de som «Annet sted».
+- `teams/{team}/chatSeen/{uid}`: `{ at }` (servertid). «Sett av N» i chatten, bare antall (10. des).
+  Reglene: medlem leser; bare eget dokument, bare `at == request.time`.

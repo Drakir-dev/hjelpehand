@@ -1526,3 +1526,25 @@ describe('sist sjekket DIPS', () => {
     await assertFails(setDoc(ref('ola'), check('ola', 'Ola')));
   });
 });
+
+describe('sett av (chatSeen)', () => {
+  const ref = (uid: string, id = uid) => doc(db(uid), 'teams', TEAM, 'chatSeen', id);
+  beforeEach(async () => {
+    await join('anna', 'Anna');
+    await join('kari', 'Kari');
+  });
+
+  it('medlem lagrer eget «sist sett» med servertid, og teamet leser antallet', async () => {
+    await assertSucceeds(setDoc(ref('anna'), { at: serverTimestamp() }));
+    await assertSucceeds(setDoc(ref('anna'), { at: serverTimestamp() }));
+    await assertSucceeds(getDocs(collection(db('kari'), 'teams', TEAM, 'chatSeen')));
+    await assertFails(getDocs(collection(db('ola'), 'teams', TEAM, 'chatSeen')));
+  });
+
+  it('ikke for andre, ikke egen tid, ingen andre felt, ikke-medlem stoppes', async () => {
+    await assertFails(setDoc(ref('anna', 'kari'), { at: serverTimestamp() }));
+    await assertFails(setDoc(ref('anna'), { at: new Date(0) }));
+    await assertFails(setDoc(ref('anna'), { at: serverTimestamp(), msg: 'a1' }));
+    await assertFails(setDoc(ref('ola'), { at: serverTimestamp() }));
+  });
+});
