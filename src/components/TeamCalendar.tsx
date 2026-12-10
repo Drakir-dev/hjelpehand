@@ -1,4 +1,4 @@
-// Teamkalender (valgt 8. des): ligger inne i teamchatten (📅 øverst i chatten), fordi
+// Teamkalender (valgt 8. des): ligger inne i teamchatten (fanen «Kalender» i chatten), fordi
 // papirkalenderen bare har slike beskjeder. Faste avtaler er i «Min plan».
 // Viser én uke om gangen: felles arrangementer, hvem som er borte, kommer sent og vil bytte
 // vakt. «+ Legg til» på en dag legger inn et arrangement eller eget fravær med få trykk.
@@ -269,8 +269,6 @@ function NavButton({
   );
 }
 
-const AWAY_ICON: Record<string, string> = { syk: '🤒', fravaer: '🌴' };
-
 function EntryLine({ entry: e }: { entry: DayEntry }) {
   if (e.type === 'event') {
     return (
@@ -283,9 +281,7 @@ function EntryLine({ entry: e }: { entry: DayEntry }) {
   if (e.type === 'away') {
     return (
       <View style={styles.line}>
-        <Text style={[styles.badge, styles.badgeAway]}>
-          {AWAY_ICON[e.abs.kind]} {absenceName(e.abs)}
-        </Text>
+        <Text style={[styles.badge, styles.badgeAway]}>{absenceName(e.abs)}</Text>
         <Text style={styles.lineText}>{e.abs.name}</Text>
       </View>
     );
@@ -293,14 +289,14 @@ function EntryLine({ entry: e }: { entry: DayEntry }) {
   if (e.type === 'late') {
     return (
       <View style={styles.line}>
-        <Text style={[styles.badge, styles.badgeLate]}>⏰ {e.msg.sub}</Text>
+        <Text style={[styles.badge, styles.badgeLate]}>{e.msg.sub}</Text>
         <Text style={styles.lineText}>{e.msg.name} kommer sent</Text>
       </View>
     );
   }
   return (
     <View style={styles.line}>
-      <Text style={[styles.badge, styles.badgeLate]}>🔁 Bytte</Text>
+      <Text style={[styles.badge, styles.badgeLate]}>Bytte</Text>
       <Text style={styles.lineText}>{e.msg.name} vil bytte vakt</Text>
     </View>
   );
@@ -396,15 +392,11 @@ export function AddForm({
     <View style={[styles.form, chooseDay && styles.formPlain]}>
       {onMode ? (
         <View style={styles.chips} accessibilityRole="radiogroup">
-          <Chip
-            label="📌 Arrangement"
-            selected={mode === 'event'}
-            onPress={() => onMode('event')}
-          />
-          <Chip label="🌴 Jeg er borte" selected={mode === 'away'} onPress={() => onMode('away')} />
+          <Chip label="Arrangement" selected={mode === 'event'} onPress={() => onMode('event')} />
+          <Chip label="Jeg er borte" selected={mode === 'away'} onPress={() => onMode('away')} />
         </View>
       ) : (
-        <Text style={styles.formTitle}>📌 Arrangement</Text>
+        <Text style={styles.formTitle}>Nytt arrangement</Text>
       )}
 
       {mode === 'event' ? (

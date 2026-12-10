@@ -25,10 +25,19 @@ function usePushState(team: string, uid: string) {
   return { state, setState, refresh };
 }
 
-type Props = { team: string; uid: string; variant: 'prompt' | 'settings' };
+type Props = {
+  team: string;
+  uid: string;
+  variant: 'prompt' | 'settings';
+  /** Sier fra når varsler slås av eller på (Meny › Varsler henter chatvalget på nytt). */
+  onState?: (s: PushState | null) => void;
+};
 
-export function PushControl({ team, uid, variant }: Props) {
+export function PushControl({ team, uid, variant, onState }: Props) {
   const { state, setState } = usePushState(team, uid);
+  useEffect(() => {
+    onState?.(state);
+  }, [state, onState]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hidden, setHidden] = useState<boolean | null>(variant === 'prompt' ? null : false);

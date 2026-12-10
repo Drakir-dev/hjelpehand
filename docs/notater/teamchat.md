@@ -8,6 +8,15 @@ description: Les når du endrer chatten, fravær, vaktbytte eller teamkalenderen
 Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med dato og hvem som valgte.
 
 ## Teamchat (valgt 8. des)
+- **Ny chatside (Rikard 10. des, skisse `design/chat-side/for-etter.png` i prosjektfilene):** egen side
+  i samme stil som Min plan og Meny. Bunnmenyen vises i chatten (ingen tilbake-pil); den skjules bare
+  når tastaturet er oppe (`useKeyboardOpen` i `src/lib/keyboard.ts`). Toppen: stor tittel «Teamchat» og
+  ett rundt Søk-ikon. Under: fanene **Meldinger | Kalender**. Kalender-fanen har «+ Arrangement» øverst
+  (flyttet fra hurtigknappene). Fire like hvite hurtigknapper: Syk · Fravær · Bytte vakt · Forsinket.
+  Ingen emoji i knapper eller systemkort (fargestripe + tekst i stedet). Ukelinja «N borte denne uka»
+  er en lukket rad til man åpner den. Varselvalget for chatten er flyttet til **Meny › Varsler**
+  (`ChatPrefControl.tsx`). Min plan har raden «Teamkalender» (med «I dag: …») som åpner Kalender-fanen:
+  Rikard var usikker på om kalenderen hører til chatten eller Min plan, så den nås fra begge.
 - Én felles tråd for teamet, også utenom arbeidstid, i stedet for WhatsApp-gruppen. 💬 i toppen
   (med tall for nye meldinger, «sist sett» huskes lokalt) åpner `ChatScreen.tsx` som egen skjerm.
 - Variant A fra skissen (https://claude.ai/artifact/CK42RStCMEamAZvzhoCY65) med ukelinja
@@ -27,7 +36,7 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   bakerst i eget navn (`validChatMsg`), eller fjern én (egen, eller admin). Maks 2000 per måned.
   `teams/{team}/absences/{id}` = `{ uid, name, kind: 'syk'|'fravaer', sub?, from, to, createdAt, reacts? }`.
 - Logikk i `src/lib/chat.ts` (med tester), Firestore i `src/lib/chatStore.ts`.
-- **Varsel på låst skjerm fra chatten (8. des):** 🔔 i chatten velger «Alle meldinger» / «Fravær
+- **Varsel på låst skjerm fra chatten (8. des):** Meny › Varsler (før 10. des: 🔔 i chatten) velger «Alle meldinger» / «Fravær
   og bytter» (standard, `viktig`: syk, fravær, vaktbytte og «kommer sent» hele døgnet, andre
   meldinger bare på jobb) / «Bare når jeg er på jobb» / «Aldri». Lagres som `chat` i
   `pushSubs/{uid}` (krever at varsler er slått på under ⚙; `save()` bruker merge så valget beholdes).
@@ -61,7 +70,7 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 ## Teamkalender (valgt 8. des)
 - Erstatter papirkalenderen. Ligger **inne i teamchatten** (Rikard 8. des: papirkalenderen har bare
   slike beskjeder, og faste oppgaver ligger i «Min plan», som forblir personlig og urørt).
-- 📅 i chatten (eller «📅 Åpne kalenderen» under «Borte denne uka») viser én uke om gangen
+- Fanen «Kalender» i chatten (eller «Åpne kalenderen» under ukelinja, «Teamkalender» i Min plan) viser én uke om gangen
   (`TeamCalendar.tsx`), kan blas 52 uker frem. Per dag: arrangementer (hele dagen først, så
   klokkeslett), hvem som er borte (`absences`), kommer sent og vil bytte vakt (fra chatten).
   Fravær som dekker man–fre står én gang øverst som «Borte hele uka». Helg og passerte dager

@@ -1,8 +1,10 @@
 // Teamchat (valgt 8. des, variant A): én felles tråd for teamet, også utenom arbeidstid.
 // Hurtigknapper for Syk (i dag/i morgen), Fravær, Bytter vakt og Kommer sent (få trykk, ingen skriving),
 // ukelinje «Borte denne uka» øverst, søk i gamle meldinger, og sletting (egen, eller alle for admin).
-// 📅 åpner teamkalenderen (TeamCalendar), og «📌 Arrangement» legger inn felles arrangementer.
-import { useEffect, useRef, useState } from 'react';
+// Ny side 10. des (Rikard, skisse design/chat-side): egen side i samme stil som Min plan og Meny,
+// med bunnmenyen i stedet for tilbake-pil, fanene Meldinger | Kalender (teamkalenderen med
+// «+ Arrangement»), bare Søk i toppen. Varselvalget for chatten ligger under Meny › Varsler.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -18,7 +20,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddForm, TeamCalendar } from '@/components/TeamCalendar';
-import { ChevronLeft, Icon, type IconName } from '@/components/icons';
+import { ChevronDown, Icon, type IconName } from '@/components/icons';
 import { Avatar, BigButton, Card, colors, radius, shadow } from '@/components/ui';
 import { eventOn, eventTime } from '@/lib/calendar';
 import { addEventAndAnnounce, useTeamEvents } from '@/lib/calendarStore';
@@ -64,9 +66,8 @@ import {
   useAbsences,
   useChatMonths,
 } from '@/lib/chatStore';
-import { CHAT_PREFS, type ChatPref } from '@/lib/chatPref';
-import { getChatPref, setChatPref } from '@/lib/push';
 import { osloClock, osloMinutes, workDayFor, type Status } from '@/lib/workDay';
+import { useKeyboardOpen } from '@/lib/keyboard';
 import { font } from '@/config/typography';
 
 type Props = {
@@ -81,9 +82,12 @@ type Props = {
   /** uid → navn, så reaksjoner kan vise hvem. */
   names?: Record<string, string>;
   onSetStatus: (s: Status) => Promise<void>;
-  onClose: () => void;
-  /** Åpne rett i kalenderen (fra «I dag»-linja på hovedskjermen). */
+  /** Åpne rett i kalenderen (fra «I dag»-linja på Hjem og fra Min plan). */
   startInCalendar?: boolean;
+  /** Bunnmenyen. Skjules mens man skriver, så tastaturet får plass. */
+  bottomNav: ReactNode;
+  /** Plassen bunnmenyen tar nederst. */
+  navSpace: number;
 };
 
 type PendingMsg = { state: 'sending' | 'slow' | 'failed'; text: string; at: Date; re?: string };
@@ -93,35 +97,19 @@ const OFFLINE_MS = 4000;
 
 type Mode = null | 'syk' | 'fravaer' | 'bytte' | 'sent' | 'event';
 
+// Fire like knapper (Rikard 10. des: «rotete og ujevnt»): hvite, farget strek-ikon, mørk tekst.
+// «Arrangement» er flyttet til Kalender-fanen.
 const QUICK: {
-  mode: Exclude<Mode, null>;
+  mode: Exclude<Mode, null | 'event'>;
   label: string;
   icon: IconName;
-  bg: string;
   fg: string;
 }[] = [
-  { mode: 'syk', label: 'Syk', icon: 'sick', bg: colors.redBg, fg: colors.red },
-  { mode: 'fravaer', label: 'Fravær', icon: 'away', bg: colors.purpleBg, fg: colors.purple },
-  { mode: 'bytte', label: 'Bytte', icon: 'swap', bg: colors.warningBg, fg: colors.amber },
-  {
-    mode: 'sent',
-    label: 'Forsinket',
-    icon: 'clock',
-    bg: colors.primarySoft,
-    fg: colors.primaryDark,
-  },
-  { mode: 'event', label: 'Arrangement', icon: 'pin', bg: colors.greenTint, fg: colors.green },
+  { mode: 'syk', label: 'Syk', icon: 'sick', fg: colors.red },
+  { mode: 'fravaer', label: 'Fravær', icon: 'calendar', fg: colors.purple },
+  { mode: 'bytte', label: 'Bytte vakt', icon: 'swap', fg: colors.amber },
+  { mode: 'sent', label: 'Forsinket', icon: 'clock', fg: colors.link },
 ];
-
-const PREF_TEXT: Record<ChatPref, { label: string; help: string }> = {
-  alltid: { label: 'Alle meldinger', help: 'Hele døgnet.' },
-  viktig: {
-    label: 'Fravær og bytter (anbefalt)',
-    help: 'Syk, fravær, vaktbytte og «kommer sent» hele døgnet. Andre meldinger bare når du er på jobb.',
-  },
-  jobb: { label: 'Bare når jeg er på jobb', help: 'Ingen varsler når du står som Borte.' },
-  aldri: { label: 'Aldri', help: 'Du ser nye meldinger på Chat når du åpner appen.' },
-};
 
 /** Første måned med chat. Eldre måneder finnes ikke. */
 const FIRST_MONTH = '2026-12';
@@ -164,8 +152,9 @@ export function ChatScreen({
   lastSeen,
   names = {},
   onSetStatus,
-  onClose,
   startInCalendar,
+  bottomNav,
+  navSpace,
 }: Props) {
   const insets = useSafeAreaInsets();
   const month = monthOf(today);
@@ -181,8 +170,8 @@ export function ChatScreen({
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  /** null = åpen når noen er borte (Rikard 9. des), ellers det man selv har valgt. */
-  const [weekChoice, setWeekChoice] = useState<boolean | null>(null);
+  /** Ukelinja er lukket til man åpner den (10. des: Kalender-fanen viser alt, så meldingene får plassen). */
+  const [weekOpen, setWeekOpen] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -190,9 +179,12 @@ export function ChatScreen({
   const events = useTeamEvents(team);
   const [query, setQuery] = useState('');
   const [loadingOld, setLoadingOld] = useState(false);
-  const [bellOpen, setBellOpen] = useState(false);
-  // undefined = henter, null = varsler er av på denne telefonen.
-  const [pref, setPref] = useState<ChatPref | null | undefined>(undefined);
+  /** Skriver i et felt mens tastaturet er oppe: da skjules bunnmenyen, så feltet får plass. */
+  const [focused, setTyping] = useState(false);
+  const keyboard = useKeyboardOpen();
+  const typing = focused && keyboard;
+  /** Høyden på skrivefeltet nederst (så «Nye meldinger» havner rett over det). */
+  const [composerH, setComposerH] = useState(200);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const me = { team, uid, name };
   /** «Sist sett» slik det var da chatten ble åpnet (endres ikke mens den er åpen). */
@@ -348,27 +340,11 @@ export function ChatScreen({
     }
   }
 
-  function toggleBell() {
-    setBellOpen((open) => {
-      if (!open) {
-        setPref(undefined);
-        getChatPref(team, uid)
-          .then(setPref)
-          .catch(() => setPref(null));
-      }
-      return !open;
-    });
-  }
-
-  async function choosePref(p: ChatPref) {
-    const before = pref;
-    setPref(p);
-    try {
-      await setChatPref(team, uid, p);
-    } catch {
-      setPref(before);
-      setError('Kunne ikke lagre valget. Sjekk at du er på nett.');
-    }
+  function showTab(cal: boolean) {
+    setSearching(false);
+    setMode(null);
+    setSelected(null);
+    setCalOpen(cal);
   }
 
   const canDelete = (owner: string) => owner === uid || isAdmin;
@@ -401,35 +377,35 @@ export function ChatScreen({
       const a: Absence = i.abs;
       bubbleStyle = [
         styles.event,
-        { borderLeftColor: a.kind === 'syk' ? '#DC2626' : '#7C3AED' },
+        { borderLeftColor: a.kind === 'syk' ? colors.red : colors.purple },
       ] as never;
       textStyle = styles.text;
       body = (
         <>
           <Text style={styles.eventTitle}>
-            {a.kind === 'syk' ? '🤒' : '🌴'} {a.name}: {absenceName(a)}
+            {a.name}: {absenceName(a)}
           </Text>
           <Text style={styles.eventSub}>{absenceWhen(a, today)}</Text>
         </>
       );
     } else if (i.msg.kind === 'bytte') {
       const m = i.msg;
-      bubbleStyle = [styles.event, { borderLeftColor: '#D97706' }] as never;
+      bubbleStyle = [styles.event, { borderLeftColor: colors.urgent }] as never;
       textStyle = styles.text;
       body = (
         <>
           <Text style={styles.eventTitle}>
-            🔁 {m.name} {m.ordnet ? 'har byttet vakt' : 'vil bytte vakt'}
+            {m.name} {m.ordnet ? 'har byttet vakt' : 'vil bytte vakt'}
           </Text>
           <Text style={styles.eventSub}>{m.day ? dayLabel(m.day, today) : ''}</Text>
           {m.text ? <Text style={styles.text}>{m.text}</Text> : null}
-          {m.ordnet && <Text style={styles.ordnet}>✅ Ordnet</Text>}
+          {m.ordnet && <Text style={styles.ordnet}>Ordnet</Text>}
           {!m.ordnet && !inSearch && canDelete(m.uid) && m.index !== undefined && (
             <Pressable
               accessibilityRole="button"
               onPress={() => markOrdnet(m, true)}
               style={({ pressed }) => [styles.small, pressed && styles.pressed]}>
-              <Text style={styles.smallText}>✅ Ordnet</Text>
+              <Text style={styles.smallText}>Ordnet</Text>
             </Pressable>
           )}
           {!m.ordnet && !mine && !inSearch && m.day && (
@@ -451,11 +427,11 @@ export function ChatScreen({
       );
     } else if (i.msg.kind === 'sent') {
       const m = i.msg;
-      bubbleStyle = [styles.event, { borderLeftColor: colors.primary }] as never;
+      bubbleStyle = [styles.event, { borderLeftColor: colors.link }] as never;
       textStyle = styles.text;
       body = (
         <>
-          <Text style={styles.eventTitle}>⏰ {m.name} kommer sent</Text>
+          <Text style={styles.eventTitle}>{m.name} kommer sent</Text>
           <Text style={styles.eventSub}>
             {m.day ? dayLabel(m.day, today) : ''}, ca. {m.sub}
           </Text>
@@ -471,7 +447,7 @@ export function ChatScreen({
               return (
                 <View style={[styles.quote, mine && styles.quoteMe]}>
                   <Text style={[styles.quoteName, mine && styles.quoteTextMe]} numberOfLines={1}>
-                    ↩️ {orig ? orig.name : 'Svar'}
+                    {orig ? orig.name : 'Svar'}
                   </Text>
                   <Text style={[styles.quoteText, mine && styles.quoteTextMe]} numberOfLines={1}>
                     {orig ? msgPreview(orig, today) : 'en eldre melding'}
@@ -492,7 +468,7 @@ export function ChatScreen({
     const Wrapper = inSearch ? View : Pressable;
     return (
       <View key={id} style={[styles.row, mine && styles.rowMe]}>
-        {!mine && <Avatar name={who} color={personColor(owner)} />}
+        {!mine && <Avatar name={who} color={personColor(owner)} size={32} />}
         <View style={[styles.col, mine && styles.colMe]}>
           <Wrapper
             {...(!inSearch
@@ -576,7 +552,7 @@ export function ChatScreen({
                   accessibilityRole="button"
                   onPress={() => startReply(i.msg)}
                   style={({ pressed }) => [styles.small, pressed && styles.pressed]}>
-                  <Text style={styles.smallText}>↩️ Svar</Text>
+                  <Text style={styles.smallText}>Svar</Text>
                 </Pressable>
               )}
               {i.type === 'msg' && i.msg.ordnet && canDelete(i.msg.uid) && (
@@ -668,7 +644,6 @@ export function ChatScreen({
   const awayToday = absentOn(current, today);
   /** Antall personer med fravær en av dagene denne uka. */
   const awayWeek = new Set(week.flatMap((d) => absentOn(current, d).map((a) => a.uid))).size;
-  const weekOpen = weekChoice ?? awayWeek > 0;
   const eventsToday = events
     .filter((e) => eventOn(e, today))
     .sort((a, b) => (a.start ?? -1) - (b.start ?? -1));
@@ -677,101 +652,55 @@ export function ChatScreen({
     <KeyboardAvoidingView
       style={styles.root}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 20 }]}>
         <View style={styles.headerRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Tilbake"
-            onPress={onClose}
-            style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
-            <ChevronLeft color="#FFFFFF" size={30} />
-          </Pressable>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
-              {calOpen ? 'Kalender' : 'Teamchat'}
-            </Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Teamkalender"
-            aria-expanded={calOpen}
-            onPress={() => {
-              setSearching(false);
-              setMode(null);
-              setCalOpen((v) => !v);
-            }}
-            style={({ pressed }) => [styles.headCol, pressed && styles.pressed]}>
-            <View style={[styles.headBtn, calOpen && styles.headBtnOn]}>
-              <Icon name="calendar" color={calOpen ? colors.brand : '#FFFFFF'} />
-            </View>
-            <Text style={styles.headLabel}>Kalender</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Søk i chatten"
-            aria-expanded={searching}
-            onPress={() => {
-              setCalOpen(false);
-              setSearching((v) => !v);
-            }}
-            style={({ pressed }) => [styles.headCol, pressed && styles.pressed]}>
-            <View style={[styles.headBtn, searching && styles.headBtnOn]}>
-              <Icon name="search" color={searching ? colors.brand : '#FFFFFF'} />
-            </View>
-            <Text style={styles.headLabel}>Søk</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Varsler fra chatten"
-            aria-expanded={bellOpen}
-            onPress={toggleBell}
-            style={({ pressed }) => [styles.headCol, pressed && styles.pressed]}>
-            <View style={[styles.headBtn, bellOpen && styles.headBtnOn]}>
-              <Icon name="bell" color={bellOpen ? colors.brand : '#FFFFFF'} />
-            </View>
-            <Text style={styles.headLabel}>Varsler</Text>
-          </Pressable>
+          <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
+            Teamchat
+          </Text>
+          {!calOpen && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={searching ? 'Lukk søket' : 'Søk i chatten'}
+              aria-expanded={searching}
+              onPress={() => {
+                setMode(null);
+                setSearching((v) => !v);
+              }}
+              style={({ pressed }) => [styles.headBtn, pressed && styles.pressed]}>
+              <View style={[styles.headCircle, searching && styles.headCircleOn]}>
+                <Icon name="search" color={searching ? colors.onSolid : colors.link} size={20} />
+              </View>
+            </Pressable>
+          )}
+        </View>
+        <View style={styles.tabs} accessibilityRole="tablist">
+          {[
+            { cal: false, label: 'Meldinger' },
+            { cal: true, label: 'Kalender' },
+          ].map((t) => {
+            const on = calOpen === t.cal;
+            return (
+              <Pressable
+                key={t.label}
+                accessibilityRole="tab"
+                aria-selected={on}
+                onPress={() => showTab(t.cal)}
+                style={({ pressed }) => [
+                  styles.tab,
+                  on && styles.tabOn,
+                  pressed && styles.pressed,
+                ]}>
+                <Text style={[styles.tabText, on && styles.tabTextOn]}>{t.label}</Text>
+              </Pressable>
+            );
+          })}
         </View>
       </View>
 
-      {bellOpen ? (
-        <Card style={styles.bell}>
-          <Text style={styles.bellTitle}>Varsel på låst skjerm fra chatten</Text>
-          {pref === undefined ? (
-            <Text style={styles.muted}>Henter …</Text>
-          ) : pref === null ? (
-            <Text style={styles.muted}>
-              Varsler er ikke slått på for denne telefonen. Slå dem på under ⚙ Innstillinger («Få
-              varsel selv om telefonen er låst»), og kom tilbake hit.
-            </Text>
-          ) : (
-            <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
-              {CHAT_PREFS.map((p) => (
-                <Pressable
-                  key={p}
-                  accessibilityRole="radio"
-                  aria-checked={pref === p}
-                  onPress={() => choosePref(p)}
-                  style={({ pressed }) => [
-                    styles.prefRow,
-                    pref === p && styles.prefRowOn,
-                    pressed && styles.pressed,
-                  ]}>
-                  <Text style={styles.prefLabel}>
-                    {pref === p ? '● ' : '○ '}
-                    {PREF_TEXT[p].label}
-                  </Text>
-                  <Text style={styles.prefHelp}>{PREF_TEXT[p].help}</Text>
-                </Pressable>
-              ))}
-            </View>
-          )}
-          <BigButton title="Lukk" variant="secondary" onPress={() => setBellOpen(false)} />
-        </Card>
-      ) : null}
-
       {mode === 'event' ? (
-        <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[styles.list, { paddingBottom: navSpace + 16 }]}
+          keyboardShouldPersistTaps="handled">
           <Card style={styles.form}>
             <AddForm
               day={today}
@@ -782,13 +711,23 @@ export function ChatScreen({
               onEvent={async (e) => {
                 await addEventAndAnnounce(me, e);
                 setMode(null);
-                setInfo('Lagt inn i kalenderen (Kalender øverst).');
+                setInfo('Lagt inn. Teamet får beskjed i chatten.');
               }}
             />
           </Card>
         </ScrollView>
       ) : calOpen ? (
-        <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[styles.list, { paddingBottom: navSpace + 16 }]}
+          keyboardShouldPersistTaps="handled">
+          {info && <Text style={styles.info}>{info}</Text>}
+          <BigButton
+            title="+ Arrangement"
+            onPress={() => {
+              setInfo(null);
+              setMode('event');
+            }}
+          />
           <TeamCalendar
             team={team}
             uid={uid}
@@ -801,10 +740,14 @@ export function ChatScreen({
           />
         </ScrollView>
       ) : searching ? (
-        <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[styles.list, { paddingBottom: navSpace + 16 }]}
+          keyboardShouldPersistTaps="handled">
           <TextInput
             value={query}
             onChangeText={setQuery}
+            onFocus={() => setTyping(true)}
+            onBlur={() => setTyping(false)}
             placeholder="Søk etter ord eller navn"
             placeholderTextColor={colors.muted}
             autoFocus
@@ -837,66 +780,76 @@ export function ChatScreen({
       ) : (
         <>
           {(awayWeek > 0 || eventsToday.length > 0) && (
-            <View style={styles.weekWrap}>
-              <Pressable
-                accessibilityRole="button"
-                aria-expanded={weekOpen}
-                onPress={() => setWeekChoice(!weekOpen)}
-                style={styles.weekHead}>
-                <Text style={styles.weekTitle}>
-                  {awayWeek > 0
-                    ? `Fravær denne uka · ${awayWeek} borte`
-                    : 'Fravær denne uka · ingen borte'}
-                </Text>
-                <Text style={styles.weekToggle}>{weekOpen ? 'Skjul' : 'Vis'}</Text>
-              </Pressable>
-              {weekOpen && (
-                <>
-                  <View style={styles.week}>
-                    {week.map((d) => {
-                      const away = absentOn(current, d);
-                      return (
-                        <View key={d} style={[styles.weekDay, d === today && styles.weekToday]}>
-                          <Text style={styles.weekLabel}>
-                            {dayLabel(d).split(' ').slice(0, 2).join(' ')}
-                          </Text>
-                          <View style={styles.weekDots}>
-                            {away.map((a) => (
-                              <View
-                                key={a.id}
-                                style={[styles.dot, { backgroundColor: personColor(a.uid) }]}
-                                accessibilityLabel={`${a.name}: ${absenceName(a)}`}>
-                                <Text style={styles.dotText}>
-                                  {a.name.trim()[0]?.toUpperCase()}
-                                </Text>
-                              </View>
-                            ))}
-                          </View>
-                        </View>
-                      );
-                    })}
-                  </View>
-                  <Text style={styles.weekToday2}>
-                    {awayToday.length
-                      ? `I dag: ${awayToday.map((a) => `${a.name} (${absenceName(a).toLowerCase()})`).join(', ')}`
-                      : 'Ingen har meldt fravær i dag.'}
+            <View style={styles.weekOuter}>
+              <View style={styles.weekWrap}>
+                <Pressable
+                  accessibilityRole="button"
+                  aria-expanded={weekOpen}
+                  onPress={() => setWeekOpen((v) => !v)}
+                  style={({ pressed }) => [styles.weekHead, pressed && styles.pressed]}>
+                  <Icon name="calendar" color={colors.purple} size={18} />
+                  <Text style={styles.weekTitle} numberOfLines={1}>
+                    {[
+                      awayWeek > 0 ? `${awayWeek} borte denne uka` : 'Ingen borte denne uka',
+                      eventsToday.length === 1
+                        ? `${eventsToday[0].title} i dag`
+                        : eventsToday.length > 1
+                          ? `${eventsToday.length} arrangementer i dag`
+                          : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </Text>
-                  {eventsToday.length > 0 && (
+                  <ChevronDown color={colors.link} size={18} up={weekOpen} />
+                </Pressable>
+                {weekOpen && (
+                  <>
+                    <View style={styles.week}>
+                      {week.map((d) => {
+                        const away = absentOn(current, d);
+                        return (
+                          <View key={d} style={[styles.weekDay, d === today && styles.weekToday]}>
+                            <Text style={styles.weekLabel}>
+                              {dayLabel(d).split(' ').slice(0, 2).join(' ')}
+                            </Text>
+                            <View style={styles.weekDots}>
+                              {away.map((a) => (
+                                <View
+                                  key={a.id}
+                                  style={[styles.dot, { backgroundColor: personColor(a.uid) }]}
+                                  accessibilityLabel={`${a.name}: ${absenceName(a)}`}>
+                                  <Text style={styles.dotText}>
+                                    {a.name.trim()[0]?.toUpperCase()}
+                                  </Text>
+                                </View>
+                              ))}
+                            </View>
+                          </View>
+                        );
+                      })}
+                    </View>
                     <Text style={styles.weekToday2}>
-                      📌 I dag:{' '}
-                      {eventsToday
-                        .map((e) => `${e.title} (${eventTime(e).toLowerCase()})`)
-                        .join(', ')}
+                      {awayToday.length
+                        ? `I dag: ${awayToday.map((a) => `${a.name} (${absenceName(a).toLowerCase()})`).join(', ')}`
+                        : 'Ingen har meldt fravær i dag.'}
                     </Text>
-                  )}
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => setCalOpen(true)}
-                    style={({ pressed }) => [styles.calLink, pressed && styles.pressed]}>
-                    <Text style={styles.calLinkText}>📅 Åpne kalenderen</Text>
-                  </Pressable>
-                </>
-              )}
+                    {eventsToday.length > 0 && (
+                      <Text style={styles.weekToday2}>
+                        I dag:{' '}
+                        {eventsToday
+                          .map((e) => `${e.title} (${eventTime(e).toLowerCase()})`)
+                          .join(', ')}
+                      </Text>
+                    )}
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => showTab(true)}
+                      style={({ pressed }) => [styles.calLink, pressed && styles.pressed]}>
+                      <Text style={styles.calLinkText}>Åpne kalenderen</Text>
+                    </Pressable>
+                  </>
+                )}
+              </View>
             </View>
           )}
 
@@ -943,12 +896,22 @@ export function ChatScreen({
                 setNewBelow(false);
                 scrollRef.current?.scrollToEnd({ animated: true });
               }}
-              style={({ pressed }) => [styles.jump, pressed && styles.pressed]}>
-              <Text style={styles.jumpText}>⬇ Nye meldinger</Text>
+              style={({ pressed }) => [
+                styles.jump,
+                { bottom: composerH + 12 },
+                pressed && styles.pressed,
+              ]}>
+              <Icon name="arrowDown" color={colors.onSolid} size={18} />
+              <Text style={styles.jumpText}>Nye meldinger</Text>
             </Pressable>
           )}
 
-          <View style={[styles.composer, { paddingBottom: insets.bottom + 10 }]}>
+          <View
+            onLayout={(e) => setComposerH(e.nativeEvent.layout.height)}
+            style={[
+              styles.composer,
+              { paddingBottom: typing ? insets.bottom + 10 : navSpace + 8 },
+            ]}>
             {info && <Text style={styles.info}>{info}</Text>}
             {error && <Text style={styles.error}>{error}</Text>}
             {mode === null ? (
@@ -962,13 +925,9 @@ export function ChatScreen({
                         setError(null);
                         setMode(q.mode);
                       }}
-                      style={({ pressed }) => [
-                        styles.quickBtn,
-                        { backgroundColor: q.bg },
-                        pressed && styles.pressed,
-                      ]}>
-                      <Icon name={q.icon} color={q.fg} size={24} />
-                      <Text style={[styles.quickText, { color: q.fg }]} numberOfLines={1}>
+                      style={({ pressed }) => [styles.quickBtn, pressed && styles.pressed]}>
+                      <Icon name={q.icon} color={q.fg} size={22} />
+                      <Text style={styles.quickText} numberOfLines={2}>
                         {q.label}
                       </Text>
                     </Pressable>
@@ -978,7 +937,7 @@ export function ChatScreen({
                   <View style={styles.replyBar}>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={styles.quoteName} numberOfLines={1}>
-                        ↩️ Svar til {replyTo.uid === uid ? 'deg selv' : replyTo.name}
+                        Svar til {replyTo.uid === uid ? 'deg selv' : replyTo.name}
                       </Text>
                       <Text style={styles.quoteText} numberOfLines={1}>
                         {msgPreview(replyTo, today)}
@@ -1001,7 +960,9 @@ export function ChatScreen({
                       setText(t);
                       if (error) setError(null);
                     }}
-                    placeholder="Skriv en kort melding"
+                    onFocus={() => setTyping(true)}
+                    onBlur={() => setTyping(false)}
+                    placeholder="Skriv en melding"
                     placeholderTextColor={colors.muted}
                     maxLength={MAX_TEXT}
                     style={[styles.input, { flex: 1, minWidth: 0 }]}
@@ -1015,7 +976,7 @@ export function ChatScreen({
                     disabled={busy}
                     onPress={sendText}
                     style={({ pressed }) => [styles.send, pressed && styles.pressed]}>
-                    <Text style={styles.sendText}>➤</Text>
+                    <Icon name="send" color={colors.onSolid} size={22} />
                   </Pressable>
                 </View>
                 <Text style={styles.warn}>Ikke skriv pasientinformasjon</Text>
@@ -1046,6 +1007,7 @@ export function ChatScreen({
           </View>
         </>
       )}
+      {!typing && bottomNav}
     </KeyboardAvoidingView>
   );
 }
@@ -1091,7 +1053,7 @@ function QuickForm({
     onSend = () => onSyk(sykDay, setBorte);
     content = (
       <>
-        <Text style={styles.formTitle}>🤒 Syk</Text>
+        <Text style={styles.formTitle}>Syk</Text>
         <View style={styles.chips} accessibilityRole="radiogroup">
           <Chip label="I dag" selected={isToday} onPress={() => setSykDay(today)} />
           <Chip label="I morgen" selected={!isToday} onPress={() => setSykDay(addDays(today, 1))} />
@@ -1118,7 +1080,7 @@ function QuickForm({
     onSend = () => onFravaer(sub, from, to < from ? from : to);
     content = (
       <>
-        <Text style={styles.formTitle}>🌴 Fravær</Text>
+        <Text style={styles.formTitle}>Fravær</Text>
         <View style={styles.chips} accessibilityRole="radiogroup">
           {ABSENCE_TYPES.map((t) => (
             <Chip key={t.id} label={t.navn} selected={sub === t.id} onPress={() => setSub(t.id)} />
@@ -1162,7 +1124,7 @@ function QuickForm({
     onSend = () => onBytte(day);
     content = (
       <>
-        <Text style={styles.formTitle}>🔁 Bytter vakt</Text>
+        <Text style={styles.formTitle}>Bytte vakt</Text>
         <Text style={styles.formLabel}>Hvilken dag vil du bytte bort?</Text>
         <ScrollView
           horizontal
@@ -1180,7 +1142,7 @@ function QuickForm({
     onSend = () => onSent(day, time);
     content = (
       <>
-        <Text style={styles.formTitle}>⏰ Forsinket</Text>
+        <Text style={styles.formTitle}>Forsinket</Text>
         <View style={styles.chips}>
           {[today, addDays(today, 1)].map((d) => (
             <Chip
@@ -1212,82 +1174,64 @@ function QuickForm({
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
+  // Toppen som Min plan og Meny (Rikard 10. des): sand, stor tittel, ett rundt Søk-ikon, faner under.
   header: {
-    backgroundColor: colors.brand,
     paddingHorizontal: 16,
-    paddingBottom: 14,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+    paddingBottom: 6,
+    gap: 12,
     maxWidth: 560,
     width: '100%',
     alignSelf: 'center',
   },
-  headBtn: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
+  title: { ...font.display, color: colors.text, flex: 1, minWidth: 0 },
+  headBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  headCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.16)',
   },
-  headBtnOn: { backgroundColor: colors.onBrand },
-  headCol: { alignItems: 'center', gap: 2, minWidth: 52 },
-  // Tilbake (Rikard 9. des: den runde knappen med tynn pil så rar ut): tydelig pil rett før tittelen,
-  // som i WhatsApp. Stor trykkflate.
-  back: {
-    width: 44,
-    height: 48,
-    alignItems: 'flex-start',
+  headCircleOn: { backgroundColor: colors.primary },
+  tabs: {
+    flexDirection: 'row',
+    padding: 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.band,
+  },
+  tab: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: radius.pill,
+    alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: -4,
   },
-  headLabel: { color: '#FFFFFF', ...font.label },
-  bell: {
-    marginTop: 10,
-    marginHorizontal: 16,
-    gap: 10,
-    maxWidth: 528,
+  tabOn: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, ...shadow },
+  tabText: { ...font.body, fontWeight: '700', color: colors.muted },
+  tabTextOn: { color: colors.heading },
+  weekOuter: {
+    marginTop: 8,
+    paddingHorizontal: 16,
+    maxWidth: 560,
     width: '100%',
     alignSelf: 'center',
   },
-  bellTitle: { ...font.heading, color: colors.text },
-  prefRow: {
-    minHeight: 48,
-    padding: 12,
-    borderRadius: radius.md,
-    borderWidth: 2,
-    borderColor: colors.border,
-    gap: 2,
-  },
-  prefRowOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  prefLabel: { ...font.body, fontWeight: '700', color: colors.text },
-  prefHelp: { ...font.small, color: colors.muted },
-  title: { color: '#FFFFFF', ...font.title },
   weekWrap: {
-    marginTop: 10,
-    marginHorizontal: 16,
-    padding: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 2,
     gap: 8,
     borderRadius: radius.md,
     backgroundColor: colors.card,
-    maxWidth: 528,
-    width: '100%',
-    alignSelf: 'center',
-    ...shadow,
   },
   weekHead: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    gap: 8,
     alignItems: 'center',
     minHeight: 32,
   },
-  weekTitle: { ...font.body, fontWeight: '700', color: colors.primaryDark },
-  weekToggle: { ...font.small, fontWeight: '700', color: colors.link },
+  weekTitle: { ...font.body, fontWeight: '700', color: colors.heading, flex: 1, minWidth: 0 },
   week: { flexDirection: 'row', gap: 4 },
   weekDay: {
     flex: 1,
@@ -1391,7 +1335,9 @@ const styles = StyleSheet.create({
   jump: {
     position: 'absolute',
     alignSelf: 'center',
-    bottom: 200,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     backgroundColor: colors.primary,
     borderRadius: 22,
     minHeight: 44,
@@ -1399,17 +1345,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     ...shadow,
   },
-  jumpText: { color: '#FFFFFF', ...font.body, fontWeight: '700' },
+  jumpText: { color: colors.onSolid, ...font.body, fontWeight: '700' },
   bubble: { backgroundColor: colors.card, borderRadius: 18, borderBottomLeftRadius: 4, ...shadow },
   bubbleMe: { backgroundColor: colors.primary, borderRadius: 18, borderBottomRightRadius: 4 },
   event: { backgroundColor: colors.card, borderRadius: 14, borderLeftWidth: 5, ...shadow },
   eventTitle: { ...font.body, fontWeight: '700', color: colors.text },
   eventSub: { ...font.body, color: colors.text2 },
-  name: { ...font.small, fontWeight: '700', color: colors.primaryDark },
+  name: { ...font.small, fontWeight: '700', color: colors.heading },
   text: { ...font.heading, color: colors.text },
-  textMe: { ...font.heading, color: '#FFFFFF' },
+  textMe: { ...font.heading, color: colors.onSolid },
   time: { ...font.label, color: colors.muted, alignSelf: 'flex-end' },
-  timeMe: { color: '#BAE6FD' },
+  timeMe: { color: colors.primarySoft },
   searchMeta: { ...font.small, color: colors.muted },
   small: {
     alignSelf: 'flex-start',
@@ -1432,7 +1378,7 @@ const styles = StyleSheet.create({
   },
   deleteText: { ...font.body, fontWeight: '700', color: colors.danger },
   composer: {
-    backgroundColor: colors.card,
+    backgroundColor: colors.background,
     borderTopWidth: 1,
     borderTopColor: colors.border,
     paddingTop: 10,
@@ -1441,47 +1387,52 @@ const styles = StyleSheet.create({
   },
   quick: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: 6,
     maxWidth: 560,
     width: '100%',
     alignSelf: 'center',
   },
-  // Ikon over teksten, så alle fem får plass på én rad på vanlige telefoner (Rikard 9. des).
+  // Fire like brede knapper med ikon over teksten (Rikard 10. des).
   quickBtn: {
-    flexGrow: 1,
+    flex: 1,
+    minWidth: 0,
     minHeight: 56,
-    paddingHorizontal: 6,
+    paddingHorizontal: 4,
     paddingVertical: 6,
+    gap: 2,
     borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  quickText: { ...font.small, fontWeight: '700' },
+  quickText: { ...font.small, fontWeight: '700', color: colors.heading, textAlign: 'center' },
   inputRow: { flexDirection: 'row', gap: 8, maxWidth: 560, width: '100%', alignSelf: 'center' },
   input: {
     minHeight: 48,
     borderWidth: 1.5,
     borderColor: colors.borderStrong,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
+    paddingVertical: 10,
     paddingHorizontal: 14,
     ...font.heading,
     color: colors.text,
     backgroundColor: colors.input,
   },
   send: {
-    width: 56,
-    minHeight: 48,
-    borderRadius: radius.md,
+    width: 48,
+    height: 48,
+    borderRadius: radius.pill,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sendText: { color: '#FFFFFF', ...font.title },
   warn: {
-    ...font.small,
+    ...font.label,
     fontWeight: '700',
     color: colors.danger,
+    paddingLeft: 14,
     maxWidth: 560,
     width: '100%',
     alignSelf: 'center',

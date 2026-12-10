@@ -90,10 +90,13 @@ export function Avatar({
   name,
   color,
   textColor = '#FFFFFF',
+  size = 44,
 }: {
   name: string;
   color: string;
   textColor?: string;
+  /** Mindre bilde i chatten (32), så meldingene får mer plass. */
+  size?: number;
 }) {
   const initials = name
     .trim()
@@ -102,7 +105,11 @@ export function Avatar({
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('');
   return (
-    <View style={[styles.avatar, { backgroundColor: color }]}>
+    <View
+      style={[
+        styles.avatar,
+        { backgroundColor: color, width: size, height: size, borderRadius: size / 2 },
+      ]}>
       <Text style={[styles.avatarText, { color: textColor }]}>{initials || '?'}</Text>
     </View>
   );
