@@ -105,3 +105,6 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   (Kolleger, Tilbakemeldinger) vises bare for admin. Skisse:
   https://claude.ai/artifact/1CwvvBtGiAmgM8guqjHRt1 . Sandfarge og Ahus-farger kommer sammen med
   nytt Hjem-design.
+- **Roligere skrift (Rikard 10. des: «teksten er veldig stor»):** skalaen i `typography.ts` er tonet ned
+  (display 24, title 20, heading 17, body 16, small 14, label 12). Tekstfelt bruker `body`, store knapper
+  `heading`, chatmeldinger `body`. Telefonens egen skriftstørrelse virker som før.

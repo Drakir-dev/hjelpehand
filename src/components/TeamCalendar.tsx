@@ -622,7 +622,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     borderRadius: radius.md,
     paddingHorizontal: 14,
-    ...font.heading,
+    ...font.body,
     color: colors.text,
     backgroundColor: colors.input,
   },
