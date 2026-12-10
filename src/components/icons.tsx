@@ -147,7 +147,9 @@ export type IconName =
   | 'note'
   | 'info'
   | 'send'
-  | 'arrowDown';
+  | 'arrowDown'
+  | 'reply'
+  | 'trash';
 
 // Stiene er tegnet i 24 × 24 med strek 2 (samme stil som Feather og hjelpe-ikonene over).
 const PATHS: Record<IconName, string[]> = {
@@ -194,6 +196,8 @@ const PATHS: Record<IconName, string[]> = {
   info: ['M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z', 'M12 11v6M12 7.5h.01'],
   send: ['M4 12L20 4l-5 16-3-7z', 'M12 13l8-9'],
   arrowDown: ['M12 5v14M6 13l6 6 6-6'],
+  reply: ['M9 7l-5 5 5 5', 'M4 12h10a6 6 0 0 1 6 6v1'],
+  trash: ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13', 'M10 11v6M14 11v6'],
 };
 
 /** Ett strek-ikon etter navn. Brukes i stedet for emoji i knapper og merkelapper. */
