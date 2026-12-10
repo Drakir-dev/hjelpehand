@@ -123,6 +123,17 @@ export type IconName =
   | 'swap'
   | 'clock'
   | 'pin'
+  | 'user'
+  | 'contrast'
+  | 'key'
+  | 'userPlus'
+  | 'people'
+  | 'inbox'
+  | 'feedback'
+  | 'testbank'
+  | 'external'
+  | 'leave'
+  | 'chevronRight'
   | 'check';
 
 // Stiene er tegnet i 24 × 24 med strek 2 (samme stil som Feather og hjelpe-ikonene over).
@@ -145,6 +156,26 @@ const PATHS: Record<IconName, string[]> = {
   swap: ['M4 8h14l-4-4M20 16H6l4 4'],
   clock: ['M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z', 'M12 7v5l3 2'],
   pin: ['M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z', 'M12 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4z'],
+  user: ['M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8z', 'M4 21c0-4 3.6-7 8-7s8 3 8 7'],
+  contrast: ['M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16z', 'M12 4v16', 'M12 8h3M12 12h4M12 16h3'],
+  key: ['M8 11a4 4 0 1 1 0 8 4 4 0 0 1 0-8z', 'M11 12l9-9M17 6l3 3'],
+  userPlus: ['M9 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8z', 'M2 21c0-4 3-7 7-7s7 3 7 7', 'M19 8v6M16 11h6'],
+  people: [
+    'M9 4.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z',
+    'M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6',
+    'M17 6.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z',
+    'M17 14c2.6 0 4.5 1.9 4.5 5',
+  ],
+  inbox: ['M4 13l2.5-8h11l2.5 8v6H4z', 'M4 13h5l1 2h4l1-2h5'],
+  feedback: ['M4 5h16v11H9l-5 4z', 'M12 8v3M12 13.5h.01'],
+  testbank: [
+    'M7 4h10a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+    'M9 4V3h6v1',
+    'M9 13l2 2 4-4',
+  ],
+  external: ['M14 4h6v6M20 4l-9 9', 'M18 14v6H4V6h6'],
+  leave: ['M15 4h4v16h-4', 'M10 8l-4 4 4 4M6 12h10'],
+  chevronRight: ['M9 6l6 6-6 6'],
   check: ['M5 12l5 5 9-10'],
 };
 

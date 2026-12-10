@@ -52,7 +52,6 @@ export function AdminMembers({ team, myUid, members, now }: Props) {
 
   return (
     <View style={styles.box}>
-      <Text style={styles.label}>Fjern kolleger (admin)</Text>
       <Text style={styles.hint}>
         For gamle brukere eller noen som ikke hører til. De kan bli med igjen med lenken. «Kode»
         viser gjenopprettingskoden, hvis en kollega har mistet sin.
@@ -71,7 +70,7 @@ export function AdminMembers({ team, myUid, members, now }: Props) {
             </Text>
             {codes[m.uid] && (
               <Text style={styles.code} selectable>
-                🔑 {codes[m.uid]}
+                Kode: {codes[m.uid]}
               </Text>
             )}
           </View>
