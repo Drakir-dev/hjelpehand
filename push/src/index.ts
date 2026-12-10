@@ -58,7 +58,25 @@ export interface Env {
   FIRESTORE_READER?: string;
   /** Bare lokalt mot emulatoren: bruk dette beviset i stedet for tjenestekontoen («owner»). */
   DEV_FIRESTORE_TOKEN?: string;
+  /** Fartsgrenser (wrangler.toml). Mangler lokalt; da slipper alt gjennom. */
+  RECOVER_IP?: RateLimit;
+  RECOVER_ALL?: RateLimit;
+  NOTIFY_IP?: RateLimit;
+  NOTIFY_UID?: RateLimit;
 }
+
+/** Spør en fartsgrense. Mangler den eller feiler den, slipper vi gjennom (varsler er viktigere). */
+async function underLimit(limit: RateLimit | undefined, key: string): Promise<boolean> {
+  if (!limit) return true;
+  try {
+    return (await limit.limit({ key })).success;
+  } catch {
+    return true;
+  }
+}
+
+const tooMany = (headers: Record<string, string>) =>
+  json({ error: 'for mange forsøk, vent litt' }, 429, headers);
 
 function cors(env: Env, origin: string | null): Record<string, string> {
   const allowed = env.ALLOWED_ORIGINS.split(',').map((s) => s.trim());
@@ -483,7 +501,13 @@ export default {
       if (!env.VAPID_PUBLIC_KEY) return json({ error: 'ikke satt opp' }, 503, headers);
       return json({ publicKey: env.VAPID_PUBLIC_KEY }, 200, headers);
     }
+    const ip = req.headers.get('cf-connecting-ip') ?? 'ukjent';
     if (req.method === 'POST' && pathname === '/notify') {
+      if (!(await underLimit(env.NOTIFY_IP, ip))) return tooMany(headers);
+      const caller = uidFromToken(
+        (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, ''),
+      );
+      if (caller && !(await underLimit(env.NOTIFY_UID, caller))) return tooMany(headers);
       try {
         return await notify(req, env, headers);
       } catch {
@@ -491,6 +515,9 @@ export default {
       }
     }
     if (req.method === 'POST' && pathname === '/gjenopprett') {
+      // Hver feil kode koster en lesing i Firestore: få forsøk per adresse og totalt.
+      if (!(await underLimit(env.RECOVER_IP, ip))) return tooMany(headers);
+      if (!(await underLimit(env.RECOVER_ALL, 'alle'))) return tooMany(headers);
       try {
         return await recover(req, env, headers);
       } catch {

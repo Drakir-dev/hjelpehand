@@ -51,7 +51,7 @@ export async function colleagueRecoveryCode(team: string, uid: string): Promise<
 }
 
 export class RecoverError extends Error {
-  constructor(public reason: 'ugyldig' | 'ukjent' | 'ikke_satt_opp' | 'nett' | 'teamkode') {
+  constructor(public reason: 'ugyldig' | 'ukjent' | 'ikke_satt_opp' | 'nett' | 'teamkode' | 'for_mange') {
     super(reason);
   }
 }
@@ -62,6 +62,7 @@ export function recoverErrorText(e: unknown): string {
   if (reason === 'teamkode') return 'Skriv teamkoden først (f.eks. bla-elg-trapp-47).';
   if (reason === 'ugyldig') return 'Koden har 8 tegn, f.eks. K7QM-4XTB. Sjekk at den er riktig.';
   if (reason === 'ukjent') return 'Fant ikke koden i dette teamet. Sjekk at den er riktig.';
+  if (reason === 'for_mange') return 'For mange forsøk. Vent ett minutt og prøv igjen.';
   if (reason === 'ikke_satt_opp') return 'Gjenoppretting er ikke slått på ennå. Spør admin.';
   return 'Noe gikk galt. Sjekk at du er på nett og prøv igjen.';
 }
@@ -91,6 +92,7 @@ export async function recoverAccount(
   if (res.status === 400) throw new RecoverError('ugyldig');
   if (res.status === 404) throw new RecoverError('ukjent');
   if (res.status === 503) throw new RecoverError('ikke_satt_opp');
+  if (res.status === 429) throw new RecoverError('for_mange');
   if (!res.ok) throw new RecoverError('nett');
   const { token } = (await res.json()) as { token: string };
 
