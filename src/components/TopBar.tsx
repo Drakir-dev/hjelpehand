@@ -61,8 +61,11 @@ export function TopBar({
           accessibilityLabel={`${freeCount} kolleger ledige nå. Trykk for å se dem.`}
           onPress={onFree}
           style={({ pressed }) => [styles.free, pressed && styles.pressed]}>
-          <Text style={styles.freeNumber}>{freeCount}</Text>
-          <Text style={styles.freeLabel}>ledige</Text>
+          {/* Én tekst med tallet inni, så tall og ord står på samme linje (Rikard 10. des:
+              «0» sto høyere enn «ledige» når de var to egne tekster). */}
+          <Text style={styles.freeLabel} numberOfLines={1}>
+            <Text style={styles.freeNumber}>{freeCount}</Text> ledige
+          </Text>
         </Pressable>
       </View>
       <View style={styles.row2}>
@@ -142,9 +145,7 @@ const styles = StyleSheet.create({
   placeTextOpen: { color: colors.brand },
   free: {
     alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 6,
+    justifyContent: 'center',
     minHeight: 48,
     paddingHorizontal: 14,
     paddingVertical: 8,
