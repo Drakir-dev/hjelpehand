@@ -8,6 +8,16 @@ description: Les når du endrer utseende, farger, skrift, ikoner, toppen eller b
 Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med dato og hvem som valgte.
 
 ## Design
+- **Ahus-profilen (Rikard 10. des, skisse F på lerretet https://claude.ai/artifact/THcYvLjeCBgrh6pb3sdWEn),
+  del 1 (PR «design F del 1»):** farger fra Ahus (logoblå #003087 for knapper, mørk blå #002042 for
+  toppen og bunnmenyen, sand #EFEDE6 bakgrunn, støttefarger -100/-300/-700), skrift Plus Jakarta
+  Sans (`public/fonts`, bare nett), toppen med stor statusring (100 px), stedslinje med «Bytt» og
+  fire runde statusknapper (ikke valgte halvt gjennomsiktige i egen farge), båndet «Nytt i dag»
+  (`NewsBand.tsx`, `src/lib/newsBand.ts`: DIPS, borte i dag, arrangementer; glir forbi, står stille
+  ved «mindre bevegelse»; «DIPS: ingen nye» til høyre) og mørkeblå flytende bunnmeny. «N ledige» i
+  toppen, «I dag»-linja og DIPS-raden under hjelpen er fjernet (båndet tar over). Del 2: forespørsler,
+  fliser, Tilby hjelp, «Ledige nå» og «Alle kolleger».
+- Eldre beslutninger under gjelder der de ikke er erstattet av Ahus-profilen.
 - Design F (valgt 8. des, erstatter teal-designet): én blåfarge for knapper og topp
   (`primary` #0369A1, `brand` #075985), lys blå bakgrunn, hvite kort med myk skygge. Alt ligger i
   `src/components/ui.tsx` (`colors`, `radius`, `shadow`, `Card`, `SectionLabel`, `BigButton`,

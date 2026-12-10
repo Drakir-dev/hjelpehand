@@ -9,9 +9,10 @@ export const STATUS_INFO: Record<
   ShownStatus,
   { label: string; color: string; tint: string; textOn: string }
 > = {
-  ledig: { label: 'Ledig', color: '#15803D', tint: colors.greenTint, textOn: '#FFFFFF' },
-  opptatt: { label: 'Opptatt', color: '#DC2626', tint: colors.redBg, textOn: '#FFFFFF' },
-  pause: { label: 'Pause', color: '#EAB308', tint: colors.pauseTint, textOn: '#1F2937' },
-  ikke_pa_jobb: { label: 'Borte', color: '#64748B', tint: colors.neutralBg, textOn: '#FFFFFF' },
+  // Ahus-profilen (10. des): grønn-700, rød-700, gul-700 og grå.
+  ledig: { label: 'Ledig', color: '#006651', tint: colors.greenTint, textOn: '#FFFFFF' },
+  opptatt: { label: 'Opptatt', color: '#AF2C2C', tint: colors.redBg, textOn: '#FFFFFF' },
+  pause: { label: 'Pause', color: '#FBB04C', tint: colors.pauseTint, textOn: '#002042' },
+  ikke_pa_jobb: { label: 'Borte', color: '#5F6B78', tint: colors.neutralBg, textOn: '#FFFFFF' },
   usikker: { label: 'Usikker', color: '#78716C', tint: colors.neutralBg, textOn: '#FFFFFF' },
 };

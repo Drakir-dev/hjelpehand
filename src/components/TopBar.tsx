@@ -1,15 +1,15 @@
-// Det blå toppfeltet (design F, valgt 8. des): hilsen, antall ledige, sted-knapp og
-// statusstripen Ledig / Opptatt / Pause / Borte (ett trykk).
+// Den mørkeblå toppen i Ahus-profilen (skisse F, valgt 10. des): «Hei, navn», en stor ring som
+// viser statusen min, stedslinja med «Bytt» og fire runde statusknapper (ett trykk).
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ChevronDown } from '@/components/icons';
-import { colors, radius } from '@/components/ui';
+import { Icon } from '@/components/icons';
+import { colors } from '@/components/ui';
 import { STATUS_INFO, STATUS_ORDER } from '@/config/statuses';
 import type { ShownStatus, Status } from '@/lib/workDay';
 import { font } from '@/config/typography';
 
-/** Kort tekst i stripen, så alle fire får plass på smale telefoner. */
+/** Kort tekst under knappene, så alle fire får plass på smale telefoner. */
 const SHORT: Record<Status, string> = {
   ledig: 'Ledig',
   opptatt: 'Opptatt',
@@ -17,17 +17,26 @@ const SHORT: Record<Status, string> = {
   ikke_pa_jobb: 'Borte',
 };
 
+/** Lys kant rundt ringen (Ahus -300-fargene). Toppen er mørk blå i begge moduser. */
+const RING: Record<ShownStatus, string> = {
+  ledig: '#90BFAE',
+  opptatt: '#FABAA6',
+  pause: '#FECF8D',
+  ikke_pa_jobb: '#9AA3AD',
+  usikker: '#C9C4B8',
+};
+
+const LIGHT_TEXT = '#D5EEF6';
+
 type Props = {
   name: string;
   teamName: string;
   placeText: string;
   placeOpen: boolean;
   shown: ShownStatus;
-  freeCount: number;
   onPlace: () => void;
-  onFree: () => void;
   onStatus: (s: Status) => void;
-  /** Vises under stripen (f.eks. «Er du fortsatt Ledig?»). */
+  /** Vises under statusknappene (f.eks. «Er du fortsatt Ledig?»). */
   children?: ReactNode;
 };
 
@@ -37,74 +46,69 @@ export function TopBar({
   placeText,
   placeOpen,
   shown,
-  freeCount,
   onPlace,
-  onFree,
   onStatus,
   children,
 }: Props) {
+  const info = STATUS_INFO[shown];
+  const ringWord = shown === 'usikker' ? 'Usikker?' : info.label;
   return (
     <View style={styles.bar}>
-      {/* Bygget i rader, så ingenting kuttes på smal skjerm med stor skrift (UX-gjennomgang 8. des).
-          Min plan, Chat og Meny ligger i bunnmenyen (Rikard 9. des, idé fra Samønsk). */}
       <View style={styles.row}>
-        <View style={styles.left}>
-          <Text style={styles.team} numberOfLines={1}>
-            {teamName}
-          </Text>
-          <Text style={styles.hello} numberOfLines={1} accessibilityRole="header">
-            Hei, {name}
-          </Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${freeCount} kolleger ledige nå. Trykk for å se dem.`}
-          onPress={onFree}
-          style={({ pressed }) => [styles.free, pressed && styles.pressed]}>
-          {/* Én tekst med tallet inni, så tall og ord står på samme linje (Rikard 10. des:
-              «0» sto høyere enn «ledige» når de var to egne tekster). */}
-          <Text style={styles.freeLabel} numberOfLines={1}>
-            <Text style={styles.freeNumber}>{freeCount}</Text> ledige
-          </Text>
-        </Pressable>
-      </View>
-      <View style={styles.row2}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Sted: ${placeText}. Trykk for å bytte sted.`}
-          aria-expanded={placeOpen}
-          onPress={onPlace}
-          style={({ pressed }) => [
-            styles.place,
-            placeOpen && styles.placeOpen,
-            pressed && styles.pressed,
-          ]}>
-          <Text style={[styles.placeText, placeOpen && styles.placeTextOpen]} numberOfLines={1}>
-            {placeText}
-          </Text>
-          <ChevronDown color={placeOpen ? colors.brand : '#FFFFFF'} />
-        </Pressable>
+        <Text style={styles.hello} numberOfLines={1} accessibilityRole="header">
+          Hei, {name}
+        </Text>
+        <Text style={styles.team} numberOfLines={1}>
+          {teamName}
+        </Text>
       </View>
 
-      <View style={styles.stripe} accessibilityRole="radiogroup">
+      <View
+        style={[styles.ring, { backgroundColor: info.color, borderColor: RING[shown] }]}
+        accessibilityLabel={`Du er ${ringWord}`}>
+        <Text style={[styles.ringSmall, { color: info.textOn }]}>Du er</Text>
+        <Text style={[styles.ringWord, { color: info.textOn }]} numberOfLines={1}>
+          {ringWord}
+        </Text>
+      </View>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Sted: ${placeText}. Trykk for å bytte sted.`}
+        aria-expanded={placeOpen}
+        onPress={onPlace}
+        style={({ pressed }) => [styles.place, pressed && styles.pressed]}>
+        <Icon name="pin" color="#6CADDF" size={18} />
+        <Text style={styles.placeText} numberOfLines={1}>
+          {placeText}
+        </Text>
+        <Text style={styles.change}>{placeOpen ? 'Lukk' : 'Bytt'}</Text>
+      </Pressable>
+
+      <View style={styles.statuses} accessibilityRole="radiogroup" aria-label="Min status">
         {STATUS_ORDER.map((s) => {
           const selected = shown === s;
-          const info = STATUS_INFO[s];
+          const si = STATUS_INFO[s];
           return (
             <Pressable
               key={s}
               accessibilityRole="radio"
-              accessibilityLabel={info.label}
+              accessibilityLabel={si.label}
               aria-checked={selected}
               onPress={() => onStatus(s)}
-              style={({ pressed }) => [
-                styles.seg,
-                selected && { backgroundColor: info.color },
-                pressed && styles.pressed,
-              ]}>
-              <Text style={[styles.segText, selected && { color: info.textOn }]} numberOfLines={1}>
-                {SHORT[s]}
-              </Text>
+              style={({ pressed }) => [styles.status, pressed && styles.pressed]}>
+              {/* Ikke valgte er halvt gjennomsiktige i sin egen farge (Rikard 10. des). */}
+              <View
+                style={[
+                  styles.dot,
+                  { backgroundColor: si.color },
+                  selected ? styles.dotOn : styles.dotOff,
+                ]}>
+                {selected && <Icon name="check" color={si.textOn} size={20} strokeWidth={3} />}
+              </View>
+              {/* Ingen numberOfLines: med stor skrift på smal skjerm får ordet heller stikke litt
+                  ut enn å bli kuttet til «Oppt…». */}
+              <Text style={[styles.statusText, selected && styles.statusTextOn]}>{SHORT[s]}</Text>
             </Pressable>
           );
         })}
@@ -117,59 +121,59 @@ export function TopBar({
 const styles = StyleSheet.create({
   bar: {
     backgroundColor: colors.brand,
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 16,
-    gap: 14,
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    paddingBottom: 18,
+    gap: 10,
+    alignItems: 'center',
   },
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  row2: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  left: { flex: 1, minWidth: 0, gap: 4 },
-  team: { color: '#BAE6FD', ...font.body, fontWeight: '600' },
-  hello: { color: '#FFFFFF', ...font.title },
+  row: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  hello: { color: '#FFFFFF', ...font.heading, flexShrink: 1 },
+  team: { color: LIGHT_TEXT, ...font.small, fontWeight: '600', flexShrink: 1 },
+  ring: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    borderWidth: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ringSmall: { ...font.label, fontWeight: '500' },
+  ringWord: { ...font.title, letterSpacing: -0.4 },
   place: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
     minHeight: 48,
-    flexShrink: 1,
     maxWidth: '100%',
-    paddingHorizontal: 14,
-    borderRadius: radius.pill,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    paddingHorizontal: 12,
   },
-  placeOpen: { backgroundColor: colors.onBrand },
-  placeText: { color: '#FFFFFF', ...font.body, fontWeight: '700', flexShrink: 1 },
-  placeTextOpen: { color: colors.brand },
-  free: {
-    alignSelf: 'center',
-    justifyContent: 'center',
-    minHeight: 48,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: radius.pill,
-    backgroundColor: colors.onBrand,
+  placeText: { color: '#FFFFFF', ...font.body, fontWeight: '600', flexShrink: 1 },
+  change: {
+    color: '#FECF8D',
+    ...font.body,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
   },
-  freeNumber: { color: colors.brand, ...font.title },
-  freeLabel: { color: colors.brand, ...font.body, fontWeight: '700' },
-  stripe: {
-    flexDirection: 'row',
-    gap: 4,
-    padding: 4,
-    borderRadius: radius.md,
-    // Mørkere enn toppen, så hvit tekst på ikke-valgte får god kontrast (WCAG AA).
-    backgroundColor: 'rgba(0,0,0,0.22)',
-  },
-  seg: {
-    flex: 1,
-    minHeight: 48,
-    borderRadius: 12,
+  statuses: { alignSelf: 'stretch', flexDirection: 'row', gap: 6 },
+  status: { flex: 1, alignItems: 'center', gap: 5, minHeight: 48 },
+  dot: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 2,
   },
-  segText: { color: '#FFFFFF', ...font.body, fontWeight: '700' },
+  dotOn: { borderWidth: 3, borderColor: '#FFFFFF' },
+  dotOff: { opacity: 0.45 },
+  statusText: { color: LIGHT_TEXT, ...font.small, fontWeight: '600', textAlign: 'center' },
+  statusTextOn: { color: '#FFFFFF', fontWeight: '800' },
   pressed: { opacity: 0.8 },
 });

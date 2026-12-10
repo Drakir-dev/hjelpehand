@@ -20,14 +20,16 @@ import { OldMeCard } from '@/components/OldMeCard';
 import { PlaceButtons } from '@/components/PlaceButtons';
 import { PlanPanel } from '@/components/PlanPanel';
 import { PlanPrompt } from '@/components/PlanPrompt';
+import { NewsBand } from '@/components/NewsBand';
 import { PushControl } from '@/components/PushControl';
 import { SettingsPanel } from '@/components/SettingsPanel';
 import { BottomNav, NAV_GAP, NAV_HEIGHT, type NavTab } from '@/components/BottomNav';
 import { TopBar } from '@/components/TopBar';
 import { BigButton, Card, SectionLabel, colors, radius, shadow } from '@/components/ui';
 import { ChatScreen } from '@/components/ChatScreen';
-import { Icon } from '@/components/icons';
-import { dayEntries, daySummary } from '@/lib/calendar';
+import { dayEntries } from '@/lib/calendar';
+import { newsItems } from '@/lib/newsBand';
+import { markDipsChecked, useDipsCheck } from '@/lib/dipsStore';
 import { useTeamEvents } from '@/lib/calendarStore';
 import { monthOf, timeline, unreadCount } from '@/lib/chat';
 import { useAbsences, useChatMonths, useChatSeen } from '@/lib/chatStore';
@@ -92,6 +94,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   // Teamchat: lytter bare på denne måneden (én lesing per ny melding) for tallet på 💬.
   const chatMsgs = useChatMonths(team, [monthOf(today)]);
   const absences = useAbsences(team);
+  const dipsCheck = useDipsCheck(team);
   const chatSeen = useChatSeen(team, uid);
   const chatUnread =
     chatSeen.seen === null
@@ -213,7 +216,6 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
 
   const myShown = shownStatus(me, now);
   const oldMe = notMe === null ? null : possibleOldMe(me, members, notMe, now);
-  const freeNow = members.filter((m) => m.uid !== uid && shownStatus(m, now) === 'ledig').length;
   // «Møte til 10:00» ved navnet til kolleger med en avtale som pågår nå.
   const nowMin = osloMinutes(now);
   const planText: Record<string, string> = {};
@@ -225,14 +227,12 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
     );
     if (active) planText[m.uid] = busyText(active);
   }
-  // «I dag»-linja: dagens arrangementer og hvor mange som er borte (teamkalenderen).
-  const todayText = daySummary(
-    dayEntries(
-      today,
-      events,
-      absences.filter((a) => a.to >= today),
-      [],
-    ),
+  // Båndet «Nytt i dag»: dagens arrangementer og hvem som er borte (teamkalenderen).
+  const todayEntries = dayEntries(
+    today,
+    events,
+    absences.filter((a) => a.to >= today),
+    [],
   );
   const hasActiveRequest = requests.some((r) => r.fromUid === uid && r.state !== 'closed');
   // Vises når overskriften «Be om hjelp» er under skjermkanten (eller scrollet forbi).
@@ -292,12 +292,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
             placeText={placeNameFrom(places, me.place)}
             placeOpen={showPlace}
             shown={myShown}
-            freeCount={freeNow}
             onPlace={() => setShowPlace((v) => !v)}
-            onFree={() => {
-              setTab('ledige');
-              scrollRef.current?.scrollToEnd({ animated: true });
-            }}
             onStatus={(st) => write(() => setMyStatus(team, uid, st))}>
             {myShown === 'usikker' && (
               <View style={styles.staleRow}>
@@ -313,6 +308,16 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
               </View>
             )}
           </TopBar>
+          <NewsBand
+            items={newsItems(dipsCheck, todayEntries, now)}
+            justSaved={
+              dipsCheck?.uid === uid &&
+              dipsCheck.count === 0 &&
+              now.getTime() - dipsCheck.at.getTime() < 60_000
+            }
+            onOpen={() => setShowChat('calendar')}
+            onDipsNone={() => write(() => markDipsChecked(team, uid, me.displayName, 0))}
+          />
         </View>
 
         <View style={styles.column}>
@@ -325,20 +330,6 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
               onRecover={(code) => recoverAccount(team, code, uid)}
               onNo={() => addNotMe(oldMe.uid)}
             />
-          )}
-
-          {todayText !== '' && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`I dag: ${todayText}. Trykk for å åpne kalenderen.`}
-              onPress={() => setShowChat('calendar')}
-              style={({ pressed }) => [styles.today, pressed && { opacity: 0.8 }]}>
-              <Icon name="calendar" color={colors.green} size={18} />
-              <Text style={styles.todayText} numberOfLines={2}>
-                I dag: {todayText}
-              </Text>
-              <Text style={styles.todayMore}>Kalender ›</Text>
-            </Pressable>
           )}
 
           {showPlace && (
@@ -544,18 +535,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   staleYesText: { color: colors.brand, ...font.heading },
-  today: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    minHeight: 48,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 14,
-    backgroundColor: colors.greenTint,
-  },
-  todayText: { flex: 1, ...font.body, fontWeight: '700', color: colors.green },
-  todayMore: { ...font.small, fontWeight: '700', color: colors.link },
   listCard: { gap: 8 },
   listTitle: { ...font.title, color: colors.text },
   error: { ...font.body, color: colors.danger },

@@ -1,96 +1,118 @@
-// Fargene i appen, lys og mørk (mørk modus valgt 8. des, UX-gjennomgang nr. 6).
+// Fargene i appen, lys og mørk (mørk modus valgt 8. des, Ahus-profilen 10. des).
 // Komponentene bruker `colors` fra ui.tsx. På nett er det CSS-variabler, så hele appen
 // bytter farger uten å tegnes på nytt. I Expo Go brukes bare de lyse fargene.
 
 export const lightPalette = {
-  text: '#0F172A',
+  // Ahus-profilen (Rikard 10. des, skisse F): blekk #1a1a1a, mørk blå overskrifter,
+  // logoblå for alt man trykker på, sand bakgrunn og hvite kort.
+  text: '#1A1A1A',
   /** Litt svakere tekst (sted, detaljer). */
-  text2: '#334155',
-  text3: '#475569',
-  // Litt mørkere enn før, så grå tekst holder WCAG AA også på den lyseblå bakgrunnen.
-  muted: '#556274',
-  faint: '#94A3B8',
-  border: '#E2E8F0',
-  borderStrong: '#CBD5E1',
-  // Én blåfarge for alt man kan trykke på (valgt 8. des, design F).
-  primary: '#0369A1',
+  text2: '#333333',
+  text3: '#4D4D4D',
+  muted: '#5C5C5C',
+  faint: '#8F8A7E',
+  border: '#E0DCD2',
+  borderStrong: '#C9C4B8',
+  /** Logoblå: alt man kan trykke på. */
+  primary: '#003087',
   /** Blå tekst (lenker, «Spør»). Lysere i mørk modus. */
-  link: '#0369A1',
-  primarySoft: '#E0F2FE',
-  primaryDark: '#075985',
-  /** Det blå toppfeltet. */
-  brand: '#075985',
+  link: '#003087',
+  primarySoft: '#D5EEF6',
+  primaryDark: '#002042',
+  /** Den mørkeblå toppen og overskriftene. */
+  brand: '#002042',
   /** Lyse knapper oppå toppfeltet. */
   onBrand: '#FFFFFF',
-  help: '#0369A1',
-  helpSoft: '#E0F2FE',
-  danger: '#B91C1C',
+  /** Overskrifter (mørk blå i lys modus). */
+  heading: '#002042',
+  help: '#003087',
+  helpSoft: '#D5EEF6',
+  danger: '#AF2C2C',
   /** Sterk oransje topp på «Trenger hjelp nå» (hvit tekst, 5,2:1). Lik i begge moduser. */
   urgent: '#C2410C',
-  warningBg: '#FEF3C7',
-  warningBorder: '#F59E0B',
-  successBg: '#DCFCE7',
-  successBorder: '#16A34A',
-  background: '#F0F7FC',
+  warningBg: '#FFF4E0',
+  warningBorder: '#FBB04C',
+  successBg: '#E9F4EB',
+  successBorder: '#006651',
+  background: '#EFEDE6',
   card: '#FFFFFF',
-  input: '#F8FAFC',
+  input: '#F7F6F2',
   /** Grå flate (faner, ukedager). */
-  neutralBg: '#F1F5F9',
-  green: '#166534',
-  greenSoft: '#F0FDF4',
-  greenTint: '#DCFCE7',
-  purple: '#5B21B6',
-  purpleBg: '#EDE9FE',
-  amber: '#92400E',
-  amberSoft: '#FFFBEB',
-  red: '#991B1B',
-  redBg: '#FEE2E2',
-  pauseTint: '#FEF9C3',
+  neutralBg: '#EFF3F5',
+  green: '#006651',
+  greenSoft: '#F1F8F3',
+  greenTint: '#E9F4EB',
+  purple: '#54307E',
+  purpleBg: '#EBE6F3',
+  amber: '#7A4300',
+  amberSoft: '#FFF8EC',
+  red: '#AF2C2C',
+  redBg: '#FCE8DE',
+  pauseTint: '#FFF4E0',
+  /** Båndet «Nytt i dag» under toppen: litt mørkere sand, så det glir inn men synes. */
+  band: '#E6E2D8',
+  bandText: '#4D4D4D',
+  bandStrong: '#2B2B2B',
+  bandDot: '#B3AD9F',
+  /** Den flytende bunnmenyen. */
+  nav: '#002042',
+  navText: '#D5EEF6',
+  navOn: '#D5EEF6',
+  navOnText: '#002042',
   /** Bakgrunn bak den faste «Be om hjelp»-knappen. */
-  overlay: 'rgba(240,247,252,0.94)',
+  overlay: 'rgba(239,237,230,0.94)',
 };
 
 export type Palette = typeof lightPalette;
 export type ColorName = keyof Palette;
 
-/** Mørk modus: dyp marineblå bakgrunn, samme blåtone, tydelige statusfarger. */
+/** Mørk modus: dyp marineblå bakgrunn, Ahus-blå knapper, tydelige statusfarger. */
 export const darkPalette: Palette = {
-  text: '#E8EEF6',
-  text2: '#C6D1DE',
-  text3: '#AEBBCB',
-  muted: '#9AA9BB',
-  faint: '#6E7E93',
-  border: '#24324A',
+  text: '#ECEFF4',
+  text2: '#CDD5E0',
+  text3: '#B3BDCB',
+  muted: '#9FAABA',
+  faint: '#6F7B8E',
+  border: '#22324D',
   borderStrong: '#3A4B66',
-  primary: '#0B74B5',
-  link: '#7DD3FC',
-  primarySoft: '#0F2F4C',
-  primaryDark: '#BAE6FD',
-  brand: '#0A2540',
-  onBrand: '#DCEFFC',
-  help: '#0B74B5',
-  helpSoft: '#0F2F4C',
-  danger: '#FCA5A5',
+  primary: '#1F56C2',
+  link: '#9CC8EE',
+  primarySoft: '#12294D',
+  primaryDark: '#D5EEF6',
+  brand: '#0E2A52',
+  onBrand: '#D5EEF6',
+  heading: '#D5EEF6',
+  help: '#1F56C2',
+  helpSoft: '#12294D',
+  danger: '#F2A59A',
   urgent: '#C2410C',
   warningBg: '#3A2C0B',
-  warningBorder: '#D97706',
-  successBg: '#0F2E1D',
-  successBorder: '#22C55E',
-  background: '#0A1222',
-  card: '#131D30',
-  input: '#1A263B',
-  neutralBg: '#1C2840',
-  green: '#86EFAC',
-  greenSoft: '#0F2A1C',
-  greenTint: '#14432A',
-  purple: '#C4B5FD',
-  purpleBg: '#2A2152',
-  amber: '#FCD34D',
+  warningBorder: '#FBB04C',
+  successBg: '#0F2E22',
+  successBorder: '#90BFAE',
+  background: '#0B1422',
+  card: '#152036',
+  input: '#1B2840',
+  neutralBg: '#1D2A42',
+  green: '#90D5B5',
+  greenSoft: '#0F2A20',
+  greenTint: '#144232',
+  purple: '#C9B6EC',
+  purpleBg: '#2C2148',
+  amber: '#FECF8D',
   amberSoft: '#2B220C',
-  red: '#FCA5A5',
+  red: '#F2A59A',
   redBg: '#3E1A1F',
   pauseTint: '#3A330D',
-  overlay: 'rgba(10,18,34,0.94)',
+  band: '#121C2E',
+  bandText: '#B3BDCB',
+  bandStrong: '#E6EBF2',
+  bandDot: '#4A5870',
+  nav: '#1B3560',
+  navText: '#D5EEF6',
+  navOn: '#D5EEF6',
+  navOnText: '#002042',
+  overlay: 'rgba(11,20,34,0.94)',
 };
 
 export type ThemeMode = 'system' | 'light' | 'dark';
@@ -121,6 +143,9 @@ export function themeCss(): string {
     `@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){${block(darkPalette)}color-scheme:dark;}}`,
     `:root[data-theme="dark"]{${block(darkPalette)}color-scheme:dark;}`,
     `html,body{background-color:var(${cssVarName('background')});}`,
+    // Plus Jakarta Sans (Ahus-profilen, Rikard 10. des). Ligger i appen (public/fonts), så den
+    // virker uten nett og ingen andre tjenester ser hvem som bruker appen.
+    `@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:200 800;font-display:swap;src:url('/fonts/plus-jakarta-sans.woff2') format('woff2');}`,
   ].join('\n');
 }
 
