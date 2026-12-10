@@ -617,7 +617,20 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state'])
           && request.resource.data.state == 'closed';
 
-        allow delete: if false;
+        // Slett ett svar (gjennomgang 10. des): eget svar, eller hvilket som helst for admin,
+        // f.eks. hvis noen har skrevet pasientinformasjon. Ingenting annet endres.
+        allow update: if isMember(team)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replies'])
+          && request.resource.data.replies.size() == resource.data.replies.size() - 1
+          && request.resource.data.replies.removeAll(resource.data.replies).size() == 0
+          && resource.data.replies.removeAll(request.resource.data.replies).size() == 1
+          && (resource.data.replies.removeAll(request.resource.data.replies)[0].uid == request.auth.uid
+                || isAdmin(team));
+
+        // Slett (gjennomgang 10. des): egen forespørsel (appen rydder bort egne etter 7 dager),
+        // eller hvilken som helst for admin.
+        allow delete: if signedIn()
+          && (resource.data.fromUid == request.auth.uid || isAdmin(team));
       }
     }
   }

@@ -23,10 +23,24 @@ type Props = {
    * «💬 Svar ▾», og hurtigvalgene vises først når man trykker «Svar».
    */
   leading?: ReactNode;
+  /** Sletter et svar (gjennomgang 10. des). Egne svar, eller alle for admin. */
+  onDelete?: (reply: Reply) => void;
+  isAdmin?: boolean;
 };
 
-export function Replies({ replies, myUid, onSend, busy, quick = [], leading }: Props) {
+export function Replies({
+  replies,
+  myUid,
+  onSend,
+  busy,
+  quick = [],
+  leading,
+  onDelete,
+  isAdmin = false,
+}: Props) {
   const [writing, setWriting] = useState(false);
+  /** Svaret som er trykket på, så «Slett svaret» vises under det. */
+  const [picked, setPicked] = useState<number | null>(null);
   const [text, setText] = useState('');
   const problem = privacyProblem(text);
   const ready = text.trim().length > 0 && !busy && !problem;
@@ -54,12 +68,46 @@ export function Replies({ replies, myUid, onSend, busy, quick = [], leading }: P
     <View style={styles.wrap}>
       {replies.length > 0 && (
         <View style={styles.list} accessibilityLabel="Svar">
-          {replies.map((r, i) => (
-            <Text key={i} style={styles.reply}>
-              <Text style={styles.who}>💬 {r.uid === myUid ? 'Du' : r.name}: </Text>
-              {r.text}
-            </Text>
-          ))}
+          {replies.map((r, i) => {
+            const line = (
+              <Text style={styles.reply}>
+                <Text style={styles.who}>💬 {r.uid === myUid ? 'Du' : r.name}: </Text>
+                {r.text}
+              </Text>
+            );
+            if (!onDelete || (r.uid !== myUid && !isAdmin)) return <View key={i}>{line}</View>;
+            return (
+              <View key={i}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Svar fra ${r.uid === myUid ? 'deg' : r.name}: ${r.text}. Trykk for å slette.`}
+                  aria-expanded={picked === i}
+                  onPress={() => setPicked(picked === i ? null : i)}
+                  style={({ pressed }) => [styles.replyTap, pressed && { opacity: 0.6 }]}>
+                  {line}
+                </Pressable>
+                {picked === i && (
+                  <View style={styles.row}>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => {
+                        setPicked(null);
+                        onDelete(r);
+                      }}
+                      style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}>
+                      <Text style={[styles.linkText, styles.danger]}>Slett svaret</Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => setPicked(null)}
+                      style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}>
+                      <Text style={styles.linkText}>Avbryt</Text>
+                    </Pressable>
+                  </View>
+                )}
+              </View>
+            );
+          })}
         </View>
       )}
 
@@ -170,6 +218,8 @@ const styles = StyleSheet.create({
     padding: 10,
   },
   reply: { ...font.body, color: colors.text },
+  replyTap: { minHeight: 44, justifyContent: 'center' },
+  danger: { color: colors.danger },
   who: { fontWeight: '700' },
   box: { gap: 8 },
   hint: { ...font.small, color: colors.muted },

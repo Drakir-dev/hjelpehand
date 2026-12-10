@@ -44,6 +44,10 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
     ikke bare Ledige (tilbakemelding 8. des). Bare den kan svare og se den i «Trenger hjelp nå», og
     den varsles uansett status. Ikke for `tung`. Også tilbudet `kapasitet` kan gis til én bestemt
     («Jeg kan ta pasienter for deg»).
+  - Sletting (gjennomgang 10. des): den som spurte, eller admin, kan slette forespørselen. Eget
+    svar i `replies` kan slettes av den som skrev det, alle svar av admin (reglene sjekker at
+    nøyaktig ett svar forsvinner). Appen sletter forespørsler eldre enn i går én gang i døgnet
+    per enhet (`cleanupOldRequests`, maks 50): egne for alle, hele teamets for admin.
   - notifyAll: `true` = «Varsle alle på jobb» (alle som ikke er Ikke på jobb), ellers bare Ledige.
   - helpersNeeded: 1, eller 1–4 for `tung` («Tungt løft», valgt 8. des). «To-personsløft»
     (`to_personsloft`) er slått sammen med «Tungt løft» (1 hjelper), men er fortsatt lov i reglene
