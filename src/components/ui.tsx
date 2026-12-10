@@ -20,11 +20,15 @@ import { font } from '@/config/typography';
 
 export { colors };
 
-export const radius = { sm: 12, md: 16, lg: 22, pill: 999 };
+// Ahus-profilen: 8 / 16 / 24 / helt rund (sm 12 beholdt for små felt).
+export const radius = { sm: 12, md: 16, lg: 24, pill: 999 };
 
-/** Myk skygge som virker på nett, iPhone og Android. */
+/**
+ * Svært svak skygge (Ahus: skygge helst bare ved hover). Hvite kort på sand bakgrunn skiller seg
+ * ut av seg selv, så skyggen er bare en antydning.
+ */
 export const shadow: ViewStyle = Platform.select<ViewStyle>({
-  web: { boxShadow: '0 1px 2px rgba(15,23,42,0.06), 0 4px 16px rgba(15,23,42,0.06)' } as ViewStyle,
+  web: { boxShadow: '0 1px 2px rgba(0,32,66,0.06)' } as ViewStyle,
   default: {
     shadowColor: '#0F172A',
     shadowOpacity: 0.08,

@@ -42,6 +42,12 @@ const PAIRS: [keyof Palette, keyof Palette][] = [
   ['link', 'band'],
   ['navText', 'nav'],
   ['navOnText', 'navOn'],
+  ['onUrgent', 'urgent'],
+  ['onUrgentCard', 'urgentCard'],
+  ['burgundy', 'burgundyBg'],
+  ['blue', 'primarySoft'],
+  ['heading', 'neutralBg'],
+  ['text3', 'neutralBg'],
 ];
 
 describe('fargetema', () => {
@@ -62,6 +68,7 @@ describe('fargetema', () => {
       expect(contrast('#FFFFFF', p.primary)).toBeGreaterThanOrEqual(4.5);
       expect(contrast('#FFFFFF', p.brand)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(p.brand, p.onBrand)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast('#FFFFFF', p.greenSolid)).toBeGreaterThanOrEqual(4.5);
     });
   }
 
