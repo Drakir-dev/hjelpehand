@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     borderRadius: radius.sm,
     padding: 12,
-    ...font.heading,
+    ...font.body,
     backgroundColor: colors.card,
     color: colors.text,
     textAlignVertical: 'top',
