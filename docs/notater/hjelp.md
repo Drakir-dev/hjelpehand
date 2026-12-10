@@ -145,3 +145,12 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   bekreftelse.
 - Gamle forespørsler (eldre enn i går) slettes automatisk når appen åpnes, én gang i døgnet.
   Gamle «Bare i dag»-avtaler og arrangementer ble allerede ryddet når Min plan/kalenderen åpnes.
+
+## Hjem raskere (gjennomgang 10. des, V6–V8)
+- Når andre har åpne forespørsler, står «Be om hjelp» kompakt øverst (seks fliser, tre i
+  bredden) over forespørslene, så den aldri ligger to skjermer ned. Uten åpne forespørsler står
+  de store flisene som før. Send-trinnet vises der flisene sto.
+- Varselbanneret er to korte linjer og forsvinner etter 8 sek (før 30 sek og 40 % av skjermen).
+  Trykk ruller til toppen, der forespørslene står.
+- Står man på «Annet» (f.eks. ny i appen), er «Hvor?» åpen i Send-trinnet. «Annet» kan
+  fortsatt velges.
