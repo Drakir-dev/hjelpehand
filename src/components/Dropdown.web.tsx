@@ -23,7 +23,7 @@ export function Dropdown<T extends string | number>({
         minHeight: 52,
         fontSize: 16,
         fontWeight: 600,
-        fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+        fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, Roboto, sans-serif",
         color: colors.text,
         backgroundColor: colors.card,
         border: `2px solid ${colors.borderStrong}`,

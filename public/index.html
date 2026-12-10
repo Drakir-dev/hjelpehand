@@ -9,7 +9,7 @@
     <meta name="robots" content="noindex, nofollow" />
     <!-- Hjemskjerm-app (iPhone og Android). -->
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#075985" />
+    <meta name="theme-color" content="#002042" />
     <!-- Appen har egne lyse og mørke farger (mørk modus 8. des). «light dark» hindrer at
          Samsung/Chrome mørklegger appen på egen hånd i tillegg. -->
     <meta name="color-scheme" content="light dark" />
@@ -26,22 +26,24 @@
     <meta name="apple-mobile-web-app-title" content="Hjelpehånd" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/png" href="/icon-192.png" />
+    <!-- Plus Jakarta Sans (Ahus-profilen), lastes tidlig så teksten ikke hopper. -->
+    <link rel="preload" href="/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin />
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
     <style id="expo-reset">
       html,
       body {
         height: 100%;
-        background-color: #f0f7fc;
+        background-color: #efede6;
       }
       @media (prefers-color-scheme: dark) {
         html:not([data-theme='light']),
         html:not([data-theme='light']) body {
-          background-color: #0a1222;
+          background-color: #0b1422;
         }
       }
       html[data-theme='dark'],
       html[data-theme='dark'] body {
-        background-color: #0a1222;
+        background-color: #0b1422;
       }
       body {
         overflow: hidden;

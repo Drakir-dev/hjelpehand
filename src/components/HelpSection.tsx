@@ -35,8 +35,7 @@ import {
   type HelpRequest,
 } from '@/lib/requests';
 import { canTakeNow, shownCount, takersText, tookAt } from '@/lib/requestTypes';
-import { dipsCheckLines, dipsCheckText } from '@/lib/dips';
-import { markDipsChecked, useDipsCheck } from '@/lib/dipsStore';
+import { markDipsChecked } from '@/lib/dipsStore';
 import { notifyPush } from '@/lib/push';
 import { privacyProblem } from '@/lib/privacy';
 import { ago } from '@/lib/time';
@@ -139,7 +138,6 @@ export function HelpSection({
     (r) => !hidden.includes(r.id) && (r.kind !== 'kanhjelpe' || freeNow(r.fromUid)),
   );
   const hiddenCount = openAll.filter((r) => hidden.includes(r.id)).length;
-  const dipsCheck = useDipsCheck(team);
   const [memory, updateMemory] = useHelpMemory(team, uid);
   // Hjelpekort jeg har trykket «Ferdig» på, vises ikke mer.
   const helping = helpingAll.filter((r) => !memory.done.includes(r.id));
@@ -944,41 +942,6 @@ export function HelpSection({
     );
   }
 
-  /**
-   * «Sist sjekket DIPS 11:40 · Rikard · ingen nye» med «✓ Sjekket, ingen nye» (Rikard 9. des),
-   * så teamet ser at DIPS er sjekket også når det ikke er noe nytt.
-   */
-  function dipsRow() {
-    const justMe =
-      dipsCheck?.uid === uid &&
-      dipsCheck.count === 0 &&
-      now.getTime() - dipsCheck.at.getTime() < 60_000;
-    const lines = dipsCheckLines(dipsCheck, now);
-    return (
-      <View style={styles.dipsRow}>
-        <View style={styles.dipsIcon}>
-          <HelpIcon kind="dips" color={colors.primaryDark} />
-        </View>
-        <View style={styles.flex} accessibilityLabel={dipsCheckText(dipsCheck, now)}>
-          <Text style={styles.dipsText}>{lines.main}</Text>
-          {lines.sub && <Text style={styles.dipsSub}>{lines.sub}</Text>}
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Sjekket DIPS, ingen nye pasienter"
-          disabled={busy === 'dips-sjekk' || justMe}
-          onPress={() => run('dips-sjekk', () => markDipsChecked(team, uid, me.displayName, 0))}
-          style={({ pressed }) => [
-            styles.dipsButton,
-            justMe && styles.disabled,
-            pressed && { opacity: 0.7 },
-          ]}>
-          <Text style={styles.dipsButtonText}>{justMe ? '✓ Lagret' : '✓ Ingen nye'}</Text>
-        </Pressable>
-      </View>
-    );
-  }
-
   // «Spør» en bestemt kollega: alle typer unntatt «Tungt løft», pluss tilbud om å ta pasienter.
   const kinds: { id: HelpKind; navn: string }[] = askTarget
     ? [
@@ -1314,16 +1277,6 @@ export function HelpSection({
         ))}
 
       {!offDuty && !confirm && !askTarget && capacityCard()}
-      {/* DIPS har egen overskrift og plass under «Jeg kan hjelpe», så linja ikke ser ut som en
-          del av hjelpeknappene (Rikard 9. des). */}
-      {!offDuty && !confirm && !askTarget && (
-        <View style={styles.dipsSection}>
-          <Text style={styles.heading} accessibilityRole="header">
-            DIPS
-          </Text>
-          {dipsRow()}
-        </View>
-      )}
     </View>
   );
 }
@@ -1478,41 +1431,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   undoButtonText: { ...font.body, fontWeight: '700', color: '#FFFFFF' },
-  dipsSection: { gap: 8, marginTop: 12 },
   // Samme kort som hjelpetypene over (skygge, ingen kant, samme ikon), så linja flukter (Rikard 10. des).
-  dipsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    minHeight: 60,
-    paddingLeft: 8,
-    paddingRight: 8,
-    paddingVertical: 8,
-    borderRadius: radius.md,
-    backgroundColor: colors.card,
-    ...shadow,
-  },
-  dipsIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 14,
-    backgroundColor: colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dipsText: { ...font.small, fontWeight: '700', color: colors.text },
-  dipsSub: { ...font.small, color: colors.muted },
-  dipsButton: {
-    minHeight: 44,
-    paddingHorizontal: 12,
-    borderRadius: radius.pill,
-    borderWidth: 1.5,
-    borderColor: colors.primary,
-    backgroundColor: colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dipsButtonText: { ...font.small, fontWeight: '700', color: colors.link },
   takeLabel: { ...font.body, fontWeight: '700', color: colors.text },
   takeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   take: {

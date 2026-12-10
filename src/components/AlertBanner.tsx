@@ -6,10 +6,11 @@ import type { Banner } from '@/lib/useHelpAlerts';
 import { font } from '@/config/typography';
 
 const BG = {
-  ny: '#1565C0',
-  kommer: '#1B873F',
-  svar: '#075985',
-  plan: '#075985',
+  // Ahus-farger (10. des): logoblå, grønn og mørk blå.
+  ny: '#003087',
+  kommer: '#006651',
+  svar: '#002042',
+  plan: '#002042',
   test: '#424242',
 } as const;
 

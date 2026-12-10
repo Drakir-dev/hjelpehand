@@ -35,6 +35,13 @@ const PAIRS: [keyof Palette, keyof Palette][] = [
   ['text', 'neutralBg'],
   ['text', 'pauseTint'],
   ['text', 'warningBg'],
+  ['heading', 'background'],
+  ['heading', 'card'],
+  ['bandText', 'band'],
+  ['bandStrong', 'band'],
+  ['link', 'band'],
+  ['navText', 'nav'],
+  ['navOnText', 'navOn'],
 ];
 
 describe('fargetema', () => {
@@ -60,7 +67,7 @@ describe('fargetema', () => {
 
   it('CSS har lyse farger, mørke for telefonen og for valget Mørk', () => {
     const css = themeCss();
-    expect(css).toContain('--c-background:#F0F7FC');
+    expect(css).toContain('--c-background:#EFEDE6');
     expect(css).toContain('prefers-color-scheme: dark');
     expect(css).toContain(':root[data-theme="dark"]');
     expect(css).toContain(':root:not([data-theme="light"])');

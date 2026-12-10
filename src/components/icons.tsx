@@ -133,7 +133,8 @@ export type IconName =
   | 'testbank'
   | 'external'
   | 'leave'
-  | 'chevronRight';
+  | 'chevronRight'
+  | 'check';
 
 // Stiene er tegnet i 24 × 24 med strek 2 (samme stil som Feather og hjelpe-ikonene over).
 const PATHS: Record<IconName, string[]> = {
@@ -175,10 +176,21 @@ const PATHS: Record<IconName, string[]> = {
   external: ['M14 4h6v6M20 4l-9 9', 'M18 14v6H4V6h6'],
   leave: ['M15 4h4v16h-4', 'M10 8l-4 4 4 4M6 12h10'],
   chevronRight: ['M9 6l6 6-6 6'],
+  check: ['M5 12l5 5 9-10'],
 };
 
 /** Ett strek-ikon etter navn. Brukes i stedet for emoji i knapper og merkelapper. */
-export function Icon({ name, color, size = 22 }: { name: IconName; color: string; size?: number }) {
+export function Icon({
+  name,
+  color,
+  size = 22,
+  strokeWidth = 2,
+}: {
+  name: IconName;
+  color: string;
+  size?: number;
+  strokeWidth?: number;
+}) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityElementsHidden>
       {PATHS[name].map((d, i) => (
@@ -187,7 +199,7 @@ export function Icon({ name, color, size = 22 }: { name: IconName; color: string
           d={d}
           fill="none"
           stroke={color}
-          strokeWidth={2}
+          strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeLinejoin="round"
         />

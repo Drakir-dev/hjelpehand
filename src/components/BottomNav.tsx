@@ -59,7 +59,7 @@ export function BottomNav({ active, planCount, chatCount, bottomInset, onPress }
               onPress={() => onPress(tab)}
               style={({ pressed }) => [styles.tab, on && styles.tabOn, pressed && styles.pressed]}>
               <View>
-                <Icon name={icon} color={on ? colors.primaryDark : colors.muted} size={24} />
+                <Icon name={icon} color={on ? colors.navOnText : colors.navText} size={24} />
                 {badge && (
                   <Text style={[styles.badge, tab === 'chat' && styles.badgeRed]}>{badge}</Text>
                 )}
@@ -93,9 +93,8 @@ const styles = StyleSheet.create({
     maxWidth: 536,
     height: NAV_HEIGHT,
     borderRadius: 999,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    // Mørk blå pille (Ahus-profilen, skisse F 10. des).
+    backgroundColor: colors.nav,
     paddingHorizontal: 6,
     alignItems: 'center',
     ...shadow,
@@ -108,10 +107,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 2,
   },
-  tabOn: { backgroundColor: colors.primarySoft },
+  tabOn: { backgroundColor: colors.navOn },
   pressed: { opacity: 0.7 },
-  label: { ...font.label, color: colors.muted },
-  labelOn: { color: colors.primaryDark },
+  label: { ...font.label, color: colors.navText },
+  labelOn: { color: colors.navOnText },
   badge: {
     position: 'absolute',
     top: -6,
@@ -122,10 +121,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     overflow: 'hidden',
     textAlign: 'center',
-    backgroundColor: colors.primary,
-    color: '#FFFFFF',
+    backgroundColor: '#6CADDF',
+    color: '#002042',
     ...font.label,
     lineHeight: 18,
   },
-  badgeRed: { backgroundColor: '#B91C1C' },
+  badgeRed: { backgroundColor: '#AF2C2C', color: '#FFFFFF' },
 });
