@@ -47,8 +47,9 @@ med byggesteg ligger i `docs/plan.md`.
 - Firebase-konfig i `.env` som `EXPO_PUBLIC_FIREBASE_*` (ikke i Git; se `.env.example`).
   Prosjekt-ID er `hjelphand` (uten e).
 - Ren logikk i `src/lib/*.ts` med tester i `tests/`; Firestore-kall i egne `*Store.ts`-filer.
-- Publisering: GitHub Actions (`.github/workflows/publiser.yml`) ved merge til main: typesjekk,
-  tester, bygg, hosting, `firestore.rules` og varseltjenesten. Claude kan ikke lese eller sette
+- Publisering: GitHub Actions (`.github/workflows/publiser.yml`) ved merge til main: sjekk
+  (`sjekk.yml`: typesjekk, tester, regeltester; kjøres også på hver PR), bygg, hosting,
+  `firestore.rules` og varseltjenesten. Claude kan ikke lese eller sette
   hemmelighetene der.
 
 ## Kort om delene (detaljer i notatene)

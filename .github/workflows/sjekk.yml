@@ -1,0 +1,52 @@
+# Sjekker koden før noe publiseres (gjennomgang 10. des):
+# typesjekk, vanlige tester, tester av sikkerhetsreglene (Firestore-emulator) og
+# typesjekk av varseltjenesten.
+# Kjøres på hver PR (grønn hake / rødt kryss i PR-en) og først i «Publiser appen».
+name: Sjekk
+
+on:
+  pull_request:
+  workflow_call:
+
+concurrency:
+  group: sjekk-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  sjekk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      # Firestore-emulatoren trenger Java.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('package-lock.json') }}
+
+      - run: npm ci
+
+      - name: Typesjekk
+        run: npm run typecheck
+
+      - name: Tester
+        run: npm test
+
+      - name: Tester av sikkerhetsreglene
+        run: npm run test:rules
+
+      - name: Typesjekk varseltjenesten
+        working-directory: push
+        run: |
+          npm ci
+          npm run typecheck
