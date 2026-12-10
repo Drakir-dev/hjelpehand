@@ -109,7 +109,7 @@ service cloud.firestore {
 
     // Felles kontroll av et medlemsdokument: bare kjente felt, gyldige verdier og servertid.
     function validMember(d) {
-      return d.keys().hasOnly(['displayName', 'status', 'place', 'updatedAt', 'workDay', 'joinedAt', 'phone', 'canTake', 'canHelp'])
+      return d.keys().hasOnly(['displayName', 'status', 'place', 'updatedAt', 'workDay', 'joinedAt', 'phone', 'canTake', 'canHelp', 'color'])
         && d.keys().hasAll(['displayName', 'status', 'place', 'updatedAt', 'workDay', 'joinedAt'])
         && d.displayName is string
         && d.displayName.trim().size() >= 1
@@ -127,7 +127,9 @@ service cloud.firestore {
         // «Kan ta X pasienter»: bare et antall 1–6, aldri hvem.
         && (!('canTake' in d) || (d.canTake is int && d.canTake >= 1 && d.canTake <= 6))
         // «Kan hjelpe» (Rikard 9. des): bare true.
-        && (!('canHelp' in d) || d.canHelp == true);
+        && (!('canHelp' in d) || d.canHelp == true)
+        // Egen farge på rundingen (Rikard 10. des): bare navn fra PERSON_COLORS i src/config/theme.ts.
+        && (!('color' in d) || d.color in ['bla', 'indigo', 'lilla', 'rosa', 'petrol', 'oransje', 'brun', 'skifer']);
     }
 
     // «Angre» / «Jeg kan likevel ikke» (Rikard 9. des): hjelper nr. i tar seg selv ut av

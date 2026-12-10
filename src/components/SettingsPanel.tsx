@@ -12,7 +12,8 @@ import { ChatPrefControl } from '@/components/ChatPrefControl';
 import { PushControl } from '@/components/PushControl';
 import { BigButton, colors, radius } from '@/components/ui';
 import { useFeedback } from '@/lib/feedbackStore';
-import { renameMe, setMyPhone, type Member } from '@/lib/members';
+import { renameMe, setMyColor, setMyPhone, type Member } from '@/lib/members';
+import { PERSON_COLOR_IDS, personColorId } from '@/lib/personColor';
 import { cleanPhone, formatPhone, isValidPhone } from '@/lib/phone';
 import { removePlace, type Place } from '@/lib/places';
 import type { PushState } from '@/lib/push';
@@ -20,7 +21,7 @@ import { shareInvite } from '@/lib/invite';
 import { openTestbank } from '@/lib/testbank';
 import { formatRecoveryCode } from '@/lib/recovery';
 import { MAX_NAME_LENGTH, leaveTeam } from '@/lib/team';
-import { THEME_LABELS, type ThemeMode } from '@/config/theme';
+import { PERSON_COLORS, THEME_LABELS, type ThemeMode } from '@/config/theme';
 import { getThemeMode, setThemeMode, themeChoiceAvailable } from '@/lib/themeMode';
 import { font } from '@/config/typography';
 
@@ -30,6 +31,8 @@ type Props = {
   uid: string;
   currentName: string;
   currentPhone?: string;
+  /** Egen farge på rundingen (id fra PERSON_COLORS), hvis valgt. */
+  currentColor?: string;
   /** Gjenopprettingskoden min (undefined = laster, null = kunne ikke hentes). */
   recoveryCode?: string | null;
   places: Place[];
@@ -64,7 +67,8 @@ const GROUP = {
 
 export function SettingsPanel(props: Props) {
   const { team, teamName, uid, currentName, currentPhone, recoveryCode, places, isAdmin } = props;
-  const { members, now, onTestAlert, onLeft } = props;
+  const { members, now, onTestAlert, onLeft, currentColor } = props;
+  const myColor = PERSON_COLORS[personColorId(uid, currentColor)];
   const [page, setPageState] = useState<Page>('meny');
   const setPage = (p: Page) => {
     setPageState(p);
@@ -80,7 +84,8 @@ export function SettingsPanel(props: Props) {
 
   if (page === 'profil') {
     return (
-      <SubPage title="Navn og telefon" onBack={back}>
+      <SubPage title="Navn, farge og telefon" onBack={back}>
+        <ColorPicker team={team} uid={uid} current={currentColor} />
         <ProfileForm team={team} uid={uid} currentName={currentName} currentPhone={currentPhone} />
       </SubPage>
     );
@@ -207,11 +212,11 @@ export function SettingsPanel(props: Props) {
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${currentName}. Endre navn og telefon.`}
+        accessibilityLabel={`${currentName}. Endre navn, farge og telefon.`}
         onPress={() => setPage('profil')}
         style={({ pressed }) => [styles.profile, pressed && styles.pressed]}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{initials(currentName)}</Text>
+        <View style={[styles.avatar, { backgroundColor: myColor.hex }]}>
+          <Text style={[styles.avatarText, { color: '#FFFFFF' }]}>{initials(currentName)}</Text>
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.profileName} numberOfLines={1}>
@@ -229,7 +234,7 @@ export function SettingsPanel(props: Props) {
         <Row
           icon="user"
           color={GROUP.deg}
-          label="Navn og telefon"
+          label="Navn, farge og telefon"
           onPress={() => setPage('profil')}
         />
         <Row
@@ -423,6 +428,61 @@ function SubPage({
         {title}
       </Text>
       {children}
+    </View>
+  );
+}
+
+/**
+ * Egen farge på rundingen (Rikard 10. des). Lagres med en gang man trykker (én skriving per trykk),
+ * så kollegaene ser den i lista og i chatten.
+ */
+function ColorPicker({ team, uid, current }: { team: string; uid: string; current?: string }) {
+  const [picked, setPicked] = useState(personColorId(uid, current));
+  const [error, setError] = useState<string | null>(null);
+  async function pick(id: (typeof PERSON_COLOR_IDS)[number]) {
+    if (id === picked) return;
+    const before = picked;
+    setPicked(id);
+    setError(null);
+    try {
+      await setMyColor(team, uid, id);
+    } catch {
+      setPicked(before);
+      setError('Kunne ikke lagre. Sjekk at du er på nett.');
+    }
+  }
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle} nativeID="farge-label">
+        Fargen din
+      </Text>
+      <View style={styles.swatches} accessibilityRole="radiogroup" aria-labelledby="farge-label">
+        {PERSON_COLOR_IDS.map((id) => {
+          const on = id === picked;
+          return (
+            <Pressable
+              key={id}
+              accessibilityRole="radio"
+              aria-checked={on}
+              accessibilityLabel={PERSON_COLORS[id].label}
+              onPress={() => pick(id)}
+              style={({ pressed }) => [
+                styles.swatchRing,
+                on && { borderColor: colors.text },
+                pressed && styles.pressed,
+              ]}>
+              <View style={[styles.swatch, { backgroundColor: PERSON_COLORS[id].hex }]}>
+                {on && <Icon name="check" color="#FFFFFF" size={22} strokeWidth={3} />}
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Text style={styles.hint}>
+        {PERSON_COLORS[picked].label}. Kollegaene ser fargen på rundingen din. Ringen rundt viser
+        statusen.
+      </Text>
+      {error && <Text style={styles.error}>{error}</Text>}
     </View>
   );
 }
@@ -685,6 +745,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarText: { ...font.title, color: colors.primaryDark },
+  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  swatchRing: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    borderWidth: 3,
+    borderColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  swatch: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   profileName: { ...font.heading, color: colors.text },
   group: { gap: 8, marginTop: 4 },
   groupTitle: { ...font.heading, color: colors.text, paddingHorizontal: 4 },

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   activeItem,
+  restOfDayLines,
   addDays,
   weekDays,
   dateText,
@@ -70,6 +71,21 @@ describe('starttid', () => {
     const base = { uid: 'u', type: 'annet', start: 600, minutes: 60, repeat: 'weekdays' };
     expect(toPlanItem('a', { ...base, title: 'Kurs' })?.title).toBe('Kurs');
     expect(toPlanItem('a', { ...base, title: '  ' })?.title).toBeUndefined();
+  });
+});
+
+describe('resten av dagen (kortet for en kollega)', () => {
+  it('viser det som pågår og kommer, ikke det som er ferdig eller huskelapper', () => {
+    const items = [
+      item({ id: 'a', start: 8 * 60, minutes: 30 }),
+      item({ id: 'b', start: 9 * 60, minutes: 60 }),
+      item({ id: 'c', start: 13 * 60, minutes: 60, title: 'Kurs', type: 'annet' }),
+      item({ id: 'd', type: 'husk', place: undefined, minutes: 15, start: 14 * 60, title: 'Ring' }),
+    ];
+    const lines = restOfDayLines(items, TUE, 9 * 60 + 15);
+    expect(lines).toHaveLength(2);
+    expect(lines[0].startsWith('Nå: 09:00–10:00')).toBe(true);
+    expect(lines[1]).toBe('13:00–14:00 Kurs');
   });
 });
 

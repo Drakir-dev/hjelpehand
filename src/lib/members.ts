@@ -29,6 +29,8 @@ export type Member = {
   canTake?: number;
   /** «Kan hjelpe» (Rikard 9. des): ledig til å hjelpe med noe. Nullstilles ved ny arbeidsdag. */
   canHelp?: boolean;
+  /** Egen farge på rundingen (Rikard 10. des), id fra PERSON_COLORS. */
+  color?: string;
 };
 
 function toDate(value: unknown): Date {
@@ -53,6 +55,7 @@ function toMember(snap: DocumentSnapshot): Member | null {
     phone: typeof d.phone === 'string' && d.phone ? d.phone : undefined,
     canTake: typeof d.canTake === 'number' && d.canTake > 0 ? d.canTake : undefined,
     canHelp: d.canHelp === true ? true : undefined,
+    color: typeof d.color === 'string' && d.color ? d.color : undefined,
   };
 }
 
@@ -121,6 +124,14 @@ export function renameMe(team: string, uid: string, name: string) {
 export function setMyPhone(team: string, uid: string, phone: string) {
   return updateDoc(memberRef(team, uid), {
     phone: phone ? phone : deleteField(),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+/** Egen farge på rundingen (Rikard 10. des). Én skriving per trykk. */
+export function setMyColor(team: string, uid: string, color: string) {
+  return updateDoc(memberRef(team, uid), {
+    color,
     updatedAt: serverTimestamp(),
   });
 }

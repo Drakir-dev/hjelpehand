@@ -174,3 +174,19 @@ export function themeCss(): string {
 export function isDark(mode: ThemeMode, systemDark: boolean): boolean {
   return mode === 'dark' || (mode === 'system' && systemDark);
 }
+
+/**
+ * Egen farge på rundingen med forbokstav (Rikard 10. des). Samme i lys og mørk modus, hvit
+ * tekst (minst 4,5:1). Ingen ren grønn, rød eller gul, så de ikke forveksles med statusringen.
+ */
+export const PERSON_COLORS = {
+  bla: { label: 'Blå', hex: '#1F5FAD' },
+  indigo: { label: 'Indigo', hex: '#3F3D99' },
+  lilla: { label: 'Lilla', hex: '#6B3FA0' },
+  rosa: { label: 'Rosa', hex: '#B0306A' },
+  petrol: { label: 'Petrol', hex: '#0F6674' },
+  oransje: { label: 'Oransje', hex: '#B4520F' },
+  brun: { label: 'Brun', hex: '#7A5230' },
+  skifer: { label: 'Skifer', hex: '#4A5A70' },
+} as const;
+export type PersonColorId = keyof typeof PERSON_COLORS;

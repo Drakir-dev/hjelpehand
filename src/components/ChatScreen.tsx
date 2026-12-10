@@ -71,6 +71,7 @@ import {
 } from '@/lib/chatStore';
 import { osloClock, osloMinutes, workDayFor, type Status } from '@/lib/workDay';
 import { useKeyboardOpen } from '@/lib/keyboard';
+import { personHex } from '@/lib/personColor';
 import { font } from '@/config/typography';
 
 type Props = {
@@ -84,6 +85,8 @@ type Props = {
   lastSeen?: number | null;
   /** uid → navn, så reaksjoner kan vise hvem. */
   names?: Record<string, string>;
+  /** Egen farge per uid (valgt under Meny), så rundingen er lik i chatten og på Hjem. */
+  personColors?: Record<string, string>;
   onSetStatus: (s: Status) => Promise<void>;
   /** Åpne rett i kalenderen (fra «I dag»-linja på Hjem og fra Min plan). */
   startInCalendar?: boolean;
@@ -117,14 +120,6 @@ const QUICK: {
 /** Første måned med chat. Eldre måneder finnes ikke. */
 const FIRST_MONTH = '2026-12';
 
-/** Fast farge per person (ikke status), så det er lett å se hvem som skriver. */
-const PERSON_COLORS = ['#0369A1', '#15803D', '#B45309', '#7C3AED', '#BE185D', '#0F766E', '#4338CA'];
-function personColor(uid: string) {
-  let h = 0;
-  for (const c of uid) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return PERSON_COLORS[h % PERSON_COLORS.length];
-}
-
 function Chip({
   label,
   selected,
@@ -154,6 +149,7 @@ export function ChatScreen({
   onSeen,
   lastSeen,
   names = {},
+  personColors = {},
   onSetStatus,
   startInCalendar,
   bottomNav,
@@ -492,7 +488,7 @@ export function ChatScreen({
     const Wrapper = inSearch ? View : Pressable;
     return (
       <View key={id} style={[styles.row, mine && styles.rowMe]}>
-        {!mine && <Avatar name={who} color={personColor(owner)} size={32} />}
+        {!mine && <Avatar name={who} color={personHex(owner, personColors[owner])} size={32} />}
         <View style={[styles.col, mine && styles.colMe]}>
           <Wrapper
             {...(!inSearch
@@ -842,7 +838,10 @@ export function ChatScreen({
                               {away.map((a) => (
                                 <View
                                   key={a.id}
-                                  style={[styles.dot, { backgroundColor: personColor(a.uid) }]}
+                                  style={[
+                                    styles.dot,
+                                    { backgroundColor: personHex(a.uid, personColors[a.uid]) },
+                                  ]}
                                   accessibilityLabel={`${a.name}: ${absenceName(a)}`}>
                                   <Text style={styles.dotText}>
                                     {a.name.trim()[0]?.toUpperCase()}
