@@ -28,8 +28,13 @@ export const lightPalette = {
   help: '#003087',
   helpSoft: '#D5EEF6',
   danger: '#AF2C2C',
-  /** Sterk oransje topp på «Trenger hjelp nå» (hvit tekst, 5,2:1). Lik i begge moduser. */
-  urgent: '#C2410C',
+  /** Oransje «Trenger hjelp nå» (Ahus gul-700, Rikard 10. des) med mørk blå tekst (`onUrgent`). */
+  urgent: '#FBB04C',
+  /** Resten av hastekortet: helt oransje i lys modus, mørkt kort med oransje topp i mørk. */
+  urgentCard: '#FBB04C',
+  onUrgent: '#002042',
+  /** Svak tekst nederst på hastekortet («Kan ikke nå – skjul»). */
+  onUrgentCard: '#002042',
   warningBg: '#FFF4E0',
   warningBorder: '#FBB04C',
   successBg: '#E9F4EB',
@@ -48,6 +53,14 @@ export const lightPalette = {
   amberSoft: '#FFF8EC',
   red: '#AF2C2C',
   redBg: '#FCE8DE',
+  /** Burgunder (flisen «Pasienter») og klar blå (flisen «Nye i DIPS»). */
+  burgundy: '#832D42',
+  burgundyBg: '#F5E6EB',
+  blue: '#00529B',
+  /** Sterk grønn flate med hvit tekst («Jeg kan hjelpe»). */
+  greenSolid: '#006651',
+  /** Ikon oppå en sterk farge (hvitt i lys modus, mørkt i mørk der fargene er lyse). */
+  onSolid: '#FFFFFF',
   pauseTint: '#FFF4E0',
   /** Båndet «Nytt i dag» under toppen: litt mørkere sand, så det glir inn men synes. */
   band: '#E6E2D8',
@@ -85,7 +98,10 @@ export const darkPalette: Palette = {
   help: '#1F56C2',
   helpSoft: '#12294D',
   danger: '#F2A59A',
-  urgent: '#C2410C',
+  urgent: '#FBB04C',
+  urgentCard: '#152036',
+  onUrgent: '#002042',
+  onUrgentCard: '#9FAABA',
   warningBg: '#3A2C0B',
   warningBorder: '#FBB04C',
   successBg: '#0F2E22',
@@ -103,6 +119,11 @@ export const darkPalette: Palette = {
   amberSoft: '#2B220C',
   red: '#F2A59A',
   redBg: '#3E1A1F',
+  burgundy: '#E9A9BC',
+  burgundyBg: '#3A1A27',
+  blue: '#9CC8EE',
+  greenSolid: '#1E7A62',
+  onSolid: '#0B1422',
   pauseTint: '#3A330D',
   band: '#121C2E',
   bandText: '#B3BDCB',

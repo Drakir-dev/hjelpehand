@@ -17,6 +17,13 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   ved «mindre bevegelse»; «DIPS: ingen nye» til høyre) og mørkeblå flytende bunnmeny. «N ledige» i
   toppen, «I dag»-linja og DIPS-raden under hjelpen er fjernet (båndet tar over). Del 2: forespørsler,
   fliser, Tilby hjelp, «Ledige nå» og «Alle kolleger».
+- **Del 2 (10. des):** rekkefølge på hjem: Forespørsler (overskrift med antall; «Trenger hjelp nå»
+  helt oransje `urgent` #FBB04C med mørk blå tekst i lys modus, oransje topp på mørkt kort i mørk) →
+  Tilby hjelp (grønn pille «Jeg kan hjelpe», `greenSolid`) → Be om hjelp (hvitt kort med seks fliser,
+  72 px, én Ahus-farge per type; flisen heter «Pasienter») → «Ledige nå» (`FreeNow.tsx`, runde bilder
+  med sted, trykk = Spør) → «Alle kolleger (N)» lukket med oppsummering (`colleagueSummary.ts`), åpner
+  lista uten faner. Overskrifter utenfor kortene i `colors.heading`. Kort: radius 24, nesten ingen
+  skygge.
 - Eldre beslutninger under gjelder der de ikke er erstattet av Ahus-profilen.
 - Design F (valgt 8. des, erstatter teal-designet): én blåfarge for knapper og topp
   (`primary` #0369A1, `brand` #075985), lys blå bakgrunn, hvite kort med myk skygge. Alt ligger i

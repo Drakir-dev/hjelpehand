@@ -31,6 +31,8 @@ type Props = {
   planText?: Record<string, string>;
   /** «Spør»: be en ledig kollega direkte om hjelp. Mangler når jeg allerede har en forespørsel. */
   onAsk?: (m: Member) => void;
+  /** Fanene Alle/Ledige. Av under «Alle kolleger» (skisse F, Rikard 10. des). */
+  showTabs?: boolean;
 };
 
 /** Alle i teamet. De som er på jobb først (Ledig øverst), Ikke på jobb nederst og nedtonet. */
@@ -43,6 +45,7 @@ export function ColleagueList({
   now,
   planText = {},
   onAsk,
+  showTabs = true,
 }: Props) {
   const narrow = useWindowDimensions().width < 380;
   const today = workDayFor(now);
@@ -129,27 +132,29 @@ export function ColleagueList({
 
   return (
     <View style={styles.list}>
-      <View style={styles.tabs} accessibilityRole="tablist">
-        {tabs.map((t) => {
-          const on = (tab === 'post' ? 'alle' : tab) === t.id;
-          return (
-            <Pressable
-              key={t.id}
-              accessibilityRole="tab"
-              aria-selected={on}
-              onPress={() => onTab(t.id)}
-              style={({ pressed }) => [
-                styles.tab,
-                on && styles.tabOn,
-                pressed && { opacity: 0.8 },
-              ]}>
-              <Text style={[styles.tabText, on && styles.tabTextOn]} numberOfLines={1}>
-                {t.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      {showTabs && (
+        <View style={styles.tabs} accessibilityRole="tablist">
+          {tabs.map((t) => {
+            const on = (tab === 'post' ? 'alle' : tab) === t.id;
+            return (
+              <Pressable
+                key={t.id}
+                accessibilityRole="tab"
+                aria-selected={on}
+                onPress={() => onTab(t.id)}
+                style={({ pressed }) => [
+                  styles.tab,
+                  on && styles.tabOn,
+                  pressed && { opacity: 0.8 },
+                ]}>
+                <Text style={[styles.tabText, on && styles.tabTextOn]} numberOfLines={1}>
+                  {t.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
       {activeRows.length === 0 && inactive.length === 0 && (
         <Text style={styles.empty}>
           {all.length === 0

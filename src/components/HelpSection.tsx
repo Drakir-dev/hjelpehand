@@ -555,11 +555,14 @@ export function HelpSection({
           accessibilityRole="button"
           onPress={() => setOfferForm({ note: '' })}
           style={({ pressed }) => [styles.offerButton, pressed && styles.kindPressed]}>
-          <View style={styles.offerTitleRow}>
-            <Icon name="hand" color={colors.green} size={24} />
-            <Text style={styles.offerText}>Jeg kan hjelpe</Text>
+          <View style={styles.offerIcon}>
+            <Icon name="hand" color={colors.greenSolid} size={22} />
           </View>
-          <Text style={styles.offerSub}>Vis kollegene at du har tid</Text>
+          <View style={styles.flex}>
+            <Text style={styles.offerText}>Jeg kan hjelpe</Text>
+            <Text style={styles.offerSub}>Vis kollegene at du har tid</Text>
+          </View>
+          <Text style={styles.offerArrow}>›</Text>
         </Pressable>
       );
     }
@@ -942,6 +945,28 @@ export function HelpSection({
     );
   }
 
+  /** Én Ahus-farge per hjelpetype (skisse F, Rikard 10. des): lys flate, sterk sirkel, farget tekst. */
+  const tileColors = (id: HelpKind): { bg: string; fg: string } => {
+    switch (id) {
+      case 'forflytning':
+        return { bg: colors.greenTint, fg: colors.green };
+      case 'tung':
+        return { bg: colors.purpleBg, fg: colors.purple };
+      case 'pasienter':
+      case 'kapasitet':
+        return { bg: colors.burgundyBg, fg: colors.burgundy };
+      case 'dips':
+        return { bg: colors.primarySoft, fg: colors.blue };
+      case 'sporsmal':
+        return { bg: colors.neutralBg, fg: colors.heading };
+      default:
+        return { bg: colors.neutralBg, fg: colors.text3 };
+    }
+  };
+  /** Kort navn på flisen, så alle står på én linje («Noen må ta pasienter» ble to linjer). */
+  const tileName = (k: { id: HelpKind; navn: string }) =>
+    k.id === 'pasienter' ? 'Pasienter' : k.navn;
+
   // «Spør» en bestemt kollega: alle typer unntatt «Tungt løft», pluss tilbud om å ta pasienter.
   const kinds: { id: HelpKind; navn: string }[] = askTarget
     ? [
@@ -1095,6 +1120,11 @@ export function HelpSection({
         </View>
       )}
 
+      {open.length > 0 && (
+        <Text style={styles.heading} accessibilityRole="header">
+          Forespørsler <Text style={styles.headingCount}>· {open.length}</Text>
+        </Text>
+      )}
       {offDuty && !showWhileOff && open.length > 0 && (
         <Pressable
           accessibilityRole="button"
@@ -1208,7 +1238,7 @@ export function HelpSection({
                   styles.center,
                   pressed && { opacity: 0.6 },
                 ]}>
-                <Text style={styles.hideText}>
+                <Text style={[styles.hideText, strong && styles.hideOnStrong]}>
                   {offer || general ? 'Trenger ikke nå – skjul' : 'Kan ikke nå – skjul'}
                 </Text>
               </Pressable>
@@ -1241,6 +1271,16 @@ export function HelpSection({
         </Pressable>
       )}
 
+      {/* «Tilby hjelp» over «Be om hjelp» (skisse F, Rikard 10. des). */}
+      {!offDuty && !confirm && !askTarget && (
+        <View style={styles.askBox}>
+          <Text style={styles.heading} accessibilityRole="header">
+            Tilby hjelp
+          </Text>
+          {capacityCard()}
+        </View>
+      )}
+
       {!mine &&
         (confirm ? (
           confirmCard(confirm)
@@ -1259,24 +1299,30 @@ export function HelpSection({
                 </Pressable>
               )}
             </View>
-            <View style={styles.grid}>
-              {kinds.map((k) => (
-                <Pressable
-                  key={k.id}
-                  accessibilityRole="button"
-                  onPress={() => pickKind(k.id)}
-                  style={({ pressed }) => [styles.kind, pressed && styles.kindPressed]}>
-                  <View style={styles.kindIcon}>
-                    <HelpIcon kind={k.id} color={colors.primaryDark} />
-                  </View>
-                  <Text style={styles.kindText}>{k.navn}</Text>
-                </Pressable>
-              ))}
+            <View style={[styles.grid, styles.tileCard]}>
+              {kinds.map((k) => {
+                const c = tileColors(k.id);
+                return (
+                  <Pressable
+                    key={k.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={k.navn}
+                    onPress={() => pickKind(k.id)}
+                    style={({ pressed }) => [
+                      styles.kind,
+                      { backgroundColor: c.bg },
+                      pressed && styles.kindPressed,
+                    ]}>
+                    <View style={[styles.kindIcon, { backgroundColor: c.fg }]}>
+                      <HelpIcon kind={k.id} color={colors.onSolid} />
+                    </View>
+                    <Text style={[styles.kindText, { color: c.fg }]}>{tileName(k)}</Text>
+                  </Pressable>
+                );
+              })}
             </View>
           </View>
         ))}
-
-      {!offDuty && !confirm && !askTarget && capacityCard()}
     </View>
   );
 }
@@ -1295,10 +1341,12 @@ const styles = StyleSheet.create({
   moreOpenText: { ...font.heading, color: colors.link },
   notice: { ...font.body, color: colors.danger },
   askBox: { gap: 10 },
-  heading: { ...font.title, color: colors.text },
+  heading: { ...font.title, color: colors.heading },
+  headingCount: { ...font.body, fontWeight: '700', color: colors.text3 },
   linkButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   linkText: { ...font.body, fontWeight: '700', color: colors.link },
   hideText: { ...font.body, fontWeight: '700', color: colors.muted },
+  hideOnStrong: { color: colors.onUrgentCard },
   hiddenRow: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   hiddenText: { ...font.body, color: colors.muted },
   hiddenLink: { fontWeight: '800', color: colors.link },
@@ -1370,18 +1418,26 @@ const styles = StyleSheet.create({
   offerLabel: { color: colors.green },
   offerButton: {
     minHeight: 64,
-    borderRadius: radius.md,
-    borderWidth: 2,
-    borderColor: colors.successBorder,
-    backgroundColor: colors.greenSoft,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    justifyContent: 'center',
-    gap: 2,
+    borderRadius: radius.pill,
+    backgroundColor: colors.greenSolid,
+    paddingLeft: 10,
+    paddingRight: 20,
+    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
-  offerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  offerText: { ...font.heading, color: colors.green },
-  offerSub: { ...font.small, color: colors.muted },
+  offerIcon: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  offerText: { ...font.heading, fontWeight: '800', color: '#FFFFFF' },
+  offerSub: { ...font.small, color: '#E9F4EB' },
+  offerArrow: { color: '#FFFFFF', fontSize: 28, fontWeight: '700' },
   canTakeHint: {
     ...font.body,
     fontWeight: '700',
@@ -1391,7 +1447,12 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   cardQuiet: { borderColor: colors.borderStrong, borderWidth: 1.5 },
-  cardStrong: { borderColor: colors.urgent, borderWidth: 2, overflow: 'hidden' },
+  cardStrong: {
+    borderColor: colors.urgent,
+    borderWidth: 2,
+    overflow: 'hidden',
+    backgroundColor: colors.urgentCard,
+  },
   needHead: {
     marginTop: -16,
     marginHorizontal: -16,
@@ -1402,8 +1463,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.urgent,
   },
   needHeadPlain: { gap: 10 },
-  onStrong: { color: '#FFFFFF' },
-  onStrongSoft: { color: '#FFFFFF', opacity: 0.92 },
+  onStrong: { color: colors.onUrgent },
+  onStrongSoft: { color: colors.onUrgent },
   center: { alignItems: 'center' },
   needLabel: { ...font.small, fontWeight: '700', letterSpacing: 0.6, color: colors.link },
   needWhere: { ...font.body, color: colors.text2 },
@@ -1536,30 +1597,32 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   calls: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tileCard: {
+    backgroundColor: colors.card,
+    borderRadius: 24,
+    padding: 14,
+    gap: 10,
+  },
   kind: {
     flexGrow: 1,
     flexBasis: '45%',
     // Under ca. 340 px innvendig bredde (smal telefon, stor skrift) blir det én kolonne.
-    minWidth: 165,
-    minHeight: 60,
+    minWidth: 150,
+    minHeight: 72,
     borderRadius: radius.md,
-    backgroundColor: colors.card,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingLeft: 8,
-    paddingRight: 10,
-    paddingVertical: 8,
-    ...shadow,
+    paddingHorizontal: 10,
+    paddingVertical: 12,
   },
   kindPressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },
   kindIcon: {
     width: 40,
     height: 40,
-    borderRadius: 14,
-    backgroundColor: colors.primarySoft,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  kindText: { color: colors.text, ...font.body, fontWeight: '700', flexShrink: 1 },
+  kindText: { ...font.body, fontWeight: '700', flexShrink: 1 },
 });

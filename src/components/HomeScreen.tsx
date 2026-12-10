@@ -13,7 +13,9 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AlertBanner } from '@/components/AlertBanner';
-import { ColleagueList, type ColleagueTab } from '@/components/ColleagueList';
+import { ColleagueList } from '@/components/ColleagueList';
+import { FreeNow } from '@/components/FreeNow';
+import { colleagueSummary } from '@/lib/colleagueSummary';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { HelpSection } from '@/components/HelpSection';
 import { OldMeCard } from '@/components/OldMeCard';
@@ -110,7 +112,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   const [showSettings, setShowSettings] = useState(false);
   const [menyKey, setMenyKey] = useState(0);
   const [showPlace, setShowPlace] = useState(false);
-  const [tab, setTab] = useState<ColleagueTab>('alle');
+  const [showAll, setShowAll] = useState(false);
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const myShownStatus = me ? shownStatus(me, now) : 'ikke_pa_jobb';
@@ -247,6 +249,16 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
     askWinY !== null &&
     viewH > 0 &&
     (askWinY + 60 > viewH - navSpace - 80 || askWinY + 120 < 0);
+  // «Spør» fra «Ledige nå» og fra kollegalisten.
+  const askColleague =
+    hasActiveRequest || myShown === 'ikke_pa_jobb'
+      ? undefined
+      : (m: Member) => {
+          setAskTarget({ uid: m.uid, name: m.displayName });
+          scrollRef.current?.scrollTo({ y: 0, animated: true });
+        };
+  const others = shownMembers.filter((m) => m.uid !== uid);
+  const summary = colleagueSummary(others.map((m) => shownStatus(m, now)));
   const navActive: NavTab = showPlan ? 'plan' : showSettings ? 'meny' : 'hjem';
   const onNav = (t: NavTab) => {
     if (t === 'chat') {
@@ -448,28 +460,61 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
                 }}
               />
 
-              <Card style={styles.listCard}>
-                <Text style={styles.listTitle} accessibilityRole="header">
-                  Kolleger
-                </Text>
-                <ColleagueList
-                  members={shownMembers}
-                  tab={tab}
-                  onTab={setTab}
-                  places={places}
-                  myUid={uid}
-                  now={now}
-                  planText={planText}
-                  onAsk={
-                    hasActiveRequest || myShown === 'ikke_pa_jobb'
-                      ? undefined
-                      : (m) => {
-                          setAskTarget({ uid: m.uid, name: m.displayName });
-                          scrollRef.current?.scrollTo({ y: 0, animated: true });
-                        }
-                  }
-                />
-              </Card>
+              <FreeNow
+                free={shownMembers.filter((m) => m.uid !== uid && shownStatus(m, now) === 'ledig')}
+                places={places}
+                onAsk={askColleague}
+              />
+
+              {/* «Alle kolleger» er lukket til man åpner den (skisse F, Rikard 10. des). */}
+              <Pressable
+                accessibilityRole="button"
+                aria-expanded={showAll}
+                onPress={() => setShowAll((v) => !v)}
+                style={({ pressed }) => [styles.allHead, pressed && { opacity: 0.85 }]}>
+                <View style={styles.flex}>
+                  <Text style={styles.allTitle} accessibilityRole="header">
+                    Alle kolleger <Text style={styles.allCount}>({others.length})</Text>
+                  </Text>
+                  {summary.length > 0 && (
+                    <Text style={styles.allSummary}>
+                      {summary.map((p, i) => (
+                        <Text key={p.status}>
+                          {i > 0 && ' · '}
+                          <Text
+                            style={
+                              p.status === 'ledig'
+                                ? styles.sumFree
+                                : p.status === 'opptatt'
+                                  ? styles.sumBusy
+                                  : undefined
+                            }>
+                            {p.text}
+                          </Text>
+                        </Text>
+                      ))}
+                    </Text>
+                  )}
+                </View>
+                <View style={styles.chevron}>
+                  <Text style={styles.chevronText}>{showAll ? '▴' : '▾'}</Text>
+                </View>
+              </Pressable>
+              {showAll && (
+                <Card style={styles.listCard}>
+                  <ColleagueList
+                    members={shownMembers}
+                    tab="alle"
+                    onTab={() => {}}
+                    showTabs={false}
+                    places={places}
+                    myUid={uid}
+                    now={now}
+                    planText={planText}
+                    onAsk={askColleague}
+                  />
+                </Card>
+              )}
             </View>
           </>
         )}
@@ -549,6 +594,31 @@ const styles = StyleSheet.create({
   },
   staleYesText: { color: colors.brand, ...font.heading },
   listCard: { gap: 8 },
-  listTitle: { ...font.title, color: colors.text },
+  flex: { flex: 1 },
+  allHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 64,
+    paddingVertical: 10,
+    paddingLeft: 20,
+    paddingRight: 16,
+    borderRadius: 24,
+    backgroundColor: colors.card,
+  },
+  allTitle: { ...font.title, color: colors.heading },
+  allCount: { fontWeight: '600', color: colors.text3 },
+  allSummary: { ...font.small, color: colors.text3 },
+  sumFree: { fontWeight: '700', color: colors.green },
+  sumBusy: { fontWeight: '700', color: colors.red },
+  chevron: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chevronText: { ...font.heading, color: colors.primaryDark },
   error: { ...font.body, color: colors.danger },
 });
