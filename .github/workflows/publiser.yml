@@ -103,6 +103,9 @@ jobs:
         if: needs.varsler.outputs.url != ''
         run: echo "EXPO_PUBLIC_PUSH_URL=${{ needs.varsler.outputs.url }}" >> .env
 
+      - name: Legg til appversjonen (vises i automatiske feilrapporter)
+        run: echo "EXPO_PUBLIC_APP_VERSION=${GITHUB_SHA::7}" >> .env
+
       - name: Bygg nettversjonen
         run: npm run build:web
 
