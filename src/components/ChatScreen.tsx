@@ -486,117 +486,137 @@ export function ChatScreen({
     const counts = reactionCounts(reacts, uid, names);
     const status = i.type === 'msg' ? pending[i.msg.id]?.state : undefined;
     const Wrapper = inSearch ? View : Pressable;
-    return (
-      <View key={id} style={[styles.row, mine && styles.rowMe]}>
-        {!mine && <Avatar name={who} color={personHex(owner, personColors[owner])} size={32} />}
-        <View style={[styles.col, mine && styles.colMe]}>
-          <Wrapper
-            {...(!inSearch
-              ? {
-                  accessibilityRole: 'button' as const,
-                  accessibilityHint: deletable
-                    ? 'Trykk for å reagere eller slette'
-                    : 'Trykk for å reagere',
-                  'aria-expanded': isSel,
-                  onPress: () => {
-                    setConfirmDelete(false);
-                    setSelected(isSel ? null : id);
-                  },
-                }
-              : {})}
-            style={[bubbleStyle, styles.bubbleBase]}>
-            {inSearch && (
-              <Text style={styles.searchMeta}>
-                {dayLabel(workDayFor(i.at), today)} · {time} · {who}
-              </Text>
-            )}
-            {body}
-            {!inSearch && (
-              <Text style={[styles.time, mine && i.type === 'msg' && !i.msg.kind && styles.timeMe]}>
-                {status === 'sending'
-                  ? `${time} · Sender…`
-                  : status === 'slow'
-                    ? `${time} · Venter på nett…`
-                    : seenText(mine, i)
-                      ? `${time} · ${seenText(mine, i)}`
-                      : time}
-              </Text>
-            )}
-          </Wrapper>
-          {counts.length > 0 && (
-            <View style={styles.reacts}>
-              {counts.map((c) => (
-                <Pressable
-                  key={c.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${c.emoji} ${c.count}: ${c.who.join(', ')}`}
-                  aria-pressed={c.mine}
-                  disabled={inSearch}
-                  onPress={() => react(i, c.id)}
-                  style={({ pressed }) => [
-                    styles.reactChip,
-                    c.mine && styles.reactChipMine,
-                    pressed && styles.pressed,
-                  ]}>
-                  <Text style={styles.reactChipText}>
-                    {c.emoji} {c.count}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
+    const myReact = reacts?.[uid];
+    const whoLine = counts.map((c) => `${c.emoji} ${c.who.join(', ')}`).join('   ');
+    const bar = isSel && (
+      <View style={[styles.barWrap, mine ? styles.barWrapMe : styles.barWrapOther]}>
+        <View style={styles.bar} accessibilityRole="toolbar">
+          {REACTIONS.map((r) => (
+            <Pressable
+              key={r.id}
+              accessibilityRole="button"
+              accessibilityLabel={r.navn}
+              aria-pressed={myReact === r.id}
+              onPress={() => react(i, r.id)}
+              style={({ pressed }) => [
+                styles.barBtn,
+                myReact === r.id && styles.barBtnOn,
+                pressed && styles.pressed,
+              ]}>
+              <Text style={styles.barEmoji}>{r.emoji}</Text>
+            </Pressable>
+          ))}
+          {(i.type === 'msg' || deletable) && <View style={styles.barDivider} />}
+          {i.type === 'msg' && !confirmDelete && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Svar"
+              onPress={() => startReply(i.msg)}
+              style={({ pressed }) => [styles.barBtn, pressed && styles.pressed]}>
+              <Icon name="reply" color={colors.primary} size={22} />
+            </Pressable>
           )}
-          {isSel && (
-            <View style={styles.picker}>
-              <View style={styles.pickerRow}>
-                {REACTIONS.map((r) => (
+          {deletable && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={confirmDelete ? 'Ja, slett' : 'Slett'}
+              onPress={() => (confirmDelete ? remove(i) : setConfirmDelete(true))}
+              style={({ pressed }) => [
+                confirmDelete ? styles.barConfirm : styles.barBtn,
+                pressed && styles.pressed,
+              ]}>
+              <Icon name="trash" color={colors.danger} size={confirmDelete ? 18 : 22} />
+              {confirmDelete && <Text style={styles.barConfirmText}>Ja, slett</Text>}
+            </Pressable>
+          )}
+        </View>
+        {whoLine !== '' && <Text style={styles.barWho}>{whoLine}</Text>}
+        {i.type === 'msg' && i.msg.ordnet && canDelete(i.msg.uid) && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => markOrdnet(i.msg, false)}
+            style={({ pressed }) => [styles.barLink, pressed && styles.pressed]}>
+            <Text style={styles.barLinkText}>Ikke ordnet likevel</Text>
+          </Pressable>
+        )}
+      </View>
+    );
+    return (
+      // Trykk ved siden av en melding lukker menyen som er åpen.
+      <Pressable
+        key={id}
+        accessible={false}
+        onPress={() => {
+          if (selected !== null) setSelected(null);
+        }}
+        style={styles.cursorAuto}>
+        <View style={[styles.row, mine && styles.rowMe]}>
+          {!mine && <Avatar name={who} color={personHex(owner, personColors[owner])} size={32} />}
+          <View style={[styles.col, mine && styles.colMe]}>
+            <Wrapper
+              {...(!inSearch
+                ? {
+                    accessibilityRole: 'button' as const,
+                    accessibilityHint: deletable
+                      ? 'Trykk for å reagere eller slette'
+                      : 'Trykk for å reagere',
+                    'aria-expanded': isSel,
+                    onPress: () => {
+                      setConfirmDelete(false);
+                      setSelected(isSel ? null : id);
+                    },
+                  }
+                : {})}
+              style={[
+                bubbleStyle,
+                styles.bubbleBase,
+                isSel && (mine && i.type === 'msg' && !i.msg.kind ? styles.selMe : styles.sel),
+              ]}>
+              {inSearch && (
+                <Text style={styles.searchMeta}>
+                  {dayLabel(workDayFor(i.at), today)} · {time} · {who}
+                </Text>
+              )}
+              {body}
+              {!inSearch && (
+                <Text
+                  style={[styles.time, mine && i.type === 'msg' && !i.msg.kind && styles.timeMe]}>
+                  {status === 'sending'
+                    ? `${time} · Sender…`
+                    : status === 'slow'
+                      ? `${time} · Venter på nett…`
+                      : seenText(mine, i)
+                        ? `${time} · ${seenText(mine, i)}`
+                        : time}
+                </Text>
+              )}
+            </Wrapper>
+            {counts.length > 0 && (
+              <View style={styles.reacts}>
+                {counts.map((c) => (
                   <Pressable
-                    key={r.id}
+                    key={c.id}
                     accessibilityRole="button"
-                    accessibilityLabel={r.navn}
-                    aria-pressed={reacts?.[uid] === r.id}
-                    onPress={() => react(i, r.id)}
+                    accessibilityLabel={`${c.emoji} ${c.count}: ${c.who.join(', ')}`}
+                    aria-pressed={c.mine}
+                    disabled={inSearch}
+                    onPress={() => react(i, c.id)}
                     style={({ pressed }) => [
-                      styles.pickBtn,
-                      reacts?.[uid] === r.id && styles.reactChipMine,
+                      styles.reactChip,
+                      c.mine && styles.reactChipMine,
                       pressed && styles.pressed,
                     ]}>
-                    <Text style={styles.pickEmoji}>{r.emoji}</Text>
+                    <Text style={styles.reactChipText}>
+                      {c.emoji} {c.count}
+                    </Text>
                   </Pressable>
                 ))}
               </View>
-              {counts.map((c) => (
-                <Text key={c.id} style={styles.pickWho}>
-                  {c.emoji} {c.who.join(', ')}
-                </Text>
-              ))}
-              {i.type === 'msg' && (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => startReply(i.msg)}
-                  style={({ pressed }) => [styles.small, pressed && styles.pressed]}>
-                  <Text style={styles.smallText}>Svar</Text>
-                </Pressable>
-              )}
-              {i.type === 'msg' && i.msg.ordnet && canDelete(i.msg.uid) && (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => markOrdnet(i.msg, false)}
-                  style={({ pressed }) => [styles.small, pressed && styles.pressed]}>
-                  <Text style={styles.smallText}>Ikke ordnet likevel</Text>
-                </Pressable>
-              )}
-              {deletable && (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => (confirmDelete ? remove(i) : setConfirmDelete(true))}
-                  style={({ pressed }) => [styles.delete, pressed && styles.pressed]}>
-                  <Text style={styles.deleteText}>{confirmDelete ? 'Ja, slett' : 'Slett'}</Text>
-                </Pressable>
-              )}
-            </View>
-          )}
+            )}
+          </View>
         </View>
-      </View>
+        {bar}
+      </Pressable>
     );
   }
 
@@ -985,7 +1005,10 @@ export function ChatScreen({
                       setText(t);
                       if (error) setError(null);
                     }}
-                    onFocus={() => setTyping(true)}
+                    onFocus={() => {
+                      setTyping(true);
+                      setSelected(null);
+                    }}
                     onBlur={() => setTyping(false)}
                     placeholder="Skriv en melding"
                     placeholderTextColor={colors.muted}
@@ -1299,25 +1322,48 @@ const styles = StyleSheet.create({
   },
   reactChipMine: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   reactChipText: { ...font.small, fontWeight: '700', color: colors.text },
-  picker: {
+  cursorAuto: { cursor: 'auto' } as never,
+  sel: { backgroundColor: colors.primarySoft },
+  selMe: { opacity: 0.8 },
+  barWrap: { marginTop: 6, gap: 4, maxWidth: '100%' },
+  barWrapOther: { alignSelf: 'flex-start', marginLeft: 40 },
+  barWrapMe: { alignSelf: 'flex-end', alignItems: 'flex-end' },
+  bar: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
     backgroundColor: colors.card,
-    borderRadius: 14,
-    padding: 8,
-    gap: 6,
+    borderRadius: 26,
+    paddingHorizontal: 4,
+    paddingVertical: 2,
+    borderWidth: 1,
+    borderColor: colors.border,
     ...shadow,
   },
-  pickerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
-  pickBtn: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: 'transparent',
+  barBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pickEmoji: { fontSize: 26 },
-  pickWho: { ...font.small, color: colors.muted },
+  barBtnOn: { backgroundColor: colors.primarySoft },
+  // Unntak fra skriftnivåene: emoji-størrelse, ikke tekst.
+  barEmoji: { fontSize: 22, lineHeight: 28 },
+  barDivider: { width: 1, height: 24, backgroundColor: colors.border, marginHorizontal: 4 },
+  barConfirm: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 44,
+    paddingHorizontal: 14,
+    borderRadius: 22,
+    backgroundColor: colors.redBg,
+  },
+  barConfirmText: { ...font.small, fontWeight: '700', color: colors.danger },
+  barWho: { ...font.small, color: colors.muted, paddingHorizontal: 8 },
+  barLink: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  barLinkText: { ...font.small, fontWeight: '700', color: colors.link },
   ordnet: { ...font.body, fontWeight: '700', color: colors.green },
   quote: {
     borderLeftWidth: 3,
@@ -1393,16 +1439,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   smallText: { ...font.small, fontWeight: '700', color: colors.primaryDark },
-  delete: {
-    marginTop: 6,
-    minHeight: 44,
-    paddingHorizontal: 14,
-    borderRadius: radius.pill,
-    backgroundColor: colors.redBg,
-    justifyContent: 'center',
-    alignSelf: 'flex-start',
-  },
-  deleteText: { ...font.body, fontWeight: '700', color: colors.danger },
   composer: {
     backgroundColor: colors.background,
     borderTopWidth: 1,

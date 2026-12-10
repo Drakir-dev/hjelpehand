@@ -58,6 +58,10 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
     (`tommel`/`ok`/`hjerte`/`ler`/`takk`): i månedsdokumentet som `reacts.{meldings-id}.{uid}` sammen
     med `reactMsg` = meldings-id (reglene kan ikke hente nøkkelen ut av et sett), og i fraværet som
     `reacts.{uid}`. Reglene (`onlyMyReact`, `validMsgReact`): bare egen nøkkel, kjente verdier.
+  - **Meldingsmenyen (Rikard 10. des: «litt stort og uoversiktlig»):** trykk på en melding gir én
+    smal rad rett under: fem emoji (44 px), skillestrek, Svar (pil) og Slett (søppelbøtte, bare eier
+    eller admin). Slett blir «Ja, slett» i samme rad. Hvem som reagerte står på én grå linje under.
+    Meldingen blir svakt markert. Trykk på meldingen igjen, ved siden av, eller i skrivefeltet lukker.
   - «Nye meldinger»-linje der man slapp sist (`firstUnreadIndex`, «sist sett» fra da chatten ble åpnet),
     og chatten åpner der. Listen følger bare med nedover når man står nederst; ellers vises
     «⬇ Nye meldinger».
