@@ -42,6 +42,7 @@ import { ago } from '@/lib/time';
 import { shownStatus } from '@/lib/workDay';
 import { tapFeedback } from '@/lib/haptics';
 import { font } from '@/config/typography';
+import { splitPlaces, useRecentPlaces } from '@/lib/recentPlaces';
 
 const HELP_BLUE = colors.help;
 
@@ -139,6 +140,7 @@ export function HelpSection({
   );
   const hiddenCount = openAll.filter((r) => hidden.includes(r.id)).length;
   const [memory, updateMemory] = useHelpMemory(team, uid);
+  const [recentPlaces, rememberPlace] = useRecentPlaces(team, uid);
   // Hjelpekort jeg har trykket «Ferdig» på, vises ikke mer.
   const helping = helpingAll.filter((r) => !memory.done.includes(r.id));
   // Avsluttet av den som spurte mens «Jeg kommer» fortsatt holder meg Opptatt: spør «Ferdig?».
@@ -235,6 +237,7 @@ export function HelpSection({
       // Rommet følger bare forespørselen; statusen min viser posten (Rikard 10. des).
       // (Ikke ved pasienter: der gjelder stedet pasientene, ikke meg.)
       const base = splitRoom(c.place).base;
+      if (c.place !== NO_PLACE && c.kind !== 'dips') rememberPlace(base);
       if (
         c.kind !== 'pasienter' &&
         c.kind !== 'kapasitet' &&
@@ -736,39 +739,32 @@ export function HelpSection({
         )}
         {c.placeOpen && (
           <View style={styles.choiceBody}>
-            <View style={styles.placeLinks}>
-              {c.place !== NO_PLACE && (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setConfirm({ ...c, place: NO_PLACE })}
-                  style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
-                  <Text style={styles.linkText}>Ingen bestemt plass</Text>
-                </Pressable>
-              )}
-              {splitRoom(c.place).room !== null && (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setConfirm({ ...c, place: splitRoom(c.place).base })}
-                  style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
-                  <Text style={styles.linkText}>Uten rom</Text>
-                </Pressable>
-              )}
-            </View>
+            {c.place !== NO_PLACE && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setConfirm({ ...c, place: NO_PLACE, placeOpen: false })}
+                style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
+                <Text style={styles.linkText}>Ingen bestemt plass</Text>
+              </Pressable>
+            )}
+            {/* Et trykk på et sted lukker lista; er det en post, vises romraden under
+                (Rikard 10. des: slippe å trykke «Ferdig»). */}
             <PlaceButtons
               places={places}
               current={c.place}
-              onSelect={(id) => setConfirm({ ...c, place: id })}
+              rooms={false}
+              shortIds={splitPlaces(places, c.place, recentPlaces).first.map((p) => p.id)}
+              onSelect={(id) => {
+                rememberPlace(id);
+                const same = splitRoom(c.place).base === id;
+                setConfirm({ ...c, place: same ? c.place : id, placeOpen: false });
+              }}
               onAdd={async (name) => {
                 const id = await onAddPlace(name);
-                setConfirm((cur) => (cur ? { ...cur, place: id } : cur));
+                rememberPlace(id);
+                setConfirm((cur) => (cur ? { ...cur, place: id, placeOpen: false } : cur));
               }}
             />
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setConfirm({ ...c, placeOpen: false })}
-              style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
-              <Text style={styles.linkText}>Ferdig ▴</Text>
-            </Pressable>
           </View>
         )}
       </View>
@@ -1372,7 +1368,6 @@ const styles = StyleSheet.create({
   },
   sendText: { color: '#FFFFFF', ...font.heading, textAlign: 'center' },
   disabled: { opacity: 0.45 },
-  placeLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   placeHint: { ...font.body, fontWeight: '600', color: colors.text },
   offerHint: { ...font.small, color: colors.muted },
   offerHintProblem: { color: colors.danger, fontWeight: '700' },

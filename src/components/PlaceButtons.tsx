@@ -16,10 +16,16 @@ type Props = {
    * på post, så rommet velges heller når man ber om hjelp eller i Min plan (Rikard 10. des).
    */
   rooms?: boolean;
+  /**
+   * Bare disse stedene vises først; resten ligger under «Flere steder» (Rikard 10. des:
+   * lista i «Be om hjelp» ble for lang). Uten denne vises alle.
+   */
+  shortIds?: string[];
 };
 
-export function PlaceButtons({ places, current, onSelect, onAdd, rooms = true }: Props) {
+export function PlaceButtons({ places, current, onSelect, onAdd, rooms = true, shortIds }: Props) {
   const [adding, setAdding] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,6 +35,9 @@ export function PlaceButtons({ places, current, onSelect, onAdd, rooms = true }:
   const roomCount = rooms ? (currentPlace?.rom ?? 0) : 0;
   // Romvalg vises rett etter at man har valgt en post, og når man trykker «Endre rom».
   const showRooms = roomCount > 0 && (currentRoom === null || pickRoom);
+
+  const hidden = shortIds && !showAll ? places.filter((p) => !shortIds.includes(p.id)) : [];
+  const shown = hidden.length > 0 ? places.filter((p) => shortIds!.includes(p.id)) : places;
 
   async function save() {
     if (!isValidPlaceName(name)) {
@@ -51,7 +60,7 @@ export function PlaceButtons({ places, current, onSelect, onAdd, rooms = true }:
   return (
     <View style={styles.wrap}>
       <View style={styles.row}>
-        {places.map((p) => {
+        {shown.map((p) => {
           const selected = currentBase === p.id;
           return (
             <Pressable
@@ -74,7 +83,17 @@ export function PlaceButtons({ places, current, onSelect, onAdd, rooms = true }:
             </Pressable>
           );
         })}
-        {!adding && (
+        {hidden.length > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            aria-expanded={false}
+            accessibilityLabel={`Flere steder (${hidden.length})`}
+            onPress={() => setShowAll(true)}
+            style={({ pressed }) => [styles.chip, styles.moreChip, pressed && styles.pressed]}>
+            <Text style={[styles.text, styles.addText]}>Flere steder ▾</Text>
+          </Pressable>
+        )}
+        {!adding && hidden.length === 0 && (
           <Pressable
             accessibilityRole="button"
             onPress={() => setAdding(true)}
@@ -248,6 +267,7 @@ const styles = StyleSheet.create({
   selectedText: { color: '#FFFFFF' },
   addChip: { borderStyle: 'dashed', borderColor: colors.primary, backgroundColor: colors.card },
   addText: { color: colors.link },
+  moreChip: { backgroundColor: colors.card, borderColor: colors.primary },
   addBox: { gap: 10, padding: 14, borderRadius: radius.md, backgroundColor: colors.input },
   warning: {
     ...font.body,
