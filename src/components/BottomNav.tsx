@@ -82,7 +82,10 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     paddingHorizontal: 12,
+    paddingTop: 6,
     alignItems: 'center',
+    // Fast bakgrunn bak pillen, så innhold ikke skimtes i hjørnene under (Rikard 10. des).
+    backgroundColor: colors.background,
   },
   bar: {
     flexDirection: 'row',

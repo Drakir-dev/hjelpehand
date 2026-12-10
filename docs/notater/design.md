@@ -17,7 +17,8 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   Ledige), så stedsknappen (åpner «Hvor er du?»).
 - **Bunnmeny (Rikard 9. des, idé fra Samønsk):** `BottomNav.tsx` er en flytende hvit pille nederst
   med Hjem · Min plan · Chat · Meny (strek-ikon + tekst, tall for dagens avtaler og nye meldinger).
-  Min plan og Meny åpner panelene øverst på hjem som før; Chat åpner chatskjermen (der vises ikke
+  Fast bakgrunn bak pillen. «Be om hjelp»-knappen nederst vises ikke når Min plan eller Meny er åpen
+  (Rikard 10. des: den la seg oppå «+ Legg til aktivitet»). Min plan og Meny åpner panelene øverst på hjem som før; Chat åpner chatskjermen (der vises ikke
   menyen). Den faste «Be om hjelp»-knappen står rett over bunnmenyen. Chatten har også tekst under knappene (Kalender,
   Søk, Varsler); tilbake er en tydelig pil ‹ rett før tittelen, som i WhatsApp (Rikard 9. des: den runde
   knappen med tynn ← så rar ut; `ChevronLeft` i icons.tsx). 📅 betyr bare teamkalenderen; Min plan bruker 📋 overalt. Under: smal statusstripe med fire valg
@@ -61,7 +62,7 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   koden). Fremhevet tekst i body/small får `fontWeight: '700'`. Vanlig tekst er 500, ikke 400
   (400 så tynn og «fremmed» ut ved siden av de fete knappene). Før var det 17 størrelser og 5 tykkelser.
 - «Sist sjekket DIPS» står under egen overskrift «DIPS», etter «🙋 Jeg kan hjelpe» (Rikard 9. des: rett under
-  hjelpeknappene så den ut som en del av «Be om hjelp»). Den er én kompakt rad: DIPS-ikon, «DIPS sjekket 13:18» (fet) over «Rikard · ingen
+  hjelpeknappene så den ut som en del av «Be om hjelp»). Den er én kompakt rad med samme kort og ikon som hjelpetypene (Rikard 10. des: så skjev ut): DIPS-ikon, «DIPS sjekket 13:18» (fet) over «Rikard · ingen
   nye» (grå), og liten knapp «✓ Ingen nye» til høyre (`dipsCheckLines`).
 - Kodeformat: Prettier (`.prettierrc`: enkle anførselstegn, 100 tegn).
 - Fungerer i stående format på telefon og smalt vindu i nettleser, også med stor skrift.

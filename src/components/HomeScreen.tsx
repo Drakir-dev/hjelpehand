@@ -238,8 +238,14 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   // Vises når overskriften «Be om hjelp» er under skjermkanten (eller scrollet forbi).
   // Bunnmenyen dekker nederste del av skjermen.
   const navSpace = NAV_HEIGHT + Math.max(insets.bottom, NAV_GAP);
+  // Ikke over Min plan eller Meny: der er «Be om hjelp» én trykk unna via Hjem (Rikard 10. des:
+  // knappen la seg oppå «+ Legg til aktivitet»).
   const showAskBar =
-    askWinY !== null && viewH > 0 && (askWinY + 60 > viewH - navSpace - 80 || askWinY + 120 < 0);
+    !showPlan &&
+    !showSettings &&
+    askWinY !== null &&
+    viewH > 0 &&
+    (askWinY + 60 > viewH - navSpace - 80 || askWinY + 120 < 0);
   const navActive: NavTab = showPlan ? 'plan' : showSettings ? 'meny' : 'hjem';
   const onNav = (t: NavTab) => {
     if (t === 'chat') {
