@@ -873,7 +873,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     backgroundColor: colors.input,
     color: colors.text,
-    ...font.heading,
+    ...font.body,
     paddingHorizontal: 12,
   },
   warn: { ...font.small, color: colors.muted, marginTop: -4 },

@@ -1184,8 +1184,8 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
-  // Rikard 10. des: «teksten er veldig stor» → tittel ett nivå ned, meldinger i vanlig tekst.
-  title: { ...font.title, color: colors.text, flex: 1, minWidth: 0 },
+  // Rikard 10. des: «teksten er veldig stor» → meldinger i vanlig tekst, tittel som Min plan og Meny.
+  title: { ...font.display, color: colors.text, flex: 1, minWidth: 0 },
   headBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   headCircle: {
     width: 40,
