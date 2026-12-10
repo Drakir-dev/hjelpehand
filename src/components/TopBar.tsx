@@ -51,7 +51,10 @@ export function TopBar({
   children,
 }: Props) {
   const info = STATUS_INFO[shown];
-  const ringWord = shown === 'usikker' ? 'Usikker?' : info.label;
+  // Gammel status (over 3 timer): «Status ukjent» i stedet for «Du er …» (Rikard 10. des).
+  const unknown = shown === 'usikker';
+  const ringSmall = unknown ? 'Status' : 'Du er';
+  const ringWord = info.label;
   return (
     <View style={styles.bar}>
       <View style={styles.row}>
@@ -65,8 +68,8 @@ export function TopBar({
 
       <View
         style={[styles.ring, { backgroundColor: info.color, borderColor: RING[shown] }]}
-        accessibilityLabel={`Du er ${ringWord}`}>
-        <Text style={[styles.ringSmall, { color: info.textOn }]}>Du er</Text>
+        accessibilityLabel={unknown ? 'Status ukjent' : `Du er ${ringWord}`}>
+        <Text style={[styles.ringSmall, { color: info.textOn }]}>{ringSmall}</Text>
         <Text style={[styles.ringWord, { color: info.textOn }]} numberOfLines={1}>
           {ringWord}
         </Text>

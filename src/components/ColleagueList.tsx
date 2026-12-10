@@ -121,10 +121,8 @@ export function ColleagueList({
               {planText[m.uid] && <Text style={styles.planBadge}>{planText[m.uid]}</Text>}
             </View>
           )}
-          {/* Usikker: bare tidspunktet, ingen egen merkelapp (ringen er stiplet). */}
-          {uncertain && (
-            <Text style={styles.time}>Usikker · sist kl. {osloClock(m.updatedAt)}</Text>
-          )}
+          {/* Ukjent: bare tidspunktet, ingen egen merkelapp (ringen er stiplet). */}
+          {uncertain && <Text style={styles.time}>Ukjent · sist kl. {osloClock(m.updatedAt)}</Text>}
         </View>
         <Icon name="chevronRight" color={colors.faint} size={20} />
       </Pressable>

@@ -76,7 +76,7 @@ slått på varsler), og når det starter foreslår appen
 **Kolleger:** nederst ser du alle. Fanene **Alle**, **Ledige** og **Min post**. Trykk **Spør** for å
 spørre én bestemt kollega direkte (også om de er opptatt), eller tilby å ta pasienter for dem. 📞 ringer kollegaen (hvis de har lagt inn nummer under ⚙).
 
-**Usikker:** står du som «Usikker», har du ikke oppdatert på 3 timer. Trykk **Ja** eller velg riktig
+**Ukjent:** står du som «Ukjent», har du ikke oppdatert på 3 timer. Trykk **Ja** eller velg riktig
 status.
 
 **⚙ Innstillinger:** endre navn, legg inn telefonnummer, test varsel, eller forlat teamet
