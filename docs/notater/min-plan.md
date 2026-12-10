@@ -11,7 +11,8 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 - **Egen side (Rikard 10. des):** «Min plan» i bunnmenyen åpner en egen side med bare planene, i
   samme stil som Meny (ikke lenger et kort oppå Hjem). Rekkefølge: tittel + dato + info-ikon
   (forklaring om påminnelser), «I dag»-kort med «+ Legg til» (åpner skjemaet direkte),
-  «Resten av uka» (lukket), «Faste møter og poliklinikker» (lukket, ett trykk legger inn).
+  «Resten av uka» (bare til og med søndag, skjules når tom), «Neste uke» (mandag–søndag, «og senere»
+  når det finnes engangsavtaler lenger frem; begge lukket, `weekDays` i `plan.ts`), «Faste møter og poliklinikker» (lukket, ett trykk legger inn).
   Ingen «Lukk». Strek-ikoner (`pin`, `note`, `info`, `calendar`, `people`) i stedet for emoji;
   typene i nedtrekket er bare tekst. `PlanPrompt` vises både på Hjem og Min plan. Punktene under
   om 📋, «+ Legg til aktivitet» og ⓘ er erstattet av dette.

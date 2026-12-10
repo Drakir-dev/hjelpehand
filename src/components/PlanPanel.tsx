@@ -15,6 +15,7 @@ import {
   PLAN_STARTS,
   PLAN_TYPES,
   WEEKDAY_NAMES,
+  weekDays,
   addDays,
   clock,
   dateText,
@@ -103,7 +104,7 @@ export function PlanPanel({
   /** Avtalen som er trykket på (viser «Fjern»). */
   const [picked, setPicked] = useState<string | null>(null);
   /** «Resten av uka» er åpnet. */
-  const [showWeek, setShowWeek] = useState(false);
+  const [openWeek, setOpenWeek] = useState<'rest' | 'next' | null>(null);
   /** Poliklinikk fra arbeidsplanen som er åpnet for å velge dager. */
   const [clinicPick, setClinicPick] = useState<{
     clinic: Clinic;
@@ -124,17 +125,21 @@ export function PlanPanel({
 
   const todays = items.filter((i) => occursOn(i, today)).sort((a, b) => a.start - b.start);
   // Neste 6 dager (i dag står over), én gruppe per dag (avtaler som gjentas står på hver dag de gjelder).
-  const week = Array.from({ length: 6 }, (_, n) => addDays(today, n + 1))
-    .map((day) => ({
-      day,
-      list: items.filter((i) => occursOn(i, day)).sort((a, b) => a.start - b.start),
-    }))
-    .filter((g) => g.list.length > 0);
-  const weekEnd = addDays(today, 6);
+  // «Resten av uka» stopper på søndag; «Neste uke» er mandag–søndag (Rikard 10. des).
+  const { rest, next } = weekDays(today);
+  const groupsFor = (days: string[]) =>
+    days
+      .map((day) => ({
+        day,
+        list: items.filter((i) => occursOn(i, day)).sort((a, b) => a.start - b.start),
+      }))
+      .filter((g) => g.list.length > 0);
+  const restGroups = groupsFor(rest);
+  const nextGroups = groupsFor(next);
+  const nextEnd = next[next.length - 1];
   const later = items
-    .filter((i) => i.repeat === 'once' && (i.date ?? '') > weekEnd)
+    .filter((i) => i.repeat === 'once' && (i.date ?? '') > nextEnd)
     .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || a.start - b.start);
-  const weekCount = week.reduce((n, g) => n + g.list.length, 0) + later.length;
 
   async function run(key: string, action: () => Promise<unknown>) {
     setBusy(key);
@@ -566,6 +571,63 @@ export function PlanPanel({
     );
   }
 
+  /** Et lukket kort for en uke («Resten av uka», «Neste uke»). Skjules når det er tomt. */
+  function weekCard(
+    key: 'rest' | 'next',
+    title: string,
+    groups: { day: string; list: PlanItem[] }[],
+    laterItems: PlanItem[],
+  ) {
+    const count = groups.reduce((n, g) => n + g.list.length, 0) + laterItems.length;
+    if (count === 0) return null;
+    const open = openWeek === key;
+    const countText = `${count} ${count === 1 ? 'avtale' : 'avtaler'}`;
+    return (
+      <View style={styles.card}>
+        <Pressable
+          accessibilityRole="button"
+          aria-expanded={open}
+          accessibilityLabel={`${title}. ${countText}.`}
+          onPress={() => setOpenWeek(open ? null : key)}
+          style={({ pressed }) => [styles.rowHead, pressed && styles.pressed]}>
+          <View style={[styles.iconCircle, { backgroundColor: colors.primarySoft }]}>
+            <Icon name="calendar" color={colors.link} size={20} />
+          </View>
+          <View style={styles.flex}>
+            <Text style={styles.rowLabel}>{title}</Text>
+            <Text style={styles.itemSub}>{countText}</Text>
+          </View>
+          <ChevronDown color={colors.link} size={20} up={open} />
+        </Pressable>
+        {open && (
+          <>
+            {groups.map((g) => (
+              <View key={g.day} style={styles.dayGroup}>
+                <Text style={styles.dayTitle} accessibilityRole="header">
+                  {dayTitle(g.day, today)}
+                </Text>
+                {g.list.map(row)}
+              </View>
+            ))}
+            {laterItems.length > 0 && (
+              <View style={styles.dayGroup}>
+                <Text style={styles.dayTitle} accessibilityRole="header">
+                  Senere
+                </Text>
+                {laterItems.map((i) => (
+                  <View key={i.id} style={styles.laterItem}>
+                    <Text style={styles.laterDate}>{dateText(i.date ?? today, today)}</Text>
+                    {row(i)}
+                  </View>
+                ))}
+              </View>
+            )}
+          </>
+        )}
+      </View>
+    );
+  }
+
   /** Nytt skjema: stedet der jeg står nå, ellers «Ingen sted». */
   function newDraft(): Draft {
     const base = splitRoom(myPlace).base;
@@ -631,52 +693,8 @@ export function PlanPanel({
         )}
       </View>
 
-      {weekCount > 0 && (
-        <View style={styles.card}>
-          <Pressable
-            accessibilityRole="button"
-            aria-expanded={showWeek}
-            accessibilityLabel={`Resten av uka. ${weekCount} ${weekCount === 1 ? 'avtale' : 'avtaler'}.`}
-            onPress={() => setShowWeek((v) => !v)}
-            style={({ pressed }) => [styles.rowHead, pressed && styles.pressed]}>
-            <View style={[styles.iconCircle, { backgroundColor: colors.primarySoft }]}>
-              <Icon name="calendar" color={colors.link} size={20} />
-            </View>
-            <View style={styles.flex}>
-              <Text style={styles.rowLabel}>Resten av uka</Text>
-              <Text style={styles.itemSub}>
-                {weekCount} {weekCount === 1 ? 'avtale' : 'avtaler'}
-              </Text>
-            </View>
-            <ChevronDown color={colors.link} size={20} up={showWeek} />
-          </Pressable>
-          {showWeek && (
-            <>
-              {week.map((g) => (
-                <View key={g.day} style={styles.dayGroup}>
-                  <Text style={styles.dayTitle} accessibilityRole="header">
-                    {dayTitle(g.day, today)}
-                  </Text>
-                  {g.list.map(row)}
-                </View>
-              ))}
-              {later.length > 0 && (
-                <View style={styles.dayGroup}>
-                  <Text style={styles.dayTitle} accessibilityRole="header">
-                    Senere
-                  </Text>
-                  {later.map((i) => (
-                    <View key={i.id} style={styles.laterItem}>
-                      <Text style={styles.laterDate}>{dateText(i.date ?? today, today)}</Text>
-                      {row(i)}
-                    </View>
-                  ))}
-                </View>
-              )}
-            </>
-          )}
-        </View>
-      )}
+      {weekCard('rest', 'Resten av uka', restGroups, [])}
+      {weekCard('next', later.length > 0 ? 'Neste uke og senere' : 'Neste uke', nextGroups, later)}
 
       <View style={styles.card}>
         <Pressable

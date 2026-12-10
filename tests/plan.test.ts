@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   activeItem,
   addDays,
+  weekDays,
   dateText,
   busyText,
   clock,
@@ -146,5 +147,22 @@ describe('datovalg for engangsavtaler', () => {
     expect(dateText('2026-12-08', '2026-12-08')).toBe('I dag');
     expect(dateText('2026-12-09', '2026-12-08')).toBe('I morgen');
     expect(dateText('2026-12-15', '2026-12-08')).toBe('tir 15.12');
+  });
+});
+
+describe('weekDays', () => {
+  it('torsdag: resten av uka er fre–søn, neste uke man–søn', () => {
+    const w = weekDays('2026-12-10');
+    expect(w.rest).toEqual(['2026-12-11', '2026-12-12', '2026-12-13']);
+    expect(w.next[0]).toBe('2026-12-14');
+    expect(w.next[6]).toBe('2026-12-20');
+  });
+  it('søndag: ingen dager igjen av uka', () => {
+    const w = weekDays('2026-12-13');
+    expect(w.rest).toEqual([]);
+    expect(w.next[0]).toBe('2026-12-14');
+  });
+  it('mandag: seks dager igjen', () => {
+    expect(weekDays('2026-12-14').rest).toHaveLength(6);
   });
 });
