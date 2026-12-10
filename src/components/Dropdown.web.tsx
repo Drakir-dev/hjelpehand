@@ -2,6 +2,7 @@
 // Et vanlig <select> åpner telefonens egen liste eller hjul, som i Google og Apple Kalender.
 import type { DropdownProps } from './Dropdown.types';
 import { colors, radius } from './ui';
+import { font } from '@/config/typography';
 
 export function Dropdown<T extends string | number>({
   label,
@@ -21,7 +22,7 @@ export function Dropdown<T extends string | number>({
         width: '100%',
         minWidth: 0,
         minHeight: 52,
-        fontSize: 16,
+        fontSize: font.body.fontSize,
         fontWeight: 600,
         fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, Roboto, sans-serif",
         color: colors.text,

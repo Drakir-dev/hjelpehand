@@ -20,6 +20,7 @@ import type { PushState } from '@/lib/push';
 import { shareInvite } from '@/lib/invite';
 import { openTestbank } from '@/lib/testbank';
 import { formatRecoveryCode } from '@/lib/recovery';
+import { ID_NUMBER_MESSAGE, looksLikeIdNumber, sameNameTaken } from '@/lib/privacy';
 import { MAX_NAME_LENGTH, leaveTeam } from '@/lib/team';
 import { PERSON_COLORS, THEME_LABELS, type ThemeMode } from '@/config/theme';
 import { getThemeMode, setThemeMode, themeChoiceAvailable } from '@/lib/themeMode';
@@ -87,7 +88,13 @@ export function SettingsPanel(props: Props) {
     return (
       <SubPage title="Navn, farge og telefon" onBack={back}>
         <ColorPicker team={team} uid={uid} current={currentColor} />
-        <ProfileForm team={team} uid={uid} currentName={currentName} currentPhone={currentPhone} />
+        <ProfileForm
+          team={team}
+          uid={uid}
+          currentName={currentName}
+          currentPhone={currentPhone}
+          otherNames={members.filter((m) => m.uid !== uid).map((m) => m.displayName)}
+        />
       </SubPage>
     );
   }
@@ -98,7 +105,8 @@ export function SettingsPanel(props: Props) {
           <PushControl team={team} uid={uid} variant="settings" onState={setPushState} />
           <Text style={styles.hint}>
             Med varsler på låst skjerm får du beskjed når noen trenger hjelp, også når appen er
-            lukket. Ha telefonen på lyd. iPhone kan ikke vibrere fra nettleseren.
+            lukket. Ha telefonen på lyd. Varselet på låst skjerm vibrerer også på iPhone; mens appen
+            er åpen, vibrerer bare Android.
           </Text>
         </View>
         {pushState !== null && pushState !== 'unavailable' && (
@@ -527,11 +535,14 @@ function ProfileForm({
   uid,
   currentName,
   currentPhone,
+  otherNames,
 }: {
   team: string;
   uid: string;
   currentName: string;
   currentPhone?: string;
+  /** Navnene til de andre i teamet, så ingen tar en annens navn (gjennomgang 10. des). */
+  otherNames: string[];
 }) {
   const [name, setName] = useState(currentName);
   const [phone, setPhone] = useState(currentPhone ? formatPhone(currentPhone) : '');
@@ -553,6 +564,14 @@ function ProfileForm({
     }
     if (!nameChanged && !phoneChanged) {
       setMessage('Ingen endringer å lagre.');
+      return;
+    }
+    if (nameChanged && looksLikeIdNumber(name)) {
+      setError(ID_NUMBER_MESSAGE);
+      return;
+    }
+    if (nameChanged && sameNameTaken(name, otherNames)) {
+      setError('En annen i teamet heter det samme. Legg til forbokstav i etternavnet, f.eks. «Kari N».');
       return;
     }
     setBusy(true);

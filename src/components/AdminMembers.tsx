@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 6 },
   button: { minHeight: 48, minWidth: 72, alignItems: 'center', justifyContent: 'center' },
   codeText: { ...font.body, fontWeight: '700', color: colors.link },
-  code: { fontSize: 18, fontWeight: '800', letterSpacing: 2, color: colors.text },
+  code: { ...font.heading, fontWeight: '800', letterSpacing: 2, color: colors.text },
   removeText: { ...font.body, fontWeight: '700', color: colors.danger },
   yes: {
     minHeight: 44,

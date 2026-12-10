@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { looksLikeIdNumber, privacyProblem } from '../src/lib/privacy';
+import { looksLikeIdNumber, privacyProblem, sameNameTaken } from '../src/lib/privacy';
 
 describe('fødselsnummer-sperre', () => {
   it('stopper 11 siffer, også med mellomrom etter de seks første', () => {
@@ -13,5 +13,25 @@ describe('fødselsnummer-sperre', () => {
       expect(looksLikeIdNumber(t)).toBe(false);
       expect(privacyProblem(t)).toBeNull();
     }
+  });
+});
+
+describe('fødselsnummer med skilletegn (gjennomgang 10. des)', () => {
+  it('stopper bindestrek, punktum og dato-form', () => {
+    for (const t of ['010190-12345', '01.01.90 12345', '01-01-90-12345', '01/01/90 12345', '010190.12345']) {
+      expect(looksLikeIdNumber(t)).toBe(true);
+    }
+  });
+  it('slipper gjennom datoer, klokkeslett og telefon', () => {
+    for (const t of ['Møte 10.12.2026 kl 14', '12:30-13:15', '+47 912 34 567', 'S205 rom 07', '2026-12-10']) {
+      expect(looksLikeIdNumber(t)).toBe(false);
+    }
+  });
+});
+
+describe('samme navn som en annen', () => {
+  it('ser bort fra store/små bokstaver og ekstra mellomrom', () => {
+    expect(sameNameTaken(' kari  nordmann', ['Kari Nordmann'])).toBe(true);
+    expect(sameNameTaken('Kari N', ['Kari Nordmann'])).toBe(false);
   });
 });
