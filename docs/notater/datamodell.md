@@ -1,0 +1,123 @@
+---
+name: Datamodell og sikkerhetsregler
+description: Les når du endrer Firestore-data, felt eller firestore.rules.
+---
+
+# Datamodell og sikkerhetsregler
+
+Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med dato og hvem som valgte.
+
+## Datamodell (Firestore, startpunkt)
+- `teams/{teamCode}`: `{ name, admins? }`. Opprettes manuelt. Kan leses med get, aldri listes.
+  `admins`: liste med bruker-ID-er (vises nederst under ⚙) som kan fjerne kolleger. Settes for hånd i
+  Firebase-konsollen (valgt 8. des).
+  Teamkoden skal være lang og vanskelig å gjette (f.eks. tre ord + tall: `bla-elg-trapp-47`).
+  Kollegaer får en **invitasjonslenke** med koden i (`<nettadresse>/?team=<kode>`) og skriver
+  bare navnet sitt. Feltet for teamkode vises bare når appen åpnes uten lenke.
+  «📤 Del invitasjonslenke» under ⚙ deler lenken (telefonens delemeny) eller kopierer den
+  (`src/lib/invite.ts`, valgt 8. des).
+  `place` valideres i reglene bare som form (`^[a-z0-9_]{1,24}$`), så `places.ts` kan endres fritt.
+- `teams/{teamCode}/members/{uid}`: `{ displayName, status, place, updatedAt, workDay, joinedAt, phone?, canTake? }`
+  - canTake: «Kan ta X pasienter» (1–6), merke i kollegalisten. Fjernes ved nattlig nullstilling.
+  - phone: frivillig, 8–15 siffer (kan starte med +), lagres uten mellomrom. Vises som «Ring»-knapp
+    for teamet. Legges inn under ⚙ (valgt 8. des).
+  - status: `ledig` | `opptatt` | `pause` | `ikke_pa_jobb`
+  - displayName maks 30 tegn
+  - place: id fra `src/config/places.ts` eller fra teamets egne steder (`places`-samlingen)
+- `teams/{teamCode}/requests/{id}`:
+  `{ fromUid, fromName, place, kind, count?, left?, takes?, note?, toUid?, toName?, notifyAll?, helpersNeeded, helperUids, helperNames, replies?, createdAt, workDay, state }`
+  - kind (hurtigknapp i stedet for fritekst): `forflytning` | `to_personsloft` | `pasienter` |
+    `tung` | `sporsmal` | `annet` | `kapasitet` (tilbud «Kan ta X pasienter», ikke en hjelpeknapp) |
+    `dips` («Nye i DIPS», Rikard 9. des)
+  - count: bare for `pasienter`, `kapasitet` og `dips` (1–10): «Trenger at noen tar 3 pasienter» (valgt 8. des).
+  - left/takes (Rikard 9. des, «ta noen av pasientene»): `left` = hvor mange som gjenstår (starter på
+    count), `takes` = hvor mange hver hjelper tok (samme rekkefølge som `helperUids`). Den som svarer
+    velger «Ta 1 · Ta 2 · Alle 3»; antallet trekkes fra, og forespørselen står `open` til `left` er 0
+    (da `accepted`). Reglene sjekker at `takes` får `gammel left − ny left` bakerst. Gamle
+    forespørsler uten `left` virker som før (én tar alle).
+  - note: frivillig kort tekst (1–80 tegn) bare for `sporsmal`, `annet` (valgt 8. des) og tilbudene
+    `kapasitet`/`kanhjelpe` (Rikard 9. des).
+    Feltet viser «Ikke skriv pasientinformasjon».
+  - toUid/toName: «Spør» en bestemt kollega direkte (valgt 8. des). «Spør» vises ved alle på jobb,
+    ikke bare Ledige (tilbakemelding 8. des). Bare den kan svare og se den i «Trenger hjelp nå», og
+    den varsles uansett status. Ikke for `tung`. Også tilbudet `kapasitet` kan gis til én bestemt
+    («Jeg kan ta pasienter for deg»).
+  - notifyAll: `true` = «Varsle alle på jobb» (alle som ikke er Ikke på jobb), ellers bare Ledige.
+  - helpersNeeded: 1, eller 1–4 for `tung` («Tungt løft», valgt 8. des). «To-personsløft»
+    (`to_personsloft`) er slått sammen med «Tungt løft» (1 hjelper), men er fortsatt lov i reglene
+    for gamle forespørsler.
+  - helperUids/helperNames: de som har trykket «Jeg kommer», i rekkefølge.
+  - replies: fritekstsvar `[{ uid, name, text }]` (valgt 8. des, «begge deler»), maks 30 svar à 80 tegn.
+    Lages ikke ved opprettelse. Et medlem kan bare legge ett svar bakerst, i eget navn
+    (`validNewReply` i reglene), mens forespørselen er open/accepted. Direkte forespørsel: bare
+    spørren, den spurte og hjelperne. «Jeg kommer» kan ta med ett svar i samme skriving.
+  - state: `open` | `accepted` (nok hjelpere) | `closed`
+- `teams/{teamCode}/plan/{id}` («Dagens plan», valgt 8. des):
+  `{ uid, type, place?, start, minutes, repeat, date?, weekday?, clinic?, title?, remind?, createdAt }`
+  - type: `mote` | `poliklinikk` | `fleks` | `annet` | `husk` (📝 Huskelapp, Rikard 9. des). place
+    mangler for fleks og huskelapp, og er frivillig ellers («Ingen sted»).
+  - title: frivillig «Hva er det?» (1–40 tegn, `noIdNumber`), vises i stedet for typen («Kurs til 10:00»).
+  - remind: påminnelse X min før (0, 5, 10, 15, 30, 60; mangler = 10).
+  - start: minutter etter midnatt norsk tid, minutes: 15–720.
+  - repeat: `once` (+ `date` = arbeidsdag) | `weekly` (+ `weekday` 1=man … 7=søn) | `weekdays`.
+  - Synlig for hele teamet. Bare eier lager og fjerner (admin kan fjerne); ingen endring.
+
+## Sikkerhetsregler (firestore.rules)
+- Alt krever innlogging (anonym).
+- `teams/{teamCode}`: kun `get`, ikke `list`, ingen skriving fra appen.
+- Medlem: kan opprette, endre og slette bare sitt eget dokument (`uid == request.auth.uid`),
+  og bare hvis teamet finnes. Lesing av teamets data krever at eget medlemsdokument finnes.
+- Valider felt og lengder i reglene: status-verdier, kind-verdier, maks tegn, ingen ukjente felt.
+- Tidsfelt (`updatedAt`, `createdAt`, `joinedAt`) må være `request.time`.
+- Forespørsel: opprettes av medlem med `fromUid == auth.uid`, state `open`, tomme hjelperlister.
+  Andre kan bare legge seg selv til bakerst i `helperUids`/`helperNames` mens den er `open`,
+  og bare endre de feltene + `state` (bruk `diff().affectedKeys()`).
+  Avsender kan sette `closed`, og bare endre `state`.
+  En hjelper kan ta seg selv ut igjen (Angre): samme plass fjernes fra `helperUids`,
+  `helperNames` og `takes`, `left` får tilbake det jeg tok, og state blir `open`
+  (`validWithdraw`; reglene prøver plass 0–5, da de ikke kan søke i lister).
+- Navn kan ikke forfalskes: `fromName`, `toName` og nytt navn i `helperNames` må være lik
+  `displayName` i medlemsdokumentet (`memberName()` i reglene).
+- Reglene testes automatisk (emulator + `@firebase/rules-unit-testing`) fra første gang de skrives.
+- Reglene ligger i `firestore.rules` i repoet og deployes med Firebase-tillegget eller CLI
+  (eller limes inn under Firestore → Regler i konsollen).
+- Kjør regeltestene med `npm run test:rules` (krever Java), andre tester med `npm test`.
+- Firebase-prosjekt-ID er `hjelphand` (uten e).
+
+## Arbeidsdag og nattlig nullstilling
+- `workDay` = datoen (YYYY-MM-DD) i Europe/Oslo, der klokkeslett før 03.00 norsk tid hører
+  til dagen før. Regnes fra norsk klokke (ikke «nå minus 3 timer»), så sommertid blir riktig.
+- Medlem med annen `workDay` enn dagens vises som Ikke på jobb.
+- Forespørsler med annen `workDay` enn dagens vises ikke.
+- Når appen starter eller kommer tilbake i forgrunnen og egen `workDay` er gammel:
+  skriv status `ikke_pa_jobb` og ny `workDay`.
+- All logikk for arbeidsdag ligger i én fil (`src/lib/workDay.ts`) med enhetstester.
+  Den lages før hovedskjermen.
+
+## Glemt status
+- Er status Ledig, Opptatt eller Pause og `updatedAt` eldre enn 3 timer, vises personen som
+  «Usikker (sist oppdatert kl. HH:MM)» i grått, og regnes ikke som Ledig.
+- Selv får man «Er du fortsatt Ledig?» med en «Ja»-knapp i toppen (skriver samme status på nytt).
+
+## Gratisgrenser
+- Spark kan aldri gi regning, men går kvoten tom stopper appen til kvoten nullstilles
+  (rundt midnatt Stillehavstid, ca. kl. 09 norsk tid).
+- Skriv aldri til Firestore i en løkke eller for hvert tastetrykk. Lytt bare på det som vises.
+- Kontakt med serveren (`src/lib/connection.ts`, `ConnectionBanner`): alle lyttere sender feil til
+  `reportListenError` (aldri «tom liste» eller «forlatt teamet» ved feil). Medlemslisten melder
+  `fromCache`, og nettleserens online/offline følges. Uten nett vises en gul melding etter noen
+  sekunder; ved feil eller brukt kvote («resource-exhausted») en knapp «Last inn på nytt».
+
+## Steder
+- Faste steder i `src/config/places.ts`, enkel å redigere (endret 8. des):
+  S105, S205, S305, S401 Poliklinikk, Gymsal (id `treningssal`, omdøpt 9. des), Intensiv, Kontor, Møterom, Lunsj, Annet.
+- **Rom på posten (valgt 8. des):** steder med `rom: 20` viser tallknapper 01–20 (frivillig) etter
+  at posten er valgt. Rommet lagres i samme felt som stedet (`s205_r07`, `splitRoom`/`withRoom` i
+  config), så ingen nye felt eller regelendringer trengs, og rommet følger med i forespørsler og
+  varsler. Vises som «S205 · rom 07». Ingen fritekst for rom.
+- **Egne steder (valgt 8. des):** alle i teamet kan legge til steder med «+ Nytt sted» under
+  «Hvor er du?», og fjerne dem i ⚙ Innstillinger. Lagres i `teams/{teamCode}/places/{id}`:
+  `{ name, createdByUid, createdAt }`. id lages fra navnet (`placeIdFromName` i `src/lib/places.ts`).
+  Navnet er 2–20 tegn: bokstaver, tall, mellomrom, punktum og bindestrek. Feltet viser
+  «Ikke skriv pasientinformasjon». Reglene: bare medlemmer kan lese, lage og slette; ingen endring.
+  Fjernes et sted som noen står på, vises de som «Annet sted».

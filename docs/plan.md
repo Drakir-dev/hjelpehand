@@ -1,7 +1,7 @@
 # Hjelpe(h)ånd – plan og byggeprompter
 
 Plandokument fra 7. desember 2026, oppdatert samme kveld etter en kritisk gjennomgang.
-Planen er et utgangspunkt, ikke låst: endre den når dere lærer noe nytt, og hold `CLAUDE.md` i takt.
+Planen er et utgangspunkt, ikke låst: endre den når dere lærer noe nytt, og hold `CLAUDE.md` og `docs/notater/` i takt (CLAUDE.md er kort; detaljene står i notatene).
 
 ## Kort om appen
 
@@ -160,7 +160,7 @@ Hosting av nettversjonen er også gratis.
 💬 i toppen åpner en felles chat for teamet, også utenom arbeidstid. Øverst står «Borte denne
 uka». Hurtigknapper for Syk (i dag eller i morgen), Fravær, Bytter vakt og Kommer sent gjør det meste uten
 skriving. Meldinger blir liggende og kan søkes opp; fravær slettes når datoen er passert og er
-tenkt som grunnlag for teamkalenderen. Detaljer i CLAUDE.md («Teamchat»). Varsel på låst skjerm
+tenkt som grunnlag for teamkalenderen. Detaljer i docs/notater/teamchat.md. Varsel på låst skjerm
 om nye meldinger velges med 🔔 i chatten (standard: fravær og bytter alltid, resten bare på jobb).
 
 Forbedret etter beste praksis fra Slack/WhatsApp/helseapper (9. des): reaksjoner 👍 ✅ ❤️ 😂 🙏
@@ -175,7 +175,7 @@ gangen med felles arrangementer, hvem som er borte, kommer sent og bytter vakt. 
 et arrangement med få trykk (hurtigvalg + klokkeslett og hvor lenge, eller hele dagen til og med
 en dato), og teamet får beskjed i chatten. Det som
 er over, slettes. Alle på jobb får påminnelse 15 min før et arrangement (også på låst
-skjerm). Detaljer i CLAUDE.md («Teamkalender»).
+skjerm). Detaljer i docs/notater/teamchat.md.
 
 ### Tilbakemeldinger (9. des)
 
@@ -183,7 +183,7 @@ skjerm). Detaljer i CLAUDE.md («Teamkalender»).
 (maks 300 tegn, «Ikke skriv pasientinformasjon», stopper fødselsnummer) og send. Bare admin
 (Rikard) ser tilbakemeldingene bak én lukket rad «📥 Tilbakemeldinger · N nye», og kan merke dem
 ✓ Ferdig eller slette dem. Testbank står over.
-Detaljer i CLAUDE.md («Tilbakemeldinger»).
+Detaljer i docs/notater/personvern.md.
 
 ## Byggeprompter
 

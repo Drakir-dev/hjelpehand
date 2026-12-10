@@ -1,0 +1,91 @@
+---
+name: Teamchat og teamkalender
+description: Les når du endrer chatten, fravær, vaktbytte eller teamkalenderen.
+---
+
+# Teamchat og teamkalender
+
+Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med dato og hvem som valgte.
+
+## Teamchat (valgt 8. des)
+- Én felles tråd for teamet, også utenom arbeidstid, i stedet for WhatsApp-gruppen. 💬 i toppen
+  (med tall for nye meldinger, «sist sett» huskes lokalt) åpner `ChatScreen.tsx` som egen skjerm.
+- Variant A fra skissen (https://claude.ai/artifact/CK42RStCMEamAZvzhoCY65) med ukelinja
+  «Fravær denne uka · N borte» øverst (Rikard 9. des: åpen når noen er borte, skjult helt når ingen er
+  borte og ingenting skjer i dag; kan lukkes). Hurtigknappene har ikon over kort tekst (Syk, Fravær,
+  Bytte, Forsinket, Arrangement) så de står på én rad. Hurtigknapper: 🤒 Syk (I dag / I morgen, etter kl. 14 er I morgen valgt; i dag kan sette deg Borte),
+  🌴 Fravær (Ferie/Kurs/Avspasering/Permisjon/Annet, fra–til), 🔁 Bytter vakt (andre svarer
+  «Jeg kan», som blir en vanlig melding) og ⏰ Kommer sent (i dag/i morgen, klokkeslett).
+- Meldinger slettes **ikke** av seg selv og kan søkes opp (🔍, «Søk lenger tilbake» henter én
+  måned om gangen). Man kan slette egne meldinger, admin kan slette alle (trykk på meldingen → Slett → Ja, slett).
+- **Fravær og «Syk i dag» slettes når datoen er passert** (Rikard 8. des), og ligger i egen
+  samling `absences`, som er tenkt som datakilden for teamkalenderen. Eieren eller admin sletter
+  utløpte når chatten åpnes. «Syk» beholdes som ord (Rikard: ansatte deler det de vil).
+- Etter «Syk»/fravær: «Husk å si fra til leder som vanlig».
+- Data: `teams/{team}/chat/{YYYY-MM}` = `{ msgs: [{ id, uid, name, at, text? | kind: 'bytte'|'sent', day?, sub?, re? }], reacts?, reactMsg?, ordnet?, ordnetAt? }`
+  (én lesing per måned; hovedskjermen lytter bare på denne måneden). Reglene: legg til én melding
+  bakerst i eget navn (`validChatMsg`), eller fjern én (egen, eller admin). Maks 2000 per måned.
+  `teams/{team}/absences/{id}` = `{ uid, name, kind: 'syk'|'fravaer', sub?, from, to, createdAt, reacts? }`.
+- Logikk i `src/lib/chat.ts` (med tester), Firestore i `src/lib/chatStore.ts`.
+- **Varsel på låst skjerm fra chatten (8. des):** 🔔 i chatten velger «Alle meldinger» / «Fravær
+  og bytter» (standard, `viktig`: syk, fravær, vaktbytte og «kommer sent» hele døgnet, andre
+  meldinger bare på jobb) / «Bare når jeg er på jobb» / «Aldri». Lagres som `chat` i
+  `pushSubs/{uid}` (krever at varsler er slått på under ⚙; `save()` bruker merge så valget beholdes).
+  Etter sending kaller `sendChat`/`addAbsence` `notifyChat` (event `chat`, `{type:'msg', month, id}`
+  eller `{type:'abs', id}`). Tjenesten leser meldingen med avsenderens innlogging; bare avsenderen,
+  innen 3 min. Logikk i `push/src/chatPush.ts` (`planChatPush`, med tester), valgene i
+  `src/lib/chatPref.ts`. «Jeg kan» på et vaktbytte er en vanlig melding (ikke «viktig»).
+- Leder er foreløpig ikke med, og én admin (Rikard) holder (Rikard 8. des).
+- **Chatforbedringer etter beste praksis (Rikard 9. des, rapport https://claude.ai/artifact/RWExF4G2BH8KxSgPHVNQQ1):**
+  - Reaksjoner 👍 ✅ ❤️ 😂 🙏: trykk på en melding (eller et fravær) → velg. Vises som «👍 2» under;
+    trykk på den for å slå av/på din egen. Gir **ikke** varsel. Lagres som korte id-er
+    (`tommel`/`ok`/`hjerte`/`ler`/`takk`): i månedsdokumentet som `reacts.{meldings-id}.{uid}` sammen
+    med `reactMsg` = meldings-id (reglene kan ikke hente nøkkelen ut av et sett), og i fraværet som
+    `reacts.{uid}`. Reglene (`onlyMyReact`, `validMsgReact`): bare egen nøkkel, kjente verdier.
+  - «Nye meldinger»-linje der man slapp sist (`firstUnreadIndex`, «sist sett» fra da chatten ble åpnet),
+    og chatten åpner der. Listen følger bare med nedover når man står nederst; ellers vises
+    «⬇ Nye meldinger».
+  - Sendestatus: meldingen vises med en gang med «Sender…», etter 4 sek «Venter på nett…» (sendes av seg
+    selv når nettet kommer, så lenge appen er åpen). Avvist → rød «Ikke sendt» med «Prøv igjen» / «Fjern»
+    (`sendChatNow` i chatStore). Hurtigknapper og fravær uten dekning: «Ingen dekning nå. Sendes av seg selv…».
+  - «Ordnet ✅» på vaktbytte: den som spurte (eller admin) trykker «✅ Ordnet» på kortet. Da står det
+    «har byttet vakt · ✅ Ordnet», «Jeg kan» forsvinner og kalenderen viser ikke byttet. Angres i menyen
+    («Ikke ordnet likevel»). Lagres som `ordnet.{meldings-id}` = true i månedsdokumentet, med `ordnetAt` =
+    plassen i listen (reglene sjekker eier og type der, `validOrdnet`).
+  - Svar på en melding: trykk på meldingen → «↩️ Svar». Feltet får stripen «Svar til Kari», og svaret
+    viser et lite sitat. Bare id-en lagres (`re` i meldingen, bare på tekst), aldri en kopi av teksten.
+    «Jeg kan» på vaktbytte er et svar på byttet. Den som fikk svar, varsles på låst skjerm uansett
+    chatvalg, unntatt «Aldri» (bare når den opprinnelige meldingen er i samme måned; `replyToUid` i
+    `planChatPush`).
+
+## Teamkalender (valgt 8. des)
+- Erstatter papirkalenderen. Ligger **inne i teamchatten** (Rikard 8. des: papirkalenderen har bare
+  slike beskjeder, og faste oppgaver ligger i «Min plan», som forblir personlig og urørt).
+- 📅 i chatten (eller «📅 Åpne kalenderen» under «Borte denne uka») viser én uke om gangen
+  (`TeamCalendar.tsx`), kan blas 52 uker frem. Per dag: arrangementer (hele dagen først, så
+  klokkeslett), hvem som er borte (`absences`), kommer sent og vil bytte vakt (fra chatten).
+  Fravær som dekker man–fre står én gang øverst som «Borte hele uka». Helg og passerte dager
+  vises bare når noe skjer. Trykk på en linje: hvem som la inn + Slett (eier eller admin).
+- «+ Legg til» på en dag: «📌 Arrangement» (hurtigvalg Julelunsj, Fagdag, Internundervisning,
+  Teammøte, Samarbeidsmøte, Sosialt, eller kort tekst; klokkeslett time + kvarter eller Hele dagen)
+  eller «🌴 Jeg er borte» (samme fravær som i chatten). Hurtigknappen «📌 Arrangement» i chatten
+  gjør det samme med dagvalg (60 dager frem).
+- **Varighet (Rikard 8. des: «man må kunne sette hvor lenge noe varer»):** med klokkeslett velges
+  «Hvor lenge?» (30 min, 1 t, 1,5 t, 2 t, 3 t, 4 t; 1 t er valgt), vist som «12:00–13:00». Med
+  «Hele dagen» velges «Til og med» (inntil 14 dager), så arrangementet står på hver dag
+  (`eventOn`/`lastDay`) og slettes først etter siste dag.
+- Nytt arrangement sendes også som chatmelding «📌 Julelunsj · fre 11. des kl. 12:00»
+  (`addEventAndAnnounce`), så varsel følger chatvalget under 🔔 uten ny varsellogikk.
+- **«I dag»-linja på hovedskjermen (8. des):** grønn linje under toppen, f.eks. «📌 I dag:
+  Julelunsj 12:00 · 2 borte» (`daySummary`), bare når noe skjer. Trykk åpner chatten rett i
+  kalenderen (`startInCalendar`). Hovedskjermen lytter på `events` (få dokumenter).
+- **Påminnelse 15 min før (Rikard 8. des):** varseltjenesten (samme 5-minutters cron og
+  lesekonto `plan-leser` som Min plan) spør per team etter arrangementer med `day` = i dag og
+  `start` = nå + 15, og sender «📌 Julelunsj om 15 min · Kl. 12:00» (tag `event-<id>`) til alle
+  på jobb i dag (ikke Borte) som har slått på varsler. «Hele dagen» gir ingen påminnelse. Logikk
+  i `push/src/eventReminders.ts` (med tester). Uten nøkkelen `FIRESTORE_LESER`: ingen påminnelse.
+- Data: `teams/{team}/events/{id}` = `{ uid, name, title, day, start?, minutes?, to?, createdAt }`. title 2–40 tegn
+  (fritekst med «Ikke skriv pasientinformasjon», stopper fødselsnummer), start = minutter etter
+  midnatt, minutes 15–720 (bare med start), to = siste dag (bare uten start, etter day). Alle medlemmer lager; ingen endring; eier eller admin sletter. Passerte slettes når
+  kalenderen åpnes (av eier/admin). Logikk i `src/lib/calendar.ts` (med tester), Firestore i
+  `src/lib/calendarStore.ts`.

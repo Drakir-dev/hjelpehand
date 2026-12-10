@@ -1,0 +1,82 @@
+---
+name: Design
+description: Les når du endrer utseende, farger, skrift, ikoner, toppen eller bunnmenyen.
+---
+
+# Design
+
+Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med dato og hvem som valgte.
+
+## Design
+- Design F (valgt 8. des, erstatter teal-designet): én blåfarge for knapper og topp
+  (`primary` #0369A1, `brand` #075985), lys blå bakgrunn, hvite kort med myk skygge. Alt ligger i
+  `src/components/ui.tsx` (`colors`, `radius`, `shadow`, `Card`, `SectionLabel`, `BigButton`,
+  `Avatar`, `CallButton`). Bruk disse i stedet for nye farger i hver fil. Ikoner i
+  `src/components/icons.tsx` (react-native-svg).
+- Toppen (`TopBar.tsx`): blått felt med teamnavn, «Hei, navn» og «N ledige» (hopper til fanen
+  Ledige), så stedsknappen (åpner «Hvor er du?»).
+- **Bunnmeny (Rikard 9. des, idé fra Samønsk):** `BottomNav.tsx` er en flytende hvit pille nederst
+  med Hjem · Min plan · Chat · Meny (strek-ikon + tekst, tall for dagens avtaler og nye meldinger).
+  Min plan og Meny åpner panelene øverst på hjem som før; Chat åpner chatskjermen (der vises ikke
+  menyen). Den faste «Be om hjelp»-knappen står rett over bunnmenyen. Chatten har også tekst under knappene (Kalender,
+  Søk, Varsler); tilbake er en tydelig pil ‹ rett før tittelen, som i WhatsApp (Rikard 9. des: den runde
+  knappen med tynn ← så rar ut; `ChevronLeft` i icons.tsx). 📅 betyr bare teamkalenderen; Min plan bruker 📋 overalt. Under: smal statusstripe med fire valg
+  (Ledig/Opptatt/Pause/Borte), der valgt har statusfargen.
+- Hjelp: «Trenger hjelp nå»-kort øverst, så «Be om hjelp» med hjelpetypene som fliser to i bredden.
+  Er hjelpetypene utenfor skjermen, står en fast blå knapp «Be om hjelp» nederst som hopper dit
+  (valgt 8. des, UX-gjennomgang; `askRef` + `measureInWindow` i HomeScreen).
+  Er man Borte (også rett etter «Bli med»), står kortet «Er du på jobb nå?» øverst med
+  «Ja – start vakt og sett meg Ledig»; står stedet på Annet, åpner «Hvor er du?» etterpå. Mens man
+  er Borte er andres forespørsler samlet i én linje «N kolleger trenger hjelp nå · Vis», og «Spør»
+  vises ikke (UX-gjennomgang 8. des).
+- Kollegalisten viser alle i teamet (også Ikke på jobb, nedtonet nederst), med faner
+  Alle / Ledige («Bare min post» er fjernet, Rikard 9. des: den ble ikke brukt). Rydding av listen (tilbakemelding 8. des):
+  to linjer per person (navn + klokkeslett for siste oppdatering; status + sted), «Spør» er en smal
+  kantknapp (har noen i lista telefonnummer, står det tom plass der 📞 mangler, så «Spør» står på
+  linje; Rikard 9. des), Usikker og Borte samles nederst i «Ikke aktive nå (N)» som er lukket til man åpner den,
+  og merket «Ny» vises bare når de fleste i teamet ikke er nye. Ikke på jobb heter «Borte» overalt i appen. Initialer i
+  statusfarge, «Spør»-knapp ved de som er Ledig, og 📞 når nummer finnes.
+- **App-ikon (Rikard 9. des, forslag 2 på lerretet https://claude.ai/artifact/2p2CNXrz4vfmC9cP5RD1q2):**
+  hvit hånd i luften (strek) på blå toning #075985 → #0284C7, med oransje prikk øverst til høyre.
+  Alle størrelser i `public/` og `assets/images/` er laget fra samme SVG. Hjemskjerm-ikonet på
+  telefonen byttes først når appen fjernes og legges til på nytt.
+- **Lett vibrasjon (Rikard 9. des, idé fra Samønsk):** `tapFeedback()` (`src/lib/haptics.ts`, 15 ms)
+  ved statusvalg, «Jeg kommer»/«Ta N» og «Send». Bare Android; iPhone-nettlesere kan ikke vibrere.
+- **Strek-ikoner i stedet for emoji (Rikard 9. des, idé fra Samønsk, skisse
+  https://claude.ai/artifact/2p2CNXrz4vfmC9cP5RD1q2):** `Icon name=…` i `src/components/icons.tsx`
+  (plan, chat, menu, home, calendar, search, bell, hand, phone, sick, away, swap, clock, pin). Brukes i
+  knapper og merkelapper (toppen, chatten, «I dag», «Jeg kan hjelpe», Ring, Svar). Emoji står fortsatt i
+  varseltekster og chatmeldinger. Nytt ikon: legg en sti i `PATHS`.
+- **Sterk farge der det haster:** «Trenger hjelp nå»-kort (ikke dempet, ikke tilbud eller DIPS) har en
+  oransje topp (`colors.urgent` #C2410C, hvit tekst, lik i lys og mørk) med type, navn og sted; resten
+  av kortet er hvitt. Oransje er ledig fordi grønt, rødt og gult er statusfarger.
+- Tilgjengelighet: bruk `aria-checked`/`aria-selected`/`aria-expanded`, ikke `accessibilityState`
+  (react-native-web viser ikke `accessibilityState` til skjermlesere).
+- Store trykkflater (minst 48 px), tydelige farger: Ledig grønn, Opptatt rød, Pause gul,
+  Ikke på jobb grå. Tekst i tillegg til farge (fargeblinde).
+- **Skrift (Rikard 9. des: «vurder font, størrelse og tykkelse kritisk»):** telefonens egen skrift
+  (Roboto / San Francisco), og bare seks nivåer i `src/config/typography.ts`: `font.display` 28/800,
+  `font.title` 22/800, `font.heading` 18/700, `font.body` 16/500, `font.small` 14/500, `font.label`
+  12/700. Bruk `...font.body` i stilene, aldri egne `fontSize`-tall (unntak: logo, emoji, pil-tegn,
+  koden). Fremhevet tekst i body/small får `fontWeight: '700'`. Vanlig tekst er 500, ikke 400
+  (400 så tynn og «fremmed» ut ved siden av de fete knappene). Før var det 17 størrelser og 5 tykkelser.
+- «Sist sjekket DIPS» står under egen overskrift «DIPS», etter «🙋 Jeg kan hjelpe» (Rikard 9. des: rett under
+  hjelpeknappene så den ut som en del av «Be om hjelp»). Den er én kompakt rad: DIPS-ikon, «DIPS sjekket 13:18» (fet) over «Rikard · ingen
+  nye» (grå), og liten knapp «✓ Ingen nye» til høyre (`dipsCheckLines`).
+- Kodeformat: Prettier (`.prettierrc`: enkle anførselstegn, 100 tegn).
+- Fungerer i stående format på telefon og smalt vindu i nettleser, også med stor skrift.
+  Smal skjerm og stor skrift (UX-gjennomgang 8. des, S25): toppen er bygget i rader (knapper med
+  tekst øverst til høyre, så «Hei», så sted + «N ledige nå» på egen rad), hjelpetypene blir én
+  kolonne under ca. 340 px (`minWidth: 165`), og kollegaradene har fast høyre kolonne (under
+  380 px står «Spør» over 📞; klokkeslettet står i statuslinja). Test med 360 px og 130 % skrift.
+- Kontrast (WCAG AA): grå tekst `muted` #556274, Usikker #78716C, mørk tekst på gule initialer
+  (`Avatar textColor`), statusstripen har mørk bakgrunn bak hvit tekst, «Spør» er 44 px høy.
+- **Mørk modus (valgt 8. des, UX-gjennomgang nr. 6):** følger telefonen («Som telefonen»), med valget
+  Som telefonen / Lys / Mørk under ⚙ «Meny» → «Utseende» (huskes bare på enheten, `hh-theme` i
+  nettleserlagringen). Alle farger ligger i `src/config/theme.ts` (`lightPalette`, `darkPalette`, samme
+  nøkler, kontrasten testes i `tests/theme.test.ts`). `colors` (`src/config/colors.ts`) er CSS-variabler
+  på nett (`var(--c-text)`), så hele appen bytter uten ny tegning; `src/lib/themeMode.web.ts` legger inn
+  fargene og setter `data-theme` på `<html>`. Expo Go har bare lyse farger. Skriv aldri fargekoder
+  rett i komponentene: legg en ny farge i begge paletter. Hvit tekst på farget knapp (`'#FFFFFF'`) og
+  statusfargene er like i begge moduser. `colors.primary` er for flater, `colors.link` for blå tekst.
+  `public/index.html` har `color-scheme: light dark`, så Samsung/Chrome ikke mørklegger appen selv.
