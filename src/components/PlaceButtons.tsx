@@ -252,18 +252,19 @@ export function RoomRow({
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  // Samme knapp som «Til hvem?» i «Be om hjelp»: hvit med tydelig kant (Rikard 10. des).
   chip: {
     minHeight: 48,
     paddingHorizontal: 16,
     borderRadius: radius.pill,
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     justifyContent: 'center',
-    backgroundColor: colors.input,
+    backgroundColor: colors.card,
   },
   selected: { backgroundColor: colors.primary, borderColor: colors.primary },
   pressed: { opacity: 0.8, transform: [{ scale: 0.97 }] },
-  text: { ...font.body, fontWeight: '600', color: colors.text },
+  text: { ...font.body, fontWeight: '700', color: colors.text },
   selectedText: { color: '#FFFFFF' },
   addChip: { borderStyle: 'dashed', borderColor: colors.primary, backgroundColor: colors.card },
   addText: { color: colors.link },

@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type HostInstance } from 'react-native';
 
-import { HelpIcon, Icon } from '@/components/icons';
+import { ChevronDown, HelpIcon, Icon } from '@/components/icons';
 import { PlaceButtons, RoomRow } from '@/components/PlaceButtons';
 import { Replies } from '@/components/Replies';
 import { BigButton, CallButton, colors, radius, shadow } from '@/components/ui';
@@ -715,18 +715,24 @@ export function HelpSection({
   function placeRow(c: Confirm, placeText: string) {
     const value = c.place === NO_PLACE ? 'Ingen bestemt plass' : placeText;
     return (
-      <View style={[styles.choiceBox, c.placeOpen && styles.choiceBoxOpen]}>
+      <View style={styles.choiceBox}>
         <Pressable
           accessibilityRole="button"
           aria-expanded={!!c.placeOpen}
           accessibilityLabel={`Hvor? ${value}. Trykk for å endre.`}
           onPress={() => setConfirm({ ...c, placeOpen: !c.placeOpen })}
-          style={({ pressed }) => [styles.choiceRow, pressed && { opacity: 0.7 }]}>
+          style={({ pressed }) => [
+            styles.choiceRow,
+            !c.placeOpen && styles.choiceRowClosed,
+            pressed && { opacity: 0.7 },
+          ]}>
           <Text style={styles.choiceLabel}>Hvor?</Text>
+          {/* Åpen liste viser valget som haket knapp, så verdien står ikke to ganger. */}
           <Text style={styles.choiceValue} numberOfLines={1}>
-            {value}
+            {c.placeOpen ? '' : value}
           </Text>
-          <Text style={styles.choiceArrow}>{c.placeOpen ? '▴' : '▾'}</Text>
+          {c.placeOpen && <Text style={styles.choiceClose}>Lukk</Text>}
+          <ChevronDown color={colors.link} size={20} up={!!c.placeOpen} />
         </Pressable>
         {!c.placeOpen && (places.find((p) => p.id === splitRoom(c.place).base)?.rom ?? 0) > 0 && (
           <View style={styles.roomPick}>
@@ -739,14 +745,6 @@ export function HelpSection({
         )}
         {c.placeOpen && (
           <View style={styles.choiceBody}>
-            {c.place !== NO_PLACE && (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setConfirm({ ...c, place: NO_PLACE, placeOpen: false })}
-                style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
-                <Text style={styles.linkText}>Ingen bestemt plass</Text>
-              </Pressable>
-            )}
             {/* Et trykk på et sted lukker lista; er det en post, vises romraden under
                 (Rikard 10. des: slippe å trykke «Ferdig»). */}
             <PlaceButtons
@@ -765,6 +763,14 @@ export function HelpSection({
                 setConfirm((cur) => (cur ? { ...cur, place: id, placeOpen: false } : cur));
               }}
             />
+            {c.place !== NO_PLACE && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setConfirm({ ...c, place: NO_PLACE, placeOpen: false })}
+                style={({ pressed }) => [styles.smallLink, pressed && { opacity: 0.6 }]}>
+                <Text style={styles.smallLinkText}>Ingen bestemt plass</Text>
+              </Pressable>
+            )}
           </View>
         )}
       </View>
@@ -802,15 +808,6 @@ export function HelpSection({
       <View style={styles.choiceBox}>
         <View style={styles.choiceRow}>
           <Text style={styles.choiceLabel}>Til hvem?</Text>
-          <Text style={styles.choiceValue} numberOfLines={1}>
-            {target
-              ? `Bare ${target.name}`
-              : mode === 'alle'
-                ? 'Alle på jobb'
-                : freeCount === 0
-                  ? 'Ingen er Ledig nå'
-                  : `${freeCount} ledige`}
-          </Text>
         </View>
         <View style={[styles.choiceBody, styles.segments]}>
           {options.map((o) => {
@@ -1371,30 +1368,33 @@ const styles = StyleSheet.create({
   placeHint: { ...font.body, fontWeight: '600', color: colors.text },
   offerHint: { ...font.small, color: colors.muted },
   offerHintProblem: { color: colors.danger, fontWeight: '700' },
+  // «Hvor?» og «Til hvem?» er like seksjoner skilt med en strek, ikke bokser i kortet
+  // (Rikard 10. des: «litt rart» med boks i boks og ulike knapper).
   choiceBox: {
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
+    gap: 8,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
   },
-  choiceBoxOpen: { borderColor: HELP_BLUE },
-  choiceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    minHeight: 52,
+  choiceRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
+  choiceRowClosed: {
     paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
   },
-  choiceLabel: { ...font.small, fontWeight: '700', color: colors.muted, minWidth: 72 },
+  choiceLabel: { ...font.body, fontWeight: '700', color: colors.text },
   choiceValue: { ...font.body, fontWeight: '700', color: colors.text, flex: 1, textAlign: 'right' },
-  choiceArrow: { ...font.body, fontWeight: '700', color: colors.link },
-  choiceBody: { paddingHorizontal: 12, paddingBottom: 12, gap: 8 },
-  roomPick: { paddingHorizontal: 12, paddingBottom: 12 },
+  choiceClose: { ...font.small, fontWeight: '700', color: colors.link },
+  choiceBody: { gap: 8 },
+  roomPick: {},
+  smallLink: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' },
+  smallLinkText: { ...font.small, fontWeight: '700', color: colors.link },
   segments: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   segment: {
-    minHeight: 44,
-    paddingHorizontal: 14,
-    borderRadius: 22,
+    minHeight: 48,
+    paddingHorizontal: 16,
+    borderRadius: radius.pill,
     borderWidth: 1.5,
     borderColor: colors.borderStrong,
     backgroundColor: colors.card,
