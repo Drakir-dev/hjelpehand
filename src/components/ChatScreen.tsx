@@ -652,7 +652,7 @@ export function ChatScreen({
     <KeyboardAvoidingView
       style={styles.root}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={[styles.header, { paddingTop: insets.top + 20 }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
         <View style={styles.headerRow}>
           <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
             Teamchat
@@ -926,7 +926,7 @@ export function ChatScreen({
                         setMode(q.mode);
                       }}
                       style={({ pressed }) => [styles.quickBtn, pressed && styles.pressed]}>
-                      <Icon name={q.icon} color={q.fg} size={22} />
+                      <Icon name={q.icon} color={q.fg} size={20} />
                       <Text style={styles.quickText} numberOfLines={2}>
                         {q.label}
                       </Text>
@@ -1184,11 +1184,12 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
-  title: { ...font.display, color: colors.text, flex: 1, minWidth: 0 },
+  // Rikard 10. des: «teksten er veldig stor» → tittel ett nivå ned, meldinger i vanlig tekst.
+  title: { ...font.title, color: colors.text, flex: 1, minWidth: 0 },
   headBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   headCircle: {
-    width: 44,
-    height: 44,
+    width: 40,
+    height: 40,
     borderRadius: radius.pill,
     backgroundColor: colors.primarySoft,
     alignItems: 'center',
@@ -1203,13 +1204,13 @@ const styles = StyleSheet.create({
   },
   tab: {
     flex: 1,
-    minHeight: 44,
+    minHeight: 40,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   tabOn: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, ...shadow },
-  tabText: { ...font.body, fontWeight: '700', color: colors.muted },
+  tabText: { ...font.small, fontWeight: '700', color: colors.muted },
   tabTextOn: { color: colors.heading },
   weekOuter: {
     marginTop: 8,
@@ -1231,7 +1232,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minHeight: 32,
   },
-  weekTitle: { ...font.body, fontWeight: '700', color: colors.heading, flex: 1, minWidth: 0 },
+  weekTitle: { ...font.small, fontWeight: '700', color: colors.heading, flex: 1, minWidth: 0 },
   week: { flexDirection: 'row', gap: 4 },
   weekDay: {
     flex: 1,
@@ -1272,7 +1273,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   reactChipMine: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  reactChipText: { ...font.body, fontWeight: '700', color: colors.text },
+  reactChipText: { ...font.small, fontWeight: '700', color: colors.text },
   picker: {
     backgroundColor: colors.card,
     borderRadius: 14,
@@ -1350,10 +1351,10 @@ const styles = StyleSheet.create({
   bubbleMe: { backgroundColor: colors.primary, borderRadius: 18, borderBottomRightRadius: 4 },
   event: { backgroundColor: colors.card, borderRadius: 14, borderLeftWidth: 5, ...shadow },
   eventTitle: { ...font.body, fontWeight: '700', color: colors.text },
-  eventSub: { ...font.body, color: colors.text2 },
+  eventSub: { ...font.small, color: colors.text2 },
   name: { ...font.small, fontWeight: '700', color: colors.heading },
-  text: { ...font.heading, color: colors.text },
-  textMe: { ...font.heading, color: colors.onSolid },
+  text: { ...font.body, color: colors.text },
+  textMe: { ...font.body, color: colors.onSolid },
   time: { ...font.label, color: colors.muted, alignSelf: 'flex-end' },
   timeMe: { color: colors.primarySoft },
   searchMeta: { ...font.small, color: colors.muted },
@@ -1366,7 +1367,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primarySoft,
     justifyContent: 'center',
   },
-  smallText: { ...font.body, fontWeight: '700', color: colors.primaryDark },
+  smallText: { ...font.small, fontWeight: '700', color: colors.primaryDark },
   delete: {
     marginTop: 6,
     minHeight: 44,
@@ -1396,9 +1397,9 @@ const styles = StyleSheet.create({
   quickBtn: {
     flex: 1,
     minWidth: 0,
-    minHeight: 56,
+    minHeight: 52,
     paddingHorizontal: 4,
-    paddingVertical: 6,
+    paddingVertical: 4,
     gap: 2,
     borderRadius: radius.md,
     borderWidth: 1,
@@ -1407,7 +1408,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  quickText: { ...font.small, fontWeight: '700', color: colors.heading, textAlign: 'center' },
+  quickText: { ...font.small, fontWeight: '600', color: colors.heading, textAlign: 'center' },
   inputRow: { flexDirection: 'row', gap: 8, maxWidth: 560, width: '100%', alignSelf: 'center' },
   input: {
     minHeight: 48,
@@ -1415,8 +1416,8 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     borderRadius: radius.pill,
     paddingVertical: 10,
-    paddingHorizontal: 14,
-    ...font.heading,
+    paddingHorizontal: 16,
+    ...font.body,
     color: colors.text,
     backgroundColor: colors.input,
   },

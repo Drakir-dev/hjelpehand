@@ -17,6 +17,8 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   er en lukket rad til man åpner den. Varselvalget for chatten er flyttet til **Meny › Varsler**
   (`ChatPrefControl.tsx`). Min plan har raden «Teamkalender» (med «I dag: …») som åpner Kalender-fanen:
   Rikard var usikker på om kalenderen hører til chatten eller Min plan, så den nås fra begge.
+  Rikard 10. des («teksten er veldig stor»): tittel `font.title`, meldinger `font.body` (16, ikke fet),
+  faner, ukelinje, reaksjoner og små knapper `font.small`, skrivefelt `font.body`.
 - Én felles tråd for teamet, også utenom arbeidstid, i stedet for WhatsApp-gruppen. 💬 i toppen
   (med tall for nye meldinger, «sist sett» huskes lokalt) åpner `ChatScreen.tsx` som egen skjerm.
 - Variant A fra skissen (https://claude.ai/artifact/CK42RStCMEamAZvzhoCY65) med ukelinja
