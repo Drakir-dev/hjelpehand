@@ -2,7 +2,8 @@
 // Seks nivåer og faste tykkelser, brukt likt i hele appen. Ny tekst skal bruke ett av disse
 // (`...font.body`) i stedet for egne tall. Skrift: Plus Jakarta Sans på nett (Ahus, 10. des).
 // Rikard 10. des («teksten er veldig stor»): skalaen tonet ned ett hakk (28/22/18 → 24/20/17),
-// tekstfelt bruker `body` og store knapper `heading`. Telefonens egen skriftstørrelse virker fortsatt.
+// tekstfelt bruker `body` og store knapper `heading`. Android følger telefonens skriftstørrelse;
+// i tillegg kan man velge Stor/Større i appen (se TEXT_SIZES).
 // Tykkelse: 800 bare for store titler, 700 for knapper og det som skal fremheves, 500 for vanlig
 // tekst (400 så tynn og «fremmed» ut ved siden av de fete knappene).
 import { Platform } from 'react-native';
@@ -14,19 +15,46 @@ import { Platform } from 'react-native';
 const family = Platform.OS === 'web' ? "'Plus Jakarta Sans', system-ui, sans-serif" : undefined;
 const f = family ? { fontFamily: family } : {};
 
+/**
+ * Tekststørrelse i appen (gjennomgang 10. des): iPhone bruker ikke telefonens tekststørrelse i
+ * nettapper, så man velger under Meny → Utseende. Leses én gang ved start; et nytt valg laster
+ * appen på nytt (`src/lib/textSize.ts`).
+ */
+export const TEXT_SIZES = [
+  { id: 'normal', label: 'Normal', scale: 1 },
+  { id: 'stor', label: 'Stor', scale: 1.15 },
+  { id: 'storre', label: 'Større', scale: 1.3 },
+] as const;
+export type TextSizeId = (typeof TEXT_SIZES)[number]['id'];
+export const TEXT_SIZE_KEY = 'hh-text-size';
+
+export function readTextSize(): TextSizeId {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return 'normal';
+  try {
+    const v = window.localStorage.getItem(TEXT_SIZE_KEY);
+    return TEXT_SIZES.some((t) => t.id === v) ? (v as TextSizeId) : 'normal';
+  } catch {
+    return 'normal';
+  }
+}
+
+/** Gjeldende skala (1, 1.15 eller 1.3). */
+export const textScale = TEXT_SIZES.find((t) => t.id === readTextSize())?.scale ?? 1;
+const size = (n: number) => Math.round(n * textScale);
+
 export const font = {
   /** «Hei, Rikard», store tall. */
-  display: { ...f, fontSize: 24, fontWeight: '800' },
+  display: { ...f, fontSize: size(24), fontWeight: '800' },
   /** Overskrifter: «Be om hjelp», «Kolleger», skjermtitler. */
-  title: { ...f, fontSize: 20, fontWeight: '800' },
+  title: { ...f, fontSize: size(20), fontWeight: '800' },
   /** Kort-titler og store knapper. */
-  heading: { ...f, fontSize: 17, fontWeight: '700' },
+  heading: { ...f, fontSize: size(17), fontWeight: '700' },
   /** Vanlig tekst og vanlige knapper. */
-  body: { ...f, fontSize: 16, fontWeight: '500' },
+  body: { ...f, fontSize: size(16), fontWeight: '500' },
   /** Hjelpetekst, klokkeslett, små knapper. */
-  small: { ...f, fontSize: 14, fontWeight: '500' },
+  small: { ...f, fontSize: size(14), fontWeight: '500' },
   /** Merkelapper og små overskrifter med store bokstaver. */
-  label: { ...f, fontSize: 12, fontWeight: '700' },
+  label: { ...f, fontSize: size(12), fontWeight: '700' },
 } as const;
 
 export type FontLevel = keyof typeof font;

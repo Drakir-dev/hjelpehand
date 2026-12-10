@@ -23,7 +23,8 @@ import { formatRecoveryCode } from '@/lib/recovery';
 import { MAX_NAME_LENGTH, leaveTeam } from '@/lib/team';
 import { PERSON_COLORS, THEME_LABELS, type ThemeMode } from '@/config/theme';
 import { getThemeMode, setThemeMode, themeChoiceAvailable } from '@/lib/themeMode';
-import { font } from '@/config/typography';
+import { TEXT_SIZES, font, readTextSize } from '@/config/typography';
+import { setTextSize, textSizeAvailable } from '@/lib/textSize';
 
 type Props = {
   team: string;
@@ -145,6 +146,38 @@ export function SettingsPanel(props: Props) {
           })}
         </View>
         <Text style={styles.note}>«Som telefonen» blir mørk når telefonen er i mørk modus.</Text>
+        {textSizeAvailable && (
+          <>
+            <Text style={styles.cardTitle}>Tekststørrelse</Text>
+            <View style={styles.card} accessibilityRole="radiogroup">
+              {TEXT_SIZES.map((t, i) => {
+                const on = readTextSize() === t.id;
+                return (
+                  <View key={t.id}>
+                    {i > 0 && <View style={styles.lineFull} />}
+                    <Pressable
+                      accessibilityRole="radio"
+                      aria-checked={on}
+                      onPress={() => {
+                        if (!on) setTextSize(t.id);
+                      }}
+                      style={({ pressed }) => [styles.choice, pressed && styles.pressed]}>
+                      <Text style={[styles.rowLabel, on && { color: colors.primaryDark }]}>
+                        {t.label}
+                      </Text>
+                      <View style={[styles.radio, on && styles.radioOn]}>
+                        {on && <View style={styles.radioDot} />}
+                      </View>
+                    </Pressable>
+                  </View>
+                );
+              })}
+            </View>
+            <Text style={styles.note}>
+              Gjelder bare denne telefonen. Appen lastes inn på nytt når du bytter.
+            </Text>
+          </>
+        )}
       </SubPage>
     );
   }
@@ -250,6 +283,7 @@ export function SettingsPanel(props: Props) {
             color={GROUP.deg}
             label="Utseende"
             value={THEME_LABELS[theme]}
+            sub="Lys, mørk og tekststørrelse"
             onPress={() => setPage('utseende')}
           />
         )}
