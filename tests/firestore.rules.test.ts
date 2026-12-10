@@ -120,6 +120,13 @@ describe('bli med', () => {
     await assertFails(setDoc(ref, { ...member(), notat: 'hei' }));
   });
 
+  it('egen farge: bare fargene i lista', async () => {
+    const ref = doc(db('kari'), 'teams', TEAM, 'members', 'kari');
+    await assertFails(setDoc(ref, { ...member(), color: '#FF0000' }));
+    await assertFails(setDoc(ref, { ...member(), color: 'Rom 12' }));
+    await assertSucceeds(setDoc(ref, { ...member(), color: 'rosa' }));
+  });
+
   it('tidspunkt må være servertid', async () => {
     const ref = doc(db('kari'), 'teams', TEAM, 'members', 'kari');
     await assertFails(setDoc(ref, { ...member(), updatedAt: new Date('2020-01-01') }));

@@ -1,8 +1,11 @@
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Avatar, CallButton, colors } from '@/components/ui';
+import { statusRing } from '@/components/ColleagueCard';
+import { Icon } from '@/components/icons';
+import { Avatar, colors } from '@/components/ui';
 import { STATUS_INFO } from '@/config/statuses';
 import type { Member } from '@/lib/members';
+import { personHex } from '@/lib/personColor';
 import { placeNameFrom, type Place } from '@/lib/places';
 import { osloClock, shownStatus, workDayFor, type ShownStatus } from '@/lib/workDay';
 import { font } from '@/config/typography';
@@ -28,8 +31,8 @@ type Props = {
   now: Date;
   /** «Møte til 10:00» fra Dagens plan, per uid (bare det som pågår nå). */
   planText?: Record<string, string>;
-  /** «Spør»: be en ledig kollega direkte om hjelp. Mangler når jeg allerede har en forespørsel. */
-  onAsk?: (m: Member) => void;
+  /** Trykk på en rad åpner kortet med status, plan, Spør og Ring (Rikard 10. des). */
+  onOpen: (m: Member) => void;
   /** Fanene Alle/Ledige. Av under «Alle kolleger» (skisse F, Rikard 10. des). */
   showTabs?: boolean;
 };
@@ -43,10 +46,9 @@ export function ColleagueList({
   myUid,
   now,
   planText = {},
-  onAsk,
+  onOpen,
   showTabs = true,
 }: Props) {
-  const narrow = useWindowDimensions().width < 380;
   const today = workDayFor(now);
   const all = members
     .filter((m) => m.uid !== myUid)
@@ -56,7 +58,6 @@ export function ColleagueList({
         SORT[a.shown] - SORT[b.shown] || a.m.displayName.localeCompare(b.m.displayName, 'nb'),
     );
   const scope = all;
-  const anyPhone = all.some((r) => !!r.m.phone);
   const free = scope.filter((r) => r.shown === 'ledig');
   const rows = tab === 'ledige' ? free : scope;
   const tabs: { id: ColleagueTab; label: string }[] = [
@@ -79,52 +80,54 @@ export function ColleagueList({
     const away = shown === 'ikke_pa_jobb';
     const active = !uncertain && !away;
     const isNew = showNew && workDayFor(m.joinedAt) === today;
+    const where = placeNameFrom(places, m.place);
+    // Skjermleseren får status og sted med en gang, siden ringen bare er farge.
+    const label = [
+      m.displayName,
+      info.label,
+      active ? where : null,
+      uncertain ? `sist kl. ${osloClock(m.updatedAt)}` : null,
+      planText[m.uid] ?? null,
+    ]
+      .filter(Boolean)
+      .join(', ');
     return (
-      <View key={m.uid} style={[styles.row, i > 0 && styles.divider, !active && styles.away]}>
-        <Avatar name={m.displayName} color={info.color} textColor={info.textOn} />
-        <View style={styles.body}>
+      <Pressable
+        key={m.uid}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}. Åpne.`}
+        onPress={() => onOpen(m)}
+        style={({ pressed }) => [styles.row, i > 0 && styles.divider, pressed && { opacity: 0.7 }]}>
+        <View style={!active && styles.away}>
+          <Avatar name={m.displayName} color={personHex(m.uid, m.color)} {...statusRing(shown)} />
+        </View>
+        <View style={[styles.body, !active && styles.away]}>
           <View style={styles.nameLine}>
             <Text style={styles.name} numberOfLines={2}>
               {m.displayName}
             </Text>
             {isNew && <Text style={styles.newBadge}>Ny</Text>}
           </View>
-          <View style={styles.detailLine}>
-            <Text style={[styles.pill, { backgroundColor: info.tint, color: colors.text }]}>
-              {info.label}
-            </Text>
-            {active && <Text style={styles.where}>{placeNameFrom(places, m.place)}</Text>}
-            {active && m.canTake && <Text style={styles.canTake}>Kan ta {m.canTake} pas.</Text>}
-            {active && !m.canTake && m.canHelp && shown === 'ledig' && (
-              <Text style={styles.canTake}>Kan hjelpe</Text>
-            )}
-            {planText[m.uid] && <Text style={styles.planBadge}>📋 {planText[m.uid]}</Text>}
-            {!away && (
-              <Text style={styles.time} accessibilityLabel={`oppdatert ${osloClock(m.updatedAt)}`}>
-                kl. {osloClock(m.updatedAt)}
+          {active && (
+            <View style={styles.detailLine}>
+              <Text style={[styles.pill, { backgroundColor: info.tint, color: colors.text }]}>
+                {info.label}
               </Text>
-            )}
-          </View>
-        </View>
-        <View style={[styles.actions, narrow && styles.actionsNarrow]}>
-          {!away && onAsk && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Spør ${m.displayName} om hjelp`}
-              hitSlop={6}
-              onPress={() => onAsk(m)}
-              style={({ pressed }) => [styles.ask, pressed && { opacity: 0.8 }]}>
-              <Text style={styles.askText}>Spør</Text>
-            </Pressable>
+              <Text style={styles.where}>{where}</Text>
+              {m.canTake && <Text style={styles.canTake}>Kan ta {m.canTake} pas.</Text>}
+              {!m.canTake && m.canHelp && shown === 'ledig' && (
+                <Text style={styles.canTake}>Kan hjelpe</Text>
+              )}
+              {planText[m.uid] && <Text style={styles.planBadge}>{planText[m.uid]}</Text>}
+            </View>
           )}
-          {m.phone ? (
-            <CallButton phone={m.phone} label={`Ring ${m.displayName}`} compact />
-          ) : (
-            // Tom plass der 📞 ville stått, så «Spør»-knappene står på linje (Rikard 9. des).
-            anyPhone && !narrow && <View style={styles.callGap} />
+          {/* Usikker: bare tidspunktet, ingen egen merkelapp (ringen er stiplet). */}
+          {uncertain && (
+            <Text style={styles.time}>Usikker · sist kl. {osloClock(m.updatedAt)}</Text>
           )}
         </View>
-      </View>
+        <Icon name="chevronRight" color={colors.faint} size={20} />
+      </Pressable>
     );
   }
 
@@ -219,29 +222,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingVertical: 8,
-    minHeight: 60,
+    paddingVertical: 6,
+    minHeight: 56,
   },
   divider: { borderTopWidth: 1, borderTopColor: colors.border },
   away: { opacity: 0.55 },
-  // Fast høyre kolonne, så radene ikke hopper med stor skrift (UX-gjennomgang 8. des).
-  actions: { flexDirection: 'row', gap: 6, alignItems: 'center' },
-  callGap: { width: 48 },
-  // Smal telefon: «Spør» over 📞, så navnet får plassen (UX-gjennomgang 8. des).
-  actionsNarrow: { flexDirection: 'column', alignItems: 'flex-end' },
-  // Smal kantknapp i stedet for fylt (tilbakemelding 8. des: listen ble rotete). hitSlop gir
-  // fortsatt en trykkflate på 48 px.
-  ask: {
-    minHeight: 44,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    borderWidth: 1.5,
-    borderColor: colors.primary,
-    backgroundColor: colors.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  askText: { color: colors.link, ...font.body, fontWeight: '700' },
   body: { flex: 1, gap: 3, minWidth: 0 },
   nameLine: {
     flexDirection: 'row',

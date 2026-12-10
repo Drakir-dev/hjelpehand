@@ -15,6 +15,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AlertBanner } from '@/components/AlertBanner';
 import { ColleagueList } from '@/components/ColleagueList';
 import { FreeNow } from '@/components/FreeNow';
+import { ColleagueCard } from '@/components/ColleagueCard';
 import { colleagueSummary } from '@/lib/colleagueSummary';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { HelpSection } from '@/components/HelpSection';
@@ -60,7 +61,7 @@ import { useNotMe } from '@/lib/duplicatesStore';
 import { recoverAccount, useMyRecoveryCode } from '@/lib/recoveryStore';
 import type { Membership } from '@/lib/team';
 import { useNow } from '@/lib/useNow';
-import { activeItem, busyText, isDoneFor, itemsForDay } from '@/lib/plan';
+import { activeItem, busyText, isDoneFor, itemsForDay, restOfDayLines } from '@/lib/plan';
 import { useTeamPlan } from '@/lib/planStore';
 import { needsDailyReset, osloMinutes, shownStatus, workDayFor } from '@/lib/workDay';
 import { setErrorReporter } from '@/lib/errorReporter';
@@ -116,6 +117,8 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const myShownStatus = me ? shownStatus(me, now) : 'ikke_pa_jobb';
+  // Kortet når man trykker på en kollega (Rikard 10. des).
+  const [openUid, setOpenUid] = useState<string | null>(null);
   const [askTarget, setAskTarget] = useState<{
     uid: string;
     name: string;
@@ -275,6 +278,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
         onSeen={chatSeen.markSeen}
         lastSeen={chatSeen.seen}
         names={Object.fromEntries(members.map((m) => [m.uid, m.displayName]))}
+        personColors={Object.fromEntries(members.map((m) => [m.uid, m.color ?? '']))}
         onSetStatus={(st) => {
           tapFeedback();
           return setMyStatus(team, uid, st);
@@ -342,6 +346,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
               uid={uid}
               currentName={me.displayName}
               currentPhone={me.phone}
+              currentColor={me.color}
               recoveryCode={recoveryCode}
               onTestAlert={alerts.test}
               places={places}
@@ -487,7 +492,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
               <FreeNow
                 free={shownMembers.filter((m) => m.uid !== uid && shownStatus(m, now) === 'ledig')}
                 places={places}
-                onAsk={askColleague}
+                onOpen={(m) => setOpenUid(m.uid)}
               />
 
               {/* «Alle kolleger» er lukket til man åpner den (skisse F, Rikard 10. des). */}
@@ -535,7 +540,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
                     myUid={uid}
                     now={now}
                     planText={planText}
-                    onAsk={askColleague}
+                    onOpen={(m) => setOpenUid(m.uid)}
                   />
                 </Card>
               )}
@@ -543,6 +548,27 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
           </>
         )}
       </ScrollView>
+      <ColleagueCard
+        member={openUid ? (members.find((m) => m.uid === openUid) ?? null) : null}
+        places={places}
+        now={now}
+        planLines={
+          openUid
+            ? restOfDayLines(
+                plan.filter((i) => i.uid === openUid),
+                today,
+                nowMin,
+              )
+            : []
+        }
+        onAsk={askColleague}
+        askHint={
+          myShown === 'ikke_pa_jobb'
+            ? 'Start vakten din for å kunne spørre om hjelp.'
+            : 'Du har allerede en forespørsel ute.'
+        }
+        onClose={() => setOpenUid(null)}
+      />
       {showAskBar && askWinY !== null && (
         <View style={[styles.askBar, { bottom: navSpace + 8 }]} pointerEvents="box-none">
           <Pressable

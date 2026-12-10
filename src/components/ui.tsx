@@ -91,12 +91,18 @@ export function Avatar({
   color,
   textColor = '#FFFFFF',
   size = 44,
+  ring,
+  ringDashed = false,
 }: {
   name: string;
   color: string;
   textColor?: string;
   /** Mindre bilde i chatten (32), så meldingene får mer plass. */
   size?: number;
+  /** Statusring rundt rundingen (Rikard 10. des). 'transparent' = plass til ring, men ingen. */
+  ring?: string;
+  /** Stiplet ring («Usikker»). */
+  ringDashed?: boolean;
 }) {
   const initials = name
     .trim()
@@ -104,13 +110,31 @@ export function Avatar({
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('');
-  return (
+  const circle = (
     <View
       style={[
         styles.avatar,
         { backgroundColor: color, width: size, height: size, borderRadius: size / 2 },
       ]}>
       <Text style={[styles.avatarText, { color: textColor }]}>{initials || '?'}</Text>
+    </View>
+  );
+  if (ring === undefined) return circle;
+  // Ringen står utenpå med et lite mellomrom, så både egen farge og statusfarge synes.
+  const outer = size + 10;
+  return (
+    <View
+      style={{
+        width: outer,
+        height: outer,
+        borderRadius: outer / 2,
+        borderWidth: 3,
+        borderColor: ring,
+        borderStyle: ringDashed ? 'dashed' : 'solid',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}>
+      {circle}
     </View>
   );
 }

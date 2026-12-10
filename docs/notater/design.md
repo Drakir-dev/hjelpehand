@@ -53,6 +53,13 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   linje; Rikard 9. des), Usikker og Borte samles nederst i «Ikke aktive nå (N)» som er lukket til man åpner den,
   og merket «Ny» vises bare når de fleste i teamet ikke er nye. Ikke på jobb heter «Borte» overalt i appen. Initialer i
   statusfarge, «Spør»-knapp ved de som er Ledig, og 📞 når nummer finnes.
+- **Rundingen med forbokstav (Rikard 10. des, erstatter linjen over om initialer, Spør og 📞):**
+  rundingen har personens egen farge (`PERSON_COLORS` i `theme.ts`, velges under Meny › «Navn,
+  farge og telefon»; uten valg en fast farge ut fra uid), og en **statusring** rundt: grønn Ledig,
+  rød Opptatt, gul Pause, grå stiplet Usikker, ingen ring Borte. Radene har ikke lenger Spør/Ring
+  eller merkelapp for Usikker/Borte, bare en pil. **Trykk på en rad (og på en person i «Ledige
+  nå») åpner et kort** (`ColleagueCard.tsx`) med status, sted, resten av dagens plan, «Spør … om
+  hjelp» og «Ring». Samme farge brukes i chatten.
 - **App-ikon (Rikard 9. des, forslag 2 på lerretet https://claude.ai/artifact/2p2CNXrz4vfmC9cP5RD1q2):**
   hvit hånd i luften (strek) på blå toning #075985 → #0284C7, med oransje prikk øverst til høyre.
   Alle størrelser i `public/` og `assets/images/` er laget fra samme SVG. Hjemskjerm-ikonet på

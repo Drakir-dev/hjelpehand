@@ -172,6 +172,19 @@ export function activeItem(items: PlanItem[], workDay: string, nowMin: number): 
   return on[on.length - 1] ?? null;
 }
 
+/**
+ * Resten av dagen i kortet når man trykker på en kollega (Rikard 10. des): det som pågår og det
+ * som kommer, uten huskelapper. «09:00–10:00 Fagmøte», «nå» foran det som pågår.
+ */
+export function restOfDayLines(items: PlanItem[], workDay: string, nowMin: number): string[] {
+  return itemsForDay(items, workDay)
+    .filter((i) => i.type !== 'husk' && i.start + i.minutes > nowMin)
+    .map(
+      (i) =>
+        `${i.start <= nowMin ? 'Nå: ' : ''}${clock(i.start)}–${clock(i.start + i.minutes)} ${itemName(i)}`,
+    );
+}
+
 /** Det kollegene ser ved navnet: «Møte til 10:00». */
 export function busyText(item: PlanItem): string {
   return `${itemName(item)} til ${clock(item.start + item.minutes)}`;
