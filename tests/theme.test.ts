@@ -69,6 +69,7 @@ describe('fargetema', () => {
       expect(contrast('#FFFFFF', p.brand)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(p.brand, p.onBrand)).toBeGreaterThanOrEqual(4.5);
       expect(contrast('#FFFFFF', p.greenSolid)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(p.onPrimary, p.primary)).toBeGreaterThanOrEqual(4.5);
     });
   }
 

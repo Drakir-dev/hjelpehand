@@ -710,7 +710,7 @@ export function ChatScreen({
               }}
               style={({ pressed }) => [styles.headBtn, pressed && styles.pressed]}>
               <View style={[styles.headCircle, searching && styles.headCircleOn]}>
-                <Icon name="search" color={searching ? colors.onSolid : colors.link} size={20} />
+                <Icon name="search" color={searching ? colors.onPrimary : colors.link} size={20} />
               </View>
             </Pressable>
           )}
@@ -946,7 +946,7 @@ export function ChatScreen({
                 { bottom: composerH + 12 },
                 pressed && styles.pressed,
               ]}>
-              <Icon name="arrowDown" color={colors.onSolid} size={18} />
+              <Icon name="arrowDown" color={colors.onPrimary} size={18} />
               <Text style={styles.jumpText}>Nye meldinger</Text>
             </Pressable>
           )}
@@ -1024,7 +1024,7 @@ export function ChatScreen({
                     disabled={busy}
                     onPress={sendText}
                     style={({ pressed }) => [styles.send, pressed && styles.pressed]}>
-                    <Icon name="send" color={colors.onSolid} size={22} />
+                    <Icon name="send" color={colors.onPrimary} size={22} />
                   </Pressable>
                 </View>
                 <Text style={styles.warn}>Ikke skriv pasientinformasjon</Text>
@@ -1257,9 +1257,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tabOn: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, ...shadow },
+  // Valgt fane i lys blå med mørk tekst, så den synes også i mørk modus (Rikard 10. des).
+  tabOn: { backgroundColor: colors.navOn },
   tabText: { ...font.small, fontWeight: '700', color: colors.muted },
-  tabTextOn: { color: colors.heading },
+  tabTextOn: { color: colors.navOnText },
   weekOuter: {
     marginTop: 8,
     paddingHorizontal: 16,
@@ -1417,7 +1418,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     ...shadow,
   },
-  jumpText: { color: colors.onSolid, ...font.body, fontWeight: '700' },
+  jumpText: { color: colors.onPrimary, ...font.body, fontWeight: '700' },
   bubble: { backgroundColor: colors.card, borderRadius: 18, borderBottomLeftRadius: 4, ...shadow },
   bubbleMe: { backgroundColor: colors.primary, borderRadius: 18, borderBottomRightRadius: 4 },
   event: { backgroundColor: colors.card, borderRadius: 14, borderLeftWidth: 5, ...shadow },
@@ -1425,9 +1426,9 @@ const styles = StyleSheet.create({
   eventSub: { ...font.small, color: colors.text2 },
   name: { ...font.small, fontWeight: '700', color: colors.heading },
   text: { ...font.body, color: colors.text },
-  textMe: { ...font.body, color: colors.onSolid },
+  textMe: { ...font.body, color: colors.onPrimary },
   time: { ...font.label, color: colors.muted, alignSelf: 'flex-end' },
-  timeMe: { color: colors.primarySoft },
+  timeMe: { color: colors.onPrimary, opacity: 0.85 },
   searchMeta: { ...font.small, color: colors.muted },
   small: {
     alignSelf: 'flex-start',
