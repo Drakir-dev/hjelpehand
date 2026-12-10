@@ -50,6 +50,13 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   (`src/lib/errorReporter.ts`, satt av HomeScreen; ingen regelendring). Tallrekker byttes med #,
   maks 300 tegn, samme feil én gang og høyst 5 per økt, nett-/kvotefeil hoppes over
   (`src/lib/errorReport.ts`, med tester). Sendes ikke under utvikling (`__DEV__`) eller før man er med i et team.
+- **10. des, «Script error.» fra iPhone:** nettleseren skjuler alt om feil i skript fra et annet
+  nettsted. Kilden var `getAuth`, som på mobil/Safari laster `apis.google.com/js/api.js` og en skjult
+  ramme for Google-innlogging med en gang. Appen bruker bare anonym innlogging, så `auth.ts` bruker nå
+  `initializeAuth` med samme lagring (ingen blir logget ut) og uten dette skriptet. «Script error.»
+  uten detaljer rapporteres ikke lenger. Rapporten har nå med enhet som `iphone-app` /
+  `iphone-nettleser` / `iphone-i-annen-app`, fil:linje:kolonne (bare filnavnet) og `v <commit>`
+  (`EXPO_PUBLIC_APP_VERSION`, satt i publiser.yml).
 
 ## Testbank Fysio (8. des)
 - Rikards egen testside (CFS, Berg, TUG, SPPB m.m. med normverdier og ferdig DIPS-tekst) utvikles i

@@ -16,6 +16,9 @@ const IGNORE = [
   /resource-exhausted/i,
   /quota/i,
   /AbortError/i,
+  // Nettleseren skjuler alt om feil fra skript fra et annet nettsted (f.eks. Google-skript som
+  // Firebase laster, utvidelser eller innholdsblokkere). Uten detaljer kan ingen rette dem.
+  /^Script error\.?$/i,
 ];
 
 function messageOf(err: unknown): string {
@@ -37,16 +40,41 @@ export function shouldIgnore(err: unknown): boolean {
   return IGNORE.some((re) => re.test(msg));
 }
 
+/** Hvor i koden feilen skjedde: «entry-ab12.js:1:20345» (bare filnavnet, aldri hele adressen). */
+export function codeLocation(file?: string, line?: number, col?: number): string {
+  if (!file) return '';
+  const name = (file.split(/[?#]/)[0].split('/').pop() ?? '').replace(/[^\w.-]/g, '').slice(0, 40);
+  if (!name) return '';
+  // Linje og kolonne er korte tall (høyst 9 siffer), så de kan aldri ligne et fødselsnummer.
+  const num = (n?: number) => (Number.isInteger(n) && n! > 0 && n! < 1e9 ? `:${n}` : '');
+  return `${name}${num(line)}${num(col)}`;
+}
+
+type Extra = { location?: string; version?: string };
+
 /**
  * Teksten som lagres: «Automatisk feilrapport: TypeError: x er undefined · Hjem · android».
- * Lange tallrekker byttes med # (aldri noe som kan ligne et fødselsnummer), og alt kuttes til 300 tegn.
+ * Med sted i koden og versjon: «… · ukjent sted · iphone-app · entry-ab.js:1:2034 · v 1a2b3c4».
+ * Lange tallrekker i meldingen byttes med # (aldri noe som kan ligne et fødselsnummer),
+ * og alt kuttes til 300 tegn.
  */
-export function errorToText(err: unknown, where: string, device: string): string {
+export function errorToText(
+  err: unknown,
+  where: string,
+  device: string,
+  extra: Extra = {},
+): string {
   const msg = messageOf(err)
     .replace(/\s+/g, ' ')
     .replace(/\d{5,}/g, '#')
     .trim();
-  const text = `${REPORT_PREFIX} ${msg} · ${where} · ${device}`;
+  const version = (extra.version ?? '').replace(/[^0-9a-f]/gi, '').slice(0, 7);
+  const tail = [extra.location, version && `v ${version}`].filter(Boolean).join(' · ');
+  const end = ` · ${where} · ${device}${tail ? ` · ${tail}` : ''}`;
+  // Lang melding kuttes, så sted, telefon og versjon alltid kommer med.
+  const room = REPORT_MAX - REPORT_PREFIX.length - 1 - end.length;
+  const short = msg.length > room ? `${msg.slice(0, Math.max(0, room - 1))}…` : msg;
+  const text = `${REPORT_PREFIX} ${short}${end}`;
   return text.length > REPORT_MAX ? `${text.slice(0, REPORT_MAX - 1)}…` : text;
 }
 
