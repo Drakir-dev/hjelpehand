@@ -273,6 +273,8 @@ export function HelpSection({
       kind,
       note: '',
       place: kind === 'dips' ? DIPS_PLACE : kind === 'pasienter' ? NO_PLACE : me.place,
+      // Tungt løft: 1 hjelper er forhåndsvalgt, så det er to trykk som de andre (Rikard 10. des).
+      ...(kind === 'tung' ? { helpers: 1 } : {}),
     });
     // Ingen ledige: foreslå «Varsle alle på jobb» med en gang (valgt 8. des). Nye i DIPS går
     // alltid til alle på jobb som standard: det handler om hvem som har kapasitet (Rikard 9. des).
@@ -632,7 +634,7 @@ export function HelpSection({
         )}
         {c.kind === 'pasienter' &&
           numberRow(
-            'Hvor mange av dine pasienter trenger du at noen andre tar? Bare antall, aldri hvem.',
+            'Hvor mange pasienter? Bare antall, aldri hvem.',
             PATIENT_COUNTS,
             c.count,
             (n) => setConfirm({ ...c, count: n }),
@@ -656,7 +658,7 @@ export function HelpSection({
           )}
         {c.kind === 'tung' &&
           numberRow(
-            'Hvor mange hjelpere trenger du?',
+            'Hvor mange hjelpere?',
             HELPER_COUNTS,
             c.helpers,
             (n) => setConfirm({ ...c, helpers: n }),
@@ -873,8 +875,8 @@ export function HelpSection({
     a11y: (n: number) => string,
   ) {
     return (
-      <View style={styles.numberBox}>
-        <Text style={styles.detail}>{title}</Text>
+      <View style={styles.choiceBox}>
+        <Text style={styles.choiceLabel}>{title}</Text>
         <View style={styles.numbers}>
           {values.map((n) => {
             const selected = chosen === n;
@@ -1463,7 +1465,6 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center' },
   needLabel: { ...font.small, fontWeight: '700', letterSpacing: 0.6, color: colors.link },
   needWhere: { ...font.body, color: colors.text2 },
-  numberBox: { gap: 8 },
   numbers: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   takeBox: { gap: 6 },
   undoBar: {
@@ -1504,10 +1505,11 @@ const styles = StyleSheet.create({
   takeText: { ...font.heading, color: '#FFFFFF' },
   takeTextQuiet: { color: colors.text },
   number: {
-    minWidth: 52,
-    minHeight: 52,
-    borderRadius: radius.sm,
-    borderWidth: 2,
+    minWidth: 56,
+    minHeight: 48,
+    paddingHorizontal: 12,
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
     borderColor: colors.borderStrong,
     backgroundColor: colors.card,
     alignItems: 'center',
