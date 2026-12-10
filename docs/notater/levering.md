@@ -27,3 +27,12 @@ Flyttet fra CLAUDE.md 9. des.
     prosjekter uten at de er med i samme Expo-organisasjon, så kollegaer bruker ikke Expo Go.
   - **Android-APK** (EAS Build, gratis) kan komme senere hvis vi trenger ekte push på Android.
   - Egen iPhone-app krever betalt Apple-konto og er utenfor planen.
+
+## Start uten nett (gjennomgang 10. des)
+- `public/sw.js` husker appen: selve siden hentes alltid fra nettet først (så nye versjoner kommer
+  med en gang) og fra lageret uten nett; appfilene (`/_expo/static/`, skrift, ikoner) fra lageret
+  først. Bare nyeste versjon av hver appfil beholdes. Registreres ved oppstart (`src/lib/offline.web.ts`,
+  bare i produksjonsbygg). Virker fra andre gang appen åpnes.
+- Firestore bruker `persistentLocalCache` på nett (`src/lib/firebaseApp.ts`): siste kjente data
+  vises straks, også uten nett, med den gule «Ingen kontakt med nettet»-meldingen. Feiler det
+  (privat fane), brukes minne som før. Expo Go bruker minne.

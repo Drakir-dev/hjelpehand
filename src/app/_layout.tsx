@@ -6,8 +6,10 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius } from '../components/ui';
 import { font } from '../config/typography';
 import { installGlobalErrorHandlers, reportError } from '../lib/errorReporter';
+import { startOfflineSupport } from '../lib/offline';
 
 installGlobalErrorHandlers();
+startOfflineSupport();
 
 export default function RootLayout() {
   return (
