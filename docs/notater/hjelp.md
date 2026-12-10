@@ -132,3 +132,9 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   `src/components/HelpSection.tsx` (øverst på hovedskjermen), typene i `src/config/helpKinds.ts`.
   Hovedskjermen viser: min aktive forespørsel med «Avslutt», det jeg har sagt «Jeg kommer» til,
   og andres åpne forespørsler eldste først (høyst 2 kort, resten bak «+N forespørsler til»). Tatte forespørsler vises bare for spørren og hjelperen.
+
+## Rom (10. des)
+- VALGT (Rikard): rommet velges ikke lenger i «Hvor er du?» i toppen (bare posten), fordi man
+  flytter seg fra rom til rom. Send-trinnet ved «Be om hjelp» viser en rad med romknapper
+  («Uten rom · 01 … 20») rett under «Hvor?», så rommet velges med ett trykk. Rommet følger bare
+  forespørselen; ved sending settes min status til posten hvis jeg har byttet post.

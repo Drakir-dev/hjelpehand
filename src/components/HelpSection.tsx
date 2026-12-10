@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type HostInstance } from 'react-native';
 
 import { HelpIcon, Icon } from '@/components/icons';
-import { PlaceButtons } from '@/components/PlaceButtons';
+import { PlaceButtons, RoomRow } from '@/components/PlaceButtons';
 import { Replies } from '@/components/Replies';
 import { BigButton, CallButton, colors, radius, shadow } from '@/components/ui';
 import {
@@ -233,16 +233,18 @@ export function HelpSection({
 
   function send(c: Confirm) {
     run('send', async () => {
-      // Stedet bekreftes ved sending: står jeg et annet sted, oppdateres mitt sted også.
+      // Stedet bekreftes ved sending: står jeg på en annen post, oppdateres mitt sted også.
+      // Rommet følger bare forespørselen; statusen min viser posten (Rikard 10. des).
       // (Ikke ved pasienter: der gjelder stedet pasientene, ikke meg.)
+      const base = splitRoom(c.place).base;
       if (
         c.kind !== 'pasienter' &&
         c.kind !== 'kapasitet' &&
         c.kind !== 'dips' &&
         c.place !== NO_PLACE &&
-        c.place !== me.place
+        base !== splitRoom(me.place).base
       ) {
-        await onSetPlace(c.place);
+        await onSetPlace(base);
       }
       tapFeedback();
       const ref = await sendRequest(team, uid, me.displayName, c.place, {
@@ -722,6 +724,15 @@ export function HelpSection({
           </Text>
           <Text style={styles.choiceArrow}>{c.placeOpen ? '▴' : '▾'}</Text>
         </Pressable>
+        {!c.placeOpen && (places.find((p) => p.id === splitRoom(c.place).base)?.rom ?? 0) > 0 && (
+          <View style={styles.roomPick}>
+            <RoomRow
+              places={places}
+              current={c.place}
+              onSelect={(id) => setConfirm({ ...c, place: id })}
+            />
+          </View>
+        )}
         {c.placeOpen && (
           <View style={styles.choiceBody}>
             <View style={styles.placeLinks}>
@@ -1382,6 +1393,7 @@ const styles = StyleSheet.create({
   choiceValue: { ...font.body, fontWeight: '700', color: colors.text, flex: 1, textAlign: 'right' },
   choiceArrow: { ...font.body, fontWeight: '700', color: colors.link },
   choiceBody: { paddingHorizontal: 12, paddingBottom: 12, gap: 8 },
+  roomPick: { paddingHorizontal: 12, paddingBottom: 12 },
   segments: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   segment: {
     minHeight: 44,

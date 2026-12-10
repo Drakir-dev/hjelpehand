@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { BigButton, colors, radius } from '@/components/ui';
 import { roomText, splitRoom, withRoom } from '@/config/places';
@@ -11,9 +11,14 @@ type Props = {
   current: string | null;
   onSelect: (id: string) => void;
   onAdd: (name: string) => Promise<void>;
+  /**
+   * Vis romvalg (01–20) for postene. Av i «Hvor er du?» i toppen: rom endrer seg hele tiden
+   * på post, så rommet velges heller når man ber om hjelp eller i Min plan (Rikard 10. des).
+   */
+  rooms?: boolean;
 };
 
-export function PlaceButtons({ places, current, onSelect, onAdd }: Props) {
+export function PlaceButtons({ places, current, onSelect, onAdd, rooms = true }: Props) {
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -21,7 +26,7 @@ export function PlaceButtons({ places, current, onSelect, onAdd }: Props) {
   const [pickRoom, setPickRoom] = useState(false);
   const { base: currentBase, room: currentRoom } = splitRoom(current ?? '');
   const currentPlace = places.find((p) => p.id === currentBase);
-  const roomCount = currentPlace?.rom ?? 0;
+  const roomCount = rooms ? (currentPlace?.rom ?? 0) : 0;
   // Romvalg vises rett etter at man har valgt en post, og når man trykker «Endre rom».
   const showRooms = roomCount > 0 && (currentRoom === null || pickRoom);
 
@@ -175,6 +180,56 @@ export function PlaceButtons({ places, current, onSelect, onAdd }: Props) {
   );
 }
 
+/**
+ * Én rad med romknapper som kan rulles sidelengs: «Uten rom · 01 · 02 …». Brukes i Send-trinnet
+ * ved «Be om hjelp», så rommet velges med ett trykk akkurat når hjelperen trenger det.
+ */
+export function RoomRow({
+  places,
+  current,
+  onSelect,
+}: {
+  places: Place[];
+  current: string;
+  onSelect: (id: string) => void;
+}) {
+  const { base, room } = splitRoom(current);
+  const count = places.find((p) => p.id === base)?.rom ?? 0;
+  if (count === 0) return null;
+  const choices: (number | null)[] = [null, ...Array.from({ length: count }, (_, i) => i + 1)];
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.roomRow}
+      accessibilityLabel="Velg rom">
+      {choices.map((n) => {
+        const selected = room === n;
+        return (
+          <Pressable
+            key={n ?? 'ingen'}
+            accessibilityRole="button"
+            accessibilityLabel={n === null ? 'Uten rom' : `Rom ${n}`}
+            aria-selected={selected}
+            onPress={() => onSelect(withRoom(base, n))}
+            style={({ pressed }) => [
+              styles.room,
+              styles.roomFixed,
+              n === null && styles.roomNone,
+              selected && styles.selected,
+              pressed && styles.pressed,
+            ]}>
+            <Text
+              style={[n === null ? styles.text : styles.roomText, selected && styles.selectedText]}>
+              {n === null ? 'Uten rom' : String(n).padStart(2, '0')}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -227,6 +282,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   roomText: { ...font.heading, color: colors.text },
+  roomRow: { gap: 6, paddingVertical: 2 },
+  roomFixed: { width: 52, flexGrow: 0 },
+  roomNone: { width: 'auto', paddingHorizontal: 14 },
   roomLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   roomNow: { ...font.body, fontWeight: '600', color: colors.text },
   roomChange: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 },

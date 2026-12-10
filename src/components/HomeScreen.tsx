@@ -347,6 +347,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
               <PlaceButtons
                 places={places}
                 current={me.place}
+                rooms={false}
                 onSelect={(p) => write(() => setMyPlace(team, uid, p))}
                 onAdd={async (name) => {
                   const id = await addPlace(team, uid, name, places);

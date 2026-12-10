@@ -49,3 +49,7 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   huskelapp «📝 Bestille utstyr om 10 min» / «… nå», tag `plan-<id>`.
   Sendes til eierens `pushSubs`, uansett status. Uten nøkkelen: bare påminnelser i åpen app.
 - Ikke Outlook-synk: krever IKT-godkjenning, og kalendere kan ha pasientinfo.
+
+## Rom (10. des)
+- Egen avtale og poliklinikk kan ha «Rom (frivillig)» når stedet er en post. Når avtalen starter
+  og man trykker «Sett meg …», settes også rommet. Dette er eneste sted rom settes på statusen.

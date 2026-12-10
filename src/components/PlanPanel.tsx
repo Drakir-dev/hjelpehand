@@ -32,7 +32,7 @@ import {
 import { CLINICS, toMinutes, type Clinic } from '@/config/clinics';
 import { addPlanItem, removePlanItem } from '@/lib/planStore';
 import { isValidPlaceName, placeNameFrom, type Place } from '@/lib/places';
-import { splitRoom } from '@/config/places';
+import { splitRoom, withRoom } from '@/config/places';
 import { privacyProblem } from '@/lib/privacy';
 import { osloMinutes } from '@/lib/workDay';
 import { font } from '@/config/typography';
@@ -100,7 +100,11 @@ export function PlanPanel({
   /** «Resten av uka» er åpnet. */
   const [showWeek, setShowWeek] = useState(false);
   /** Poliklinikk fra arbeidsplanen som er åpnet for å velge dager. */
-  const [clinicPick, setClinicPick] = useState<{ clinic: Clinic; days: number[] } | null>(null);
+  const [clinicPick, setClinicPick] = useState<{
+    clinic: Clinic;
+    days: number[];
+    room?: string;
+  } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   /** Navn på nytt sted, skrevet inne i skjemaet. */
   const [newPlace, setNewPlace] = useState('');
@@ -254,6 +258,9 @@ export function PlanPanel({
                 </View>
               </>
             )}
+            {roomDropdown(clinicPick.room ?? c.place, (room) =>
+              setClinicPick({ ...clinicPick, room }),
+            )}
             <BigButton
               title={
                 clinicPick.days.length === 0
@@ -275,7 +282,7 @@ export function PlanPanel({
                     days.map((weekday) =>
                       addPlanItem(team, uid, {
                         type: c.type,
-                        place: c.place,
+                        place: clinicPick.room ?? c.place,
                         start,
                         minutes: toMinutes(c.end) - start,
                         repeat: 'weekly',
@@ -291,6 +298,33 @@ export function PlanPanel({
           </View>
         )}
       </View>
+    );
+  }
+
+  /**
+   * «Rom (frivillig)» for postene, så en fast avtale kan sette meg i riktig rom når den starter.
+   * Rommet velges her og ikke i «Hvor er du?» i toppen (Rikard 10. des). value = hele sted-id-en.
+   */
+  function roomDropdown(value: string, onChange: (id: string) => void) {
+    const { base, room } = splitRoom(value);
+    const count = places.find((p) => p.id === base)?.rom ?? 0;
+    if (count === 0) return null;
+    return (
+      <>
+        <Text style={styles.small}>Rom (frivillig)</Text>
+        <Dropdown
+          label="Rom"
+          value={room ?? 0}
+          options={[
+            { value: 0, label: 'Uten rom' },
+            ...Array.from({ length: count }, (_, i) => ({
+              value: i + 1,
+              label: `Rom ${String(i + 1).padStart(2, '0')}`,
+            })),
+          ]}
+          onChange={(n) => onChange(withRoom(base, n === 0 ? null : n))}
+        />
+      </>
     );
   }
 
@@ -459,10 +493,11 @@ export function PlanPanel({
             <Text style={styles.step}>Hvor?</Text>
             <Dropdown
               label="Hvor"
-              value={d.place}
+              value={d.place === NEW_PLACE ? d.place : splitRoom(d.place).base}
               options={placeOptions}
               onChange={(place) => set({ place })}
             />
+            {roomDropdown(d.place, (place) => set({ place }))}
             {d.place === NEW_PLACE && (
               <View style={styles.newPlace}>
                 <TextInput
@@ -617,7 +652,7 @@ export function PlanPanel({
                 place:
                   splitRoom(myPlace).base !== 'annet' &&
                   places.some((p) => p.id === splitRoom(myPlace).base)
-                    ? splitRoom(myPlace).base
+                    ? myPlace
                     : '',
                 title: '',
                 remind: REMIND_BEFORE,
