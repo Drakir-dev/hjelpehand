@@ -56,11 +56,20 @@ export function HelpIcon({ kind, color, size = 22 }: Props) {
 }
 
 /** Liten pil ned (▾) for knapper som åpner valg. */
-export function ChevronDown({ color, size = 16 }: { color: string; size?: number }) {
+export function ChevronDown({
+  color,
+  size = 16,
+  up = false,
+}: {
+  color: string;
+  size?: number;
+  /** Pil opp (▴) når noe er åpnet. */
+  up?: boolean;
+}) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityElementsHidden>
       <Path
-        d="M6 9l6 6 6-6"
+        d={up ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'}
         fill="none"
         stroke={color}
         strokeWidth={2.5}
@@ -134,7 +143,9 @@ export type IconName =
   | 'external'
   | 'leave'
   | 'chevronRight'
-  | 'check';
+  | 'check'
+  | 'note'
+  | 'info';
 
 // Stiene er tegnet i 24 × 24 med strek 2 (samme stil som Feather og hjelpe-ikonene over).
 const PATHS: Record<IconName, string[]> = {
@@ -177,6 +188,8 @@ const PATHS: Record<IconName, string[]> = {
   leave: ['M15 4h4v16h-4', 'M10 8l-4 4 4 4M6 12h10'],
   chevronRight: ['M9 6l6 6-6 6'],
   check: ['M5 12l5 5 9-10'],
+  note: ['M5 4h14v11l-5 5H5z', 'M14 20v-5h5'],
+  info: ['M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z', 'M12 11v6M12 7.5h.01'],
 };
 
 /** Ett strek-ikon etter navn. Brukes i stedet for emoji i knapper og merkelapper. */
