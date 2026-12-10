@@ -29,7 +29,7 @@ import { BottomNav, NAV_GAP, NAV_HEIGHT, type NavTab } from '@/components/Bottom
 import { TopBar } from '@/components/TopBar';
 import { BigButton, Card, SectionLabel, colors, radius, shadow } from '@/components/ui';
 import { ChatScreen } from '@/components/ChatScreen';
-import { dayEntries } from '@/lib/calendar';
+import { dayEntries, daySummary } from '@/lib/calendar';
 import { newsItems } from '@/lib/newsBand';
 import { markDipsChecked, useDipsCheck } from '@/lib/dipsStore';
 import { useTeamEvents } from '@/lib/calendarStore';
@@ -196,27 +196,6 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
     );
   }
 
-  if (showChat) {
-    return (
-      <ChatScreen
-        team={team}
-        uid={uid}
-        name={me.displayName}
-        isAdmin={membership.isAdmin}
-        today={today}
-        onSeen={chatSeen.markSeen}
-        lastSeen={chatSeen.seen}
-        names={Object.fromEntries(members.map((m) => [m.uid, m.displayName]))}
-        onSetStatus={(st) => {
-          tapFeedback();
-          return setMyStatus(team, uid, st);
-        }}
-        onClose={() => setShowChat(false)}
-        startInCalendar={showChat === 'calendar'}
-      />
-    );
-  }
-
   const myShown = shownStatus(me, now);
   const oldMe = notMe === null ? null : possibleOldMe(me, members, notMe, now);
   // «Møte til 10:00» ved navnet til kolleger med en avtale som pågår nå.
@@ -259,12 +238,14 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
         };
   const others = shownMembers.filter((m) => m.uid !== uid);
   const summary = colleagueSummary(others.map((m) => shownStatus(m, now)));
-  const navActive: NavTab = showPlan ? 'plan' : showSettings ? 'meny' : 'hjem';
+  const navActive: NavTab = showChat ? 'chat' : showPlan ? 'plan' : showSettings ? 'meny' : 'hjem';
   const onNav = (t: NavTab) => {
     if (t === 'chat') {
-      setShowChat('chat');
+      // Chatten har bunnmenyen selv (Rikard 10. des); trykk på Chat igjen blir stående.
+      if (!showChat) setShowChat('chat');
       return;
     }
+    setShowChat(false);
     // Min plan og Meny er egne sider (10. des); trykk på samme fane igjen blir stående.
     setShowPlan(t === 'plan');
     // Meny er en egen side (10. des). Trykk på Meny igjen går tilbake til Meny-forsiden.
@@ -272,6 +253,38 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
     if (t === 'meny') setMenyKey((k) => k + 1);
     scrollRef.current?.scrollTo({ y: 0, animated: true });
   };
+
+  const bottomNav = (
+    <BottomNav
+      active={navActive}
+      planCount={itemsForDay(myPlan, today).length}
+      chatCount={showChat ? 0 : chatUnread}
+      bottomInset={insets.bottom}
+      onPress={onNav}
+    />
+  );
+
+  if (showChat) {
+    return (
+      <ChatScreen
+        team={team}
+        uid={uid}
+        name={me.displayName}
+        isAdmin={membership.isAdmin}
+        today={today}
+        onSeen={chatSeen.markSeen}
+        lastSeen={chatSeen.seen}
+        names={Object.fromEntries(members.map((m) => [m.uid, m.displayName]))}
+        onSetStatus={(st) => {
+          tapFeedback();
+          return setMyStatus(team, uid, st);
+        }}
+        startInCalendar={showChat === 'calendar'}
+        navSpace={navSpace}
+        bottomNav={bottomNav}
+      />
+    );
+  }
 
   // Påminnelser fra planen (banner, lyd og «Sett meg Opptatt») på både Hjem og Min plan.
   const planPrompt = (
@@ -352,6 +365,8 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
               today={today}
               myPlace={me.place}
               onAddPlace={(name) => addPlace(team, uid, name, places)}
+              onOpenCalendar={() => setShowChat('calendar')}
+              calendarSub={todayEntries.length ? `I dag: ${daySummary(todayEntries)}` : undefined}
             />
           </View>
         ) : (
@@ -543,13 +558,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
           </Pressable>
         </View>
       )}
-      <BottomNav
-        active={navActive}
-        planCount={itemsForDay(myPlan, today).length}
-        chatCount={chatUnread}
-        bottomInset={insets.bottom}
-        onPress={onNav}
-      />
+      {bottomNav}
     </SafeAreaView>
   );
 }

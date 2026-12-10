@@ -48,6 +48,10 @@ type Props = {
   today: string;
   myPlace: string;
   onAddPlace: (name: string) => Promise<string>;
+  /** Åpner teamkalenderen (i chatten). Rikard 10. des: kalenderen hører hjemme begge steder. */
+  onOpenCalendar?: () => void;
+  /** Kort tekst om teamet denne uka, f.eks. «Julelunsj i dag · 2 borte». */
+  calendarSub?: string;
 };
 
 type Draft = {
@@ -80,7 +84,17 @@ const TITLE_EXAMPLES: Record<PlanType, string> = {
   annet: 'Kurs, Veiledning',
 };
 
-export function PlanPanel({ team, uid, items, places, today, myPlace, onAddPlace }: Props) {
+export function PlanPanel({
+  team,
+  uid,
+  items,
+  places,
+  today,
+  myPlace,
+  onAddPlace,
+  onOpenCalendar,
+  calendarSub,
+}: Props) {
   const [draft, setDraft] = useState<Draft | null>(null);
   /** «+ Legg til aktivitet» er åpnet (maler og egen avtale vises). */
   const [adding, setAdding] = useState(false);
@@ -688,6 +702,25 @@ export function PlanPanel({ team, uid, items, places, today, myPlace, onAddPlace
           </>
         )}
       </View>
+
+      {onOpenCalendar && (
+        <View style={styles.card}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Teamkalender. ${calendarSub ?? ''}`}
+            onPress={onOpenCalendar}
+            style={({ pressed }) => [styles.rowHead, pressed && styles.pressed]}>
+            <View style={[styles.iconCircle, { backgroundColor: colors.greenTint }]}>
+              <Icon name="calendar" color={colors.green} size={20} />
+            </View>
+            <View style={styles.flex}>
+              <Text style={styles.rowLabel}>Teamkalender</Text>
+              <Text style={styles.itemSub}>{calendarSub ?? 'Fravær og felles arrangementer'}</Text>
+            </View>
+            <Icon name="chevronRight" color={colors.link} size={20} />
+          </Pressable>
+        </View>
+      )}
 
       {items.length > 0 && !picked && (
         <Text style={styles.hint}>Trykk på en avtale for å fjerne den.</Text>

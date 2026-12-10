@@ -8,12 +8,14 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { AdminMembers } from '@/components/AdminMembers';
 import { AdminFeedback, FeedbackSection } from '@/components/FeedbackSection';
 import { ChevronLeft, Icon, type IconName } from '@/components/icons';
+import { ChatPrefControl } from '@/components/ChatPrefControl';
 import { PushControl } from '@/components/PushControl';
 import { BigButton, colors, radius } from '@/components/ui';
 import { useFeedback } from '@/lib/feedbackStore';
 import { renameMe, setMyPhone, type Member } from '@/lib/members';
 import { cleanPhone, formatPhone, isValidPhone } from '@/lib/phone';
 import { removePlace, type Place } from '@/lib/places';
+import type { PushState } from '@/lib/push';
 import { shareInvite } from '@/lib/invite';
 import { openTestbank } from '@/lib/testbank';
 import { formatRecoveryCode } from '@/lib/recovery';
@@ -69,6 +71,7 @@ export function SettingsPanel(props: Props) {
     props.onPageChange?.();
   };
   const [theme, setTheme] = useState<ThemeMode>(getThemeMode);
+  const [pushState, setPushState] = useState<PushState | null>(null);
   const customPlaces = places.filter((p) => p.custom);
   // Bare admin lytter på tilbakemeldingene (for «2 nye» på raden).
   const feedback = useFeedback(team, isAdmin);
@@ -86,12 +89,17 @@ export function SettingsPanel(props: Props) {
     return (
       <SubPage title="Varsler" onBack={back}>
         <View style={styles.card}>
-          <PushControl team={team} uid={uid} variant="settings" />
+          <PushControl team={team} uid={uid} variant="settings" onState={setPushState} />
           <Text style={styles.hint}>
             Med varsler på låst skjerm får du beskjed når noen trenger hjelp, også når appen er
             lukket. Ha telefonen på lyd. iPhone kan ikke vibrere fra nettleseren.
           </Text>
         </View>
+        {pushState !== null && pushState !== 'unavailable' && (
+          <View style={styles.card}>
+            <ChatPrefControl team={team} uid={uid} refreshKey={pushState} />
+          </View>
+        )}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Prøv lyden</Text>
           <Text style={styles.hint}>
@@ -224,7 +232,13 @@ export function SettingsPanel(props: Props) {
           label="Navn og telefon"
           onPress={() => setPage('profil')}
         />
-        <Row icon="bell" color={GROUP.deg} label="Varsler" onPress={() => setPage('varsler')} />
+        <Row
+          icon="bell"
+          color={GROUP.deg}
+          label="Varsler"
+          sub="Låst skjerm og chatten"
+          onPress={() => setPage('varsler')}
+        />
         {themeChoiceAvailable && (
           <Row
             icon="contrast"

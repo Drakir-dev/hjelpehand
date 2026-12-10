@@ -35,10 +35,9 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 - **Bunnmeny (Rikard 9. des, idé fra Samønsk):** `BottomNav.tsx` er en flytende hvit pille nederst
   med Hjem · Min plan · Chat · Meny (strek-ikon + tekst, tall for dagens avtaler og nye meldinger).
   Fast bakgrunn bak pillen. «Be om hjelp»-knappen nederst vises ikke når Min plan eller Meny er åpen
-  (Rikard 10. des: den la seg oppå «+ Legg til aktivitet»). Min plan åpner panelet øverst på hjem; Meny er en egen side (se under); Chat åpner chatskjermen (der vises ikke
-  menyen). Den faste «Be om hjelp»-knappen står rett over bunnmenyen. Chatten har også tekst under knappene (Kalender,
-  Søk, Varsler); tilbake er en tydelig pil ‹ rett før tittelen, som i WhatsApp (Rikard 9. des: den runde
-  knappen med tynn ← så rar ut; `ChevronLeft` i icons.tsx). 📅 betyr bare teamkalenderen; Min plan bruker 📋 overalt. Under: smal statusstripe med fire valg
+  (Rikard 10. des: den la seg oppå «+ Legg til aktivitet»). Min plan åpner panelet øverst på hjem; Meny er en egen side (se under); Chat er også en egen side med
+  bunnmenyen (10. des: ingen tilbake-pil; menyen skjules bare når tastaturet er oppe). Den faste «Be om hjelp»-knappen
+  står rett over bunnmenyen. Se teamchat.md for toppen og fanene i chatten. 📅 betyr bare teamkalenderen; Min plan bruker 📋 overalt. Under: smal statusstripe med fire valg
   (Ledig/Opptatt/Pause/Borte), der valgt har statusfargen.
 - Hjelp: «Trenger hjelp nå»-kort øverst, så «Be om hjelp» med hjelpetypene som fliser to i bredden.
   Er hjelpetypene utenfor skjermen, står en fast blå knapp «Be om hjelp» nederst som hopper dit
