@@ -108,6 +108,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
           chatSeen.seen,
         );
   const [showSettings, setShowSettings] = useState(false);
+  const [menyKey, setMenyKey] = useState(0);
   const [showPlace, setShowPlace] = useState(false);
   const [tab, setTab] = useState<ColleagueTab>('alle');
   const insets = useSafeAreaInsets();
@@ -253,7 +254,9 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
       return;
     }
     setShowPlan(t === 'plan' ? !showPlan : false);
-    setShowSettings(t === 'meny' ? !showSettings : false);
+    // Meny er en egen side (10. des). Trykk på Meny igjen går tilbake til Meny-forsiden.
+    setShowSettings(t === 'meny');
+    if (t === 'meny') setMenyKey((k) => k + 1);
     scrollRef.current?.scrollTo({ y: 0, animated: true });
   };
 
@@ -284,102 +287,11 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
           setViewH(e.nativeEvent.layout.height);
           checkAsk();
         }}>
-        <View style={styles.top}>
-          <View style={{ paddingTop: insets.top, backgroundColor: colors.brand }} />
-          <TopBar
-            name={me.displayName}
-            teamName={membership.teamName}
-            placeText={placeNameFrom(places, me.place)}
-            placeOpen={showPlace}
-            shown={myShown}
-            onPlace={() => setShowPlace((v) => !v)}
-            onStatus={(st) => write(() => setMyStatus(team, uid, st))}>
-            {myShown === 'usikker' && (
-              <View style={styles.staleRow}>
-                <Text style={styles.stale}>
-                  Er du fortsatt {STATUS_INFO[me.status].label}? Ellers trykk riktig over.
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => write(() => setMyStatus(team, uid, me.status))}
-                  style={({ pressed }) => [styles.staleYes, pressed && { opacity: 0.8 }]}>
-                  <Text style={styles.staleYesText}>Ja</Text>
-                </Pressable>
-              </View>
-            )}
-          </TopBar>
-          <NewsBand
-            items={newsItems(dipsCheck, todayEntries, now)}
-            justSaved={
-              dipsCheck?.uid === uid &&
-              dipsCheck.count === 0 &&
-              now.getTime() - dipsCheck.at.getTime() < 60_000
-            }
-            onOpen={() => setShowChat('calendar')}
-            onDipsNone={() => write(() => markDipsChecked(team, uid, me.displayName, 0))}
-          />
-        </View>
-
-        <View style={styles.column}>
-          <ConnectionBanner problem={problem} onReload={onLeft} />
-
-          {oldMe && (
-            <OldMeCard
-              old={oldMe}
-              now={now}
-              onRecover={(code) => recoverAccount(team, code, uid)}
-              onNo={() => addNotMe(oldMe.uid)}
-            />
-          )}
-
-          {showPlace && (
-            <Card>
-              <SectionLabel>Hvor er du?</SectionLabel>
-              <PlaceButtons
-                places={places}
-                current={me.place}
-                rooms={false}
-                onSelect={(p) => write(() => setMyPlace(team, uid, p))}
-                onAdd={async (name) => {
-                  const id = await addPlace(team, uid, name, places);
-                  await setMyPlace(team, uid, id);
-                }}
-              />
-              <BigButton title="Ferdig" variant="secondary" onPress={() => setShowPlace(false)} />
-            </Card>
-          )}
-
-          {showPlan && (
-            <PlanPanel
-              team={team}
-              uid={uid}
-              items={myPlan}
-              places={places}
-              today={today}
-              myPlace={me.place}
-              onAddPlace={(name) => addPlace(team, uid, name, places)}
-              onClose={() => setShowPlan(false)}
-            />
-          )}
-
-          <PlanPrompt
-            team={team}
-            uid={uid}
-            items={myPlan}
-            today={today}
-            now={now}
-            placeName={(id) => placeNameFrom(places, id)}
-            showBanner={alerts.show}
-            onStatus={async (st, place) => {
-              await write(async () => {
-                if (place) await setMyPlace(team, uid, place);
-                await setMyStatus(team, uid, st);
-              });
-            }}
-          />
-
-          {showSettings && (
+        {showSettings ? (
+          <View style={[styles.column, { paddingTop: insets.top + 20 }]}>
+            <ConnectionBanner problem={problem} onReload={onLeft} />
             <SettingsPanel
+              key={menyKey}
               team={team}
               teamName={membership.teamName}
               uid={uid}
@@ -391,75 +303,176 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
               isAdmin={membership.isAdmin}
               members={members}
               now={now}
-              onClose={() => setShowSettings(false)}
               onLeft={onLeft}
+              onPageChange={() => scrollRef.current?.scrollTo({ y: 0, animated: false })}
             />
-          )}
+          </View>
+        ) : (
+          <>
+            <View style={styles.top}>
+              <View style={{ paddingTop: insets.top, backgroundColor: colors.brand }} />
+              <TopBar
+                name={me.displayName}
+                teamName={membership.teamName}
+                placeText={placeNameFrom(places, me.place)}
+                placeOpen={showPlace}
+                shown={myShown}
+                onPlace={() => setShowPlace((v) => !v)}
+                onStatus={(st) => write(() => setMyStatus(team, uid, st))}>
+                {myShown === 'usikker' && (
+                  <View style={styles.staleRow}>
+                    <Text style={styles.stale}>
+                      Er du fortsatt {STATUS_INFO[me.status].label}? Ellers trykk riktig over.
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => write(() => setMyStatus(team, uid, me.status))}
+                      style={({ pressed }) => [styles.staleYes, pressed && { opacity: 0.8 }]}>
+                      <Text style={styles.staleYesText}>Ja</Text>
+                    </Pressable>
+                  </View>
+                )}
+              </TopBar>
+              <NewsBand
+                items={newsItems(dipsCheck, todayEntries, now)}
+                justSaved={
+                  dipsCheck?.uid === uid &&
+                  dipsCheck.count === 0 &&
+                  now.getTime() - dipsCheck.at.getTime() < 60_000
+                }
+                onOpen={() => setShowChat('calendar')}
+                onDipsNone={() => write(() => markDipsChecked(team, uid, me.displayName, 0))}
+              />
+            </View>
 
-          <PushControl team={team} uid={uid} variant="prompt" />
+            <View style={styles.column}>
+              <ConnectionBanner problem={problem} onReload={onLeft} />
 
-          {error && <Text style={styles.error}>{error}</Text>}
+              {oldMe && (
+                <OldMeCard
+                  old={oldMe}
+                  now={now}
+                  onRecover={(code) => recoverAccount(team, code, uid)}
+                  onNo={() => addNotMe(oldMe.uid)}
+                />
+              )}
 
-          <HelpSection
-            askRef={askRef}
-            team={team}
-            uid={uid}
-            me={me}
-            members={members.map(withOffer)}
-            requests={requests}
-            places={places}
-            now={now}
-            askTarget={askTarget}
-            onClearTarget={() => setAskTarget(null)}
-            hidden={hidden.hidden}
-            onHide={(id) => {
-              hidden.hide(id);
-              alerts.dismiss();
-            }}
-            onShowHidden={hidden.showAll}
-            offDuty={myShown === 'ikke_pa_jobb'}
-            onStart={() => {
-              // Første gang (eller sted «Annet»): spør hvor man er med en gang.
-              if (me.place === 'annet') setShowPlace(true);
-              write(() => setMyStatus(team, uid, 'ledig'));
-            }}
-            onSetPlace={(p) => setMyPlace(team, uid, p)}
-            onAddPlace={(name) => addPlace(team, uid, name, places)}
-            onSetStatus={(st) => {
-              tapFeedback();
-              return setMyStatus(team, uid, st);
-            }}
-            onSetCanTake={(n) => setMyCanTake(team, uid, n)}
-            onSetCanHelp={(on) => setMyCanHelp(team, uid, on)}
-            onAskMember={(memberUid, name) => {
-              setAskTarget({ uid: memberUid, name, offer: true });
-              scrollRef.current?.scrollTo({ y: 0, animated: true });
-            }}
-          />
+              {showPlace && (
+                <Card>
+                  <SectionLabel>Hvor er du?</SectionLabel>
+                  <PlaceButtons
+                    places={places}
+                    current={me.place}
+                    rooms={false}
+                    onSelect={(p) => write(() => setMyPlace(team, uid, p))}
+                    onAdd={async (name) => {
+                      const id = await addPlace(team, uid, name, places);
+                      await setMyPlace(team, uid, id);
+                    }}
+                  />
+                  <BigButton
+                    title="Ferdig"
+                    variant="secondary"
+                    onPress={() => setShowPlace(false)}
+                  />
+                </Card>
+              )}
 
-          <Card style={styles.listCard}>
-            <Text style={styles.listTitle} accessibilityRole="header">
-              Kolleger
-            </Text>
-            <ColleagueList
-              members={shownMembers}
-              tab={tab}
-              onTab={setTab}
-              places={places}
-              myUid={uid}
-              now={now}
-              planText={planText}
-              onAsk={
-                hasActiveRequest || myShown === 'ikke_pa_jobb'
-                  ? undefined
-                  : (m) => {
-                      setAskTarget({ uid: m.uid, name: m.displayName });
-                      scrollRef.current?.scrollTo({ y: 0, animated: true });
-                    }
-              }
-            />
-          </Card>
-        </View>
+              {showPlan && (
+                <PlanPanel
+                  team={team}
+                  uid={uid}
+                  items={myPlan}
+                  places={places}
+                  today={today}
+                  myPlace={me.place}
+                  onAddPlace={(name) => addPlace(team, uid, name, places)}
+                  onClose={() => setShowPlan(false)}
+                />
+              )}
+
+              <PlanPrompt
+                team={team}
+                uid={uid}
+                items={myPlan}
+                today={today}
+                now={now}
+                placeName={(id) => placeNameFrom(places, id)}
+                showBanner={alerts.show}
+                onStatus={async (st, place) => {
+                  await write(async () => {
+                    if (place) await setMyPlace(team, uid, place);
+                    await setMyStatus(team, uid, st);
+                  });
+                }}
+              />
+
+              <PushControl team={team} uid={uid} variant="prompt" />
+
+              {error && <Text style={styles.error}>{error}</Text>}
+
+              <HelpSection
+                askRef={askRef}
+                team={team}
+                uid={uid}
+                me={me}
+                members={members.map(withOffer)}
+                requests={requests}
+                places={places}
+                now={now}
+                askTarget={askTarget}
+                onClearTarget={() => setAskTarget(null)}
+                hidden={hidden.hidden}
+                onHide={(id) => {
+                  hidden.hide(id);
+                  alerts.dismiss();
+                }}
+                onShowHidden={hidden.showAll}
+                offDuty={myShown === 'ikke_pa_jobb'}
+                onStart={() => {
+                  // Første gang (eller sted «Annet»): spør hvor man er med en gang.
+                  if (me.place === 'annet') setShowPlace(true);
+                  write(() => setMyStatus(team, uid, 'ledig'));
+                }}
+                onSetPlace={(p) => setMyPlace(team, uid, p)}
+                onAddPlace={(name) => addPlace(team, uid, name, places)}
+                onSetStatus={(st) => {
+                  tapFeedback();
+                  return setMyStatus(team, uid, st);
+                }}
+                onSetCanTake={(n) => setMyCanTake(team, uid, n)}
+                onSetCanHelp={(on) => setMyCanHelp(team, uid, on)}
+                onAskMember={(memberUid, name) => {
+                  setAskTarget({ uid: memberUid, name, offer: true });
+                  scrollRef.current?.scrollTo({ y: 0, animated: true });
+                }}
+              />
+
+              <Card style={styles.listCard}>
+                <Text style={styles.listTitle} accessibilityRole="header">
+                  Kolleger
+                </Text>
+                <ColleagueList
+                  members={shownMembers}
+                  tab={tab}
+                  onTab={setTab}
+                  places={places}
+                  myUid={uid}
+                  now={now}
+                  planText={planText}
+                  onAsk={
+                    hasActiveRequest || myShown === 'ikke_pa_jobb'
+                      ? undefined
+                      : (m) => {
+                          setAskTarget({ uid: m.uid, name: m.displayName });
+                          scrollRef.current?.scrollTo({ y: 0, animated: true });
+                        }
+                  }
+                />
+              </Card>
+            </View>
+          </>
+        )}
       </ScrollView>
       {showAskBar && askWinY !== null && (
         <View style={[styles.askBar, { bottom: navSpace + 8 }]} pointerEvents="box-none">
