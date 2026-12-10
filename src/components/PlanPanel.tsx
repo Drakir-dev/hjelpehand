@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Dropdown } from '@/components/Dropdown';
-import { PlaceButtons } from '@/components/PlaceButtons';
+import { PlaceButtons, RoomRow } from '@/components/PlaceButtons';
 import { ChevronDown, Icon } from '@/components/icons';
 import { BigButton, SectionLabel, colors, radius } from '@/components/ui';
 import {
@@ -285,7 +285,7 @@ export function PlanPanel({
                 </View>
               </>
             )}
-            {roomDropdown(clinicPick.room ?? c.place, (room) =>
+            {roomChoice(clinicPick.room ?? c.place, (room) =>
               setClinicPick({ ...clinicPick, room }),
             )}
             <BigButton
@@ -332,27 +332,9 @@ export function PlanPanel({
    * «Rom (frivillig)» for postene, så en fast avtale kan sette meg i riktig rom når den starter.
    * Rommet velges her og ikke i «Hvor er du?» i toppen (Rikard 10. des). value = hele sted-id-en.
    */
-  function roomDropdown(value: string, onChange: (id: string) => void) {
-    const { base, room } = splitRoom(value);
-    const count = places.find((p) => p.id === base)?.rom ?? 0;
-    if (count === 0) return null;
-    return (
-      <>
-        <Text style={styles.small}>Rom (frivillig)</Text>
-        <Dropdown
-          label="Rom"
-          value={room ?? 0}
-          options={[
-            { value: 0, label: 'Uten rom' },
-            ...Array.from({ length: count }, (_, i) => ({
-              value: i + 1,
-              label: `Rom ${String(i + 1).padStart(2, '0')}`,
-            })),
-          ]}
-          onChange={(n) => onChange(withRoom(base, n === 0 ? null : n))}
-        />
-      </>
-    );
+  function roomChoice(value: string, onChange: (id: string) => void) {
+    // Romknapper på én rad som i «Be om hjelp» (Rikard 10. des: nedtrekket var knotete).
+    return <RoomRow places={places} current={value} onSelect={onChange} label="Rom (frivillig)" />;
   }
 
   function chips<T extends string | number>(
@@ -591,7 +573,7 @@ export function PlanPanel({
                     setDraft((cur) => (cur ? { ...cur, place: id } : cur));
                   }}
                 />
-                {roomDropdown(d.place, (place) => set({ place }))}
+                {roomChoice(d.place, (place) => set({ place }))}
               </>
             )}
 

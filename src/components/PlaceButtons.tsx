@@ -207,16 +207,19 @@ export function RoomRow({
   places,
   current,
   onSelect,
+  label,
 }: {
   places: Place[];
   current: string;
   onSelect: (id: string) => void;
+  /** Liten overskrift over raden (valgfri). */
+  label?: string;
 }) {
   const { base, room } = splitRoom(current);
   const count = places.find((p) => p.id === base)?.rom ?? 0;
   if (count === 0) return null;
   const choices: (number | null)[] = [null, ...Array.from({ length: count }, (_, i) => i + 1)];
-  return (
+  const row = (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
@@ -246,6 +249,13 @@ export function RoomRow({
         );
       })}
     </ScrollView>
+  );
+  if (!label) return row;
+  return (
+    <View style={styles.roomBox}>
+      <Text style={styles.hint}>{label}</Text>
+      {row}
+    </View>
   );
 }
 
