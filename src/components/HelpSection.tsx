@@ -1302,8 +1302,17 @@ export function HelpSection({
           </View>
         ))}
 
-      {!offDuty && !confirm && !askTarget && dipsRow()}
       {!offDuty && !confirm && !askTarget && capacityCard()}
+      {/* DIPS har egen overskrift og plass under «Jeg kan hjelpe», så linja ikke ser ut som en
+          del av hjelpeknappene (Rikard 9. des). */}
+      {!offDuty && !confirm && !askTarget && (
+        <View style={styles.dipsSection}>
+          <Text style={styles.heading} accessibilityRole="header">
+            DIPS
+          </Text>
+          {dipsRow()}
+        </View>
+      )}
     </View>
   );
 }
@@ -1457,6 +1466,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   undoButtonText: { ...font.body, fontWeight: '700', color: '#FFFFFF' },
+  dipsSection: { gap: 8, marginTop: 12 },
   dipsRow: {
     flexDirection: 'row',
     alignItems: 'center',
