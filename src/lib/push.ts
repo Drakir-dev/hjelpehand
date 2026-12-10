@@ -27,6 +27,7 @@ export async function disablePush(_team: string, _uid: string): Promise<void> {}
 export async function syncPush(_team: string, _uid: string): Promise<void> {}
 export function notifyPush(_team: string, _id: string, _event: PushEvent): void {}
 export function notifyChat(_team: string, _n: ChatNotify): void {}
+export function notifyNewMember(_team: string): void {}
 export async function getChatPref(_team: string, _uid: string): Promise<ChatPref | null> {
   return null;
 }

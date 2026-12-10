@@ -1,10 +1,12 @@
 // Lesing og skriving av medlemmer. Skriver bare når brukeren trykker (aldri i løkke).
 import {
   collection,
+  deleteDoc,
   deleteField,
   doc,
   onSnapshot,
   serverTimestamp,
+  setDoc,
   updateDoc,
   type DocumentSnapshot,
 } from 'firebase/firestore';
@@ -31,6 +33,8 @@ export type Member = {
   canHelp?: boolean;
   /** Egen farge på rundingen (Rikard 10. des), id fra PERSON_COLORS. */
   color?: string;
+  /** Ny som venter på at admin godtar (gjennomgang 10. des). Vises ikke for teamet. */
+  pending?: boolean;
 };
 
 function toDate(value: unknown): Date {
@@ -56,6 +60,7 @@ function toMember(snap: DocumentSnapshot): Member | null {
     canTake: typeof d.canTake === 'number' && d.canTake > 0 ? d.canTake : undefined,
     canHelp: d.canHelp === true ? true : undefined,
     color: typeof d.color === 'string' && d.color ? d.color : undefined,
+    pending: d.pending === true ? true : undefined,
   };
 }
 
@@ -166,4 +171,57 @@ export function resetForNewDay(team: string, uid: string) {
     workDay: workDayFor(),
     updatedAt: serverTimestamp(),
   });
+}
+
+// ---------- Godkjenning og sperring (gjennomgang 10. des) ----------
+
+/** Admin godtar en ny kollega. */
+export function approveMember(team: string, uid: string) {
+  return updateDoc(memberRef(team, uid), { pending: deleteField() });
+}
+
+/** Admin sperrer en bruker (kan ikke bli med igjen fra samme telefon) og fjerner den. */
+export async function blockMember(team: string, uid: string, name: string) {
+  await setDoc(doc(db, 'teams', team, 'blocked', uid), {
+    name: name.slice(0, 30),
+    at: serverTimestamp(),
+  });
+  await deleteDoc(doc(db, 'teams', team, 'pushSubs', uid)).catch(() => {});
+  await deleteDoc(doc(db, 'teams', team, 'recovery', uid)).catch(() => {});
+  await deleteDoc(memberRef(team, uid));
+}
+
+export function unblockMember(team: string, uid: string) {
+  return deleteDoc(doc(db, 'teams', team, 'blocked', uid));
+}
+
+export type Blocked = { uid: string; name: string };
+
+/** Sperrede brukere. Bare for admin (andre får ikke lese). */
+export function useBlocked(team: string, enabled: boolean): Blocked[] {
+  const [list, setList] = useState<Blocked[]>([]);
+  useEffect(() => {
+    if (!enabled) return;
+    return onSnapshot(
+      collection(db, 'teams', team, 'blocked'),
+      (snap) => setList(snap.docs.map((d) => ({ uid: d.id, name: String(d.data().name ?? '') }))),
+      reportListenError,
+    );
+  }, [team, enabled]);
+  return list;
+}
+
+/** Mitt eget dokument mens jeg venter på godkjenning: true = venter, false = godtatt, null = fjernet. */
+export function useMyPending(team: string, uid: string): boolean | null | undefined {
+  const [state, setState] = useState<boolean | null | undefined>(undefined);
+  useEffect(
+    () =>
+      onSnapshot(
+        memberRef(team, uid),
+        (snap) => setState(snap.exists() ? snap.data().pending === true : null),
+        () => {},
+      ),
+    [team, uid],
+  );
+  return state;
 }

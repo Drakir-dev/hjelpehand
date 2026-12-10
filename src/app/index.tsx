@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { HomeScreen } from '@/components/HomeScreen';
+import { PendingScreen } from '@/components/PendingScreen';
 import { colors } from '@/components/ui';
 import { WelcomeScreen } from '@/components/WelcomeScreen';
 import { isSwitchingAccount, loadMembership, normalizeTeamCode, type Membership } from '@/lib/team';
@@ -69,6 +70,10 @@ export default function StartScreen() {
 
   if (phase.kind === 'velkommen') {
     return <WelcomeScreen uid={uid} inviteCode={inviteCode} onJoined={refresh} />;
+  }
+
+  if (phase.membership.pending) {
+    return <PendingScreen uid={uid} membership={phase.membership} onChanged={refresh} />;
   }
 
   return <HomeScreen uid={uid} membership={phase.membership} onLeft={refresh} />;

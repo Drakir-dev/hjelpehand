@@ -17,7 +17,8 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   «📤 Del invitasjonslenke» under ⚙ deler lenken (telefonens delemeny) eller kopierer den
   (`src/lib/invite.ts`, valgt 8. des).
   `place` valideres i reglene bare som form (`^[a-z0-9_]{1,24}$`), så `places.ts` kan endres fritt.
-- `teams/{teamCode}/members/{uid}`: `{ displayName, status, place, updatedAt, workDay, joinedAt, phone?, canTake?, canHelp?, color? }`
+- `teams/{teamCode}/members/{uid}`: `{ displayName, status, place, updatedAt, workDay, joinedAt, phone?, canTake?, canHelp?, color?, pending? }`. `pending: true` = ny som venter på godkjenning (10. des).
+- `teams/{teamCode}/blocked/{uid}`: `{ name, at }`. Sperret bruker kan ikke bli med igjen. Bare admin leser og skriver (10. des).
   - `color` (Rikard 10. des): egen farge på rundingen, bare navnene i `PERSON_COLORS` (`src/config/theme.ts`); reglene har samme liste (en test sjekker at de er like).
   - canTake: «Kan ta X pasienter» (1–6), merke i kollegalisten. Fjernes ved nattlig nullstilling.
   - phone: frivillig, 8–15 siffer (kan starte med +), lagres uten mellomrom. Vises som «Ring»-knapp

@@ -13,16 +13,23 @@ service cloud.firestore {
       return /databases/$(database)/documents/teams/$(team);
     }
 
+    // Medlem = har medlemsdokument og er godkjent. Nye står som `pending: true` til admin
+    // godtar dem (gjennomgang 10. des), og ser ingenting av teamet før det.
     function isMember(team) {
       return signedIn()
-        && exists(/databases/$(database)/documents/teams/$(team)/members/$(request.auth.uid));
+        && exists(/databases/$(database)/documents/teams/$(team)/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/teams/$(team)/members/$(request.auth.uid)).data.get('pending', false) == false;
+    }
+
+    function admins(team) {
+      return get(teamPath(team)).data.get('admins', []);
     }
 
     // Admin for teamet: uid står i listen `admins` i team-dokumentet. Listen settes for hånd
     // i Firebase-konsollen (appen kan aldri skrive team-dokumentet).
     function isAdmin(team) {
       return isMember(team)
-        && request.auth.uid in get(teamPath(team)).data.get('admins', []);
+        && request.auth.uid in admins(team);
     }
 
     // Fritekst må ikke inneholde noe som ligner et fødselsnummer (samme sjekk som src/lib/privacy.ts).
@@ -109,7 +116,7 @@ service cloud.firestore {
 
     // Felles kontroll av et medlemsdokument: bare kjente felt, gyldige verdier og servertid.
     function validMember(d) {
-      return d.keys().hasOnly(['displayName', 'status', 'place', 'updatedAt', 'workDay', 'joinedAt', 'phone', 'canTake', 'canHelp', 'color'])
+      return d.keys().hasOnly(['displayName', 'status', 'place', 'updatedAt', 'workDay', 'joinedAt', 'phone', 'canTake', 'canHelp', 'color', 'pending'])
         && d.keys().hasAll(['displayName', 'status', 'place', 'updatedAt', 'workDay', 'joinedAt'])
         && d.displayName is string
         && d.displayName.trim().size() >= 1
@@ -129,7 +136,9 @@ service cloud.firestore {
         // «Kan hjelpe» (Rikard 9. des): bare true.
         && (!('canHelp' in d) || d.canHelp == true)
         // Egen farge på rundingen (Rikard 10. des): bare navn fra PERSON_COLORS i src/config/theme.ts.
-        && (!('color' in d) || d.color in ['bla', 'indigo', 'lilla', 'rosa', 'petrol', 'oransje', 'brun', 'skifer']);
+        && (!('color' in d) || d.color in ['bla', 'indigo', 'lilla', 'rosa', 'petrol', 'oransje', 'brun', 'skifer'])
+        // Venter på godkjenning fra admin: bare true eller ikke satt.
+        && (!('pending' in d) || d.pending == true);
     }
 
     // «Angre» / «Jeg kan likevel ikke» (Rikard 9. des): hjelper nr. i tar seg selv ut av
@@ -170,19 +179,48 @@ service cloud.firestore {
         allow get: if signedIn() && (uid == request.auth.uid || isMember(team));
         allow list: if isMember(team);
 
+        // Bli med: ikke sperret, og står som «venter på godkjenning» til admin godtar
+        // (gjennomgang 10. des). Admin selv, og team uten admin, slipper å vente.
         allow create: if signedIn()
           && uid == request.auth.uid
           && exists(teamPath(team))
+          && !exists(/databases/$(database)/documents/teams/$(team)/blocked/$(uid))
           && validMember(request.resource.data)
-          && request.resource.data.joinedAt == request.time;
+          && request.resource.data.joinedAt == request.time
+          && (request.resource.data.get('pending', false) == true
+                || admins(team).size() == 0
+                || uid in admins(team));
 
+        // Eget dokument. Kan ikke godkjenne seg selv.
         allow update: if signedIn()
           && uid == request.auth.uid
           && validMember(request.resource.data)
-          && request.resource.data.joinedAt == resource.data.joinedAt;
+          && request.resource.data.joinedAt == resource.data.joinedAt
+          && request.resource.data.get('pending', false) == resource.data.get('pending', false);
+
+        // Admin godtar en ny kollega: bare `pending` fjernes.
+        allow update: if isAdmin(team)
+          && resource.data.get('pending', false) == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pending'])
+          && !('pending' in request.resource.data);
 
         // Eget dokument, eller en admin som rydder bort gamle eller falske medlemmer.
         allow delete: if signedIn() && (uid == request.auth.uid || isAdmin(team));
+      }
+
+      // Sperrede brukere (gjennomgang 10. des): admin avviser eller fjerner noen som ikke hører
+      // til. Dokument-id = uid. Sperret uid kan ikke bli med igjen. Bare admin leser og endrer.
+      match /blocked/{uid} {
+        allow read: if isAdmin(team);
+        allow create: if isAdmin(team)
+          && uid != request.auth.uid
+          && request.resource.data.keys().hasOnly(['name', 'at'])
+          && request.resource.data.keys().hasAll(['name', 'at'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 30
+          && request.resource.data.at == request.time;
+        allow update: if false;
+        allow delete: if isAdmin(team);
       }
 
       // Gjenopprettingskode (Rikard 9. des): én per medlem, dokument-id = uid. Bare eieren

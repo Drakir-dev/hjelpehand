@@ -18,6 +18,7 @@ import { ColleagueCard } from '@/components/ColleagueCard';
 import { colleagueSummary } from '@/lib/colleagueSummary';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { HelpSection } from '@/components/HelpSection';
+import { WaitingMembers } from '@/components/WaitingMembers';
 import { OldMeCard } from '@/components/OldMeCard';
 import { PlaceButtons } from '@/components/PlaceButtons';
 import { PlanPanel } from '@/components/PlanPanel';
@@ -74,7 +75,10 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   const now = useNow();
   const today = workDayFor(now);
   const me = useMyMember(team, uid);
-  const members = useAllMembers(team);
+  const allMembers = useAllMembers(team);
+  // Nye som venter på godkjenning vises ikke for teamet, bare som kort for admin.
+  const members = allMembers.filter((m) => !m.pending);
+  const waiting = membership.isAdmin ? allMembers.filter((m) => m.pending) : [];
   const places = useTeamPlaces(team);
   // Kolleger som ikke har brukt appen på 14 dager skjules (admin ser dem under ⚙).
   const activeMembers = members.filter((m) => m.uid === uid || !isInactive(m.updatedAt, now));
@@ -376,6 +380,8 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
 
             <View style={styles.column}>
               <ConnectionBanner problem={problem} onReload={onLeft} />
+
+              <WaitingMembers team={team} waiting={waiting} now={now} />
 
               {oldMe && (
                 <OldMeCard

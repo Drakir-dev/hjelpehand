@@ -157,6 +157,14 @@ export function notifyChat(team: string, n: ChatNotify): void {
   post({ team, event: 'chat', ...n });
 }
 
+/** Ny kollega venter på godkjenning: varsle admin (én gang per økt). */
+let newMemberSent = false;
+export function notifyNewMember(team: string): void {
+  if (newMemberSent) return;
+  newMemberSent = true;
+  post({ team, event: 'medlem' });
+}
+
 /** Mitt valg for chatvarsel (lagret sammen med abonnementet). null = varsler er av. */
 export async function getChatPref(team: string, uid: string): Promise<ChatPref | null> {
   const snap = await getDoc(subRef(team, uid)).catch(() => null);
