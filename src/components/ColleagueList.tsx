@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { Avatar, CallButton, colors } from '@/components/ui';
@@ -64,8 +63,7 @@ export function ColleagueList({
     { id: 'alle', label: `Alle (${scope.length})` },
     { id: 'ledige', label: `Ledige (${free.length})` },
   ];
-  /** Usikker og Borte samles nederst i en gruppe som er lukket til man åpner den. */
-  const [showInactive, setShowInactive] = useState(false);
+  /** Usikker og Borte samles nederst under egen overskrift. */
   const isActive = (r: { shown: ShownStatus }) =>
     r.shown !== 'usikker' && r.shown !== 'ikke_pa_jobb';
   const inactive = tab === 'ledige' ? [] : rows.filter((r) => !isActive(r));
@@ -164,25 +162,17 @@ export function ColleagueList({
               : 'Ingen andre på jobb nå.'}
         </Text>
       )}
-      {activeRows.length === 0 && inactive.length > 0 && (
-        <Text style={styles.empty}>Ingen andre er aktive akkurat nå.</Text>
-      )}
       {activeRows.map((r, i) => renderRow(r, i))}
+      {/* Ett nivå (Rikard 10. des): «Alle kolleger» er allerede et nedtrekk, så Usikker og Borte
+          vises med en gang under en enkel overskrift, ikke i en egen lukket gruppe. */}
       {inactive.length > 0 && (
-        <Pressable
-          accessibilityRole="button"
-          aria-expanded={showInactive}
-          onPress={() => setShowInactive((v) => !v)}
-          style={({ pressed }) => [styles.groupHead, pressed && { opacity: 0.8 }]}>
-          <Text style={styles.groupHeadText}>
-            {showInactive ? '▾' : '▸'} Ikke aktive nå ({inactive.length})
-          </Text>
-          <Text style={styles.groupHint} numberOfLines={2}>
-            {showInactive ? 'Skjul' : 'Usikker og Borte'}
-          </Text>
-        </Pressable>
+        <Text
+          style={[styles.groupHead, activeRows.length === 0 && styles.groupHeadFirst]}
+          accessibilityRole="header">
+          Ikke aktive nå ({inactive.length})
+        </Text>
       )}
-      {showInactive && inactive.map((r, i) => renderRow(r, i))}
+      {inactive.map((r, i) => renderRow(r, i))}
     </View>
   );
 }
@@ -215,18 +205,16 @@ const styles = StyleSheet.create({
   where: { ...font.body, fontWeight: '600', color: colors.text2, flexShrink: 1 },
   time: { ...font.small, color: colors.muted },
   groupHead: {
-    minHeight: 48,
-    flexWrap: 'wrap',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
+    ...font.small,
+    fontWeight: '700',
+    color: colors.text3,
     borderTopWidth: 1,
     borderTopColor: colors.border,
-    paddingTop: 4,
+    paddingTop: 12,
+    paddingBottom: 2,
+    marginTop: 4,
   },
-  groupHeadText: { ...font.body, fontWeight: '700', color: colors.text3 },
-  groupHint: { ...font.small, color: colors.muted, flexShrink: 1 },
+  groupHeadFirst: { borderTopWidth: 0, paddingTop: 0, marginTop: 0 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
