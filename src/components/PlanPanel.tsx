@@ -23,6 +23,7 @@ import {
   durationText,
   hasPlace,
   expiredItems,
+  isDoneFor,
   occursOn,
   repeatText,
   itemName,
@@ -53,6 +54,8 @@ type Props = {
   onOpenCalendar?: () => void;
   /** Kort tekst om teamet denne uka, f.eks. «Julelunsj i dag · 2 borte». */
   calendarSub?: string;
+  /** Klokka nå (oppdateres jevnlig), for å skjule ferdige avtaler. */
+  now: Date;
 };
 
 type Draft = {
@@ -95,6 +98,7 @@ export function PlanPanel({
   onAddPlace,
   onOpenCalendar,
   calendarSub,
+  now,
 }: Props) {
   const [draft, setDraft] = useState<Draft | null>(null);
   /** «+ Legg til aktivitet» er åpnet (maler og egen avtale vises). */
@@ -123,7 +127,9 @@ export function PlanPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const todays = items.filter((i) => occursOn(i, today)).sort((a, b) => a.start - b.start);
+  const allToday = items.filter((i) => occursOn(i, today)).sort((a, b) => a.start - b.start);
+  // Ferdige avtaler skjules 30 min etter slutt (Rikard 10. des); bare visning, ingenting slettes.
+  const todays = allToday.filter((i) => !isDoneFor(i, now));
   // Neste 6 dager (i dag står over), én gruppe per dag (avtaler som gjentas står på hver dag de gjelder).
   // «Resten av uka» stopper på søndag; «Neste uke» er mandag–søndag (Rikard 10. des).
   const { rest, next } = weekDays(today);
@@ -682,7 +688,9 @@ export function PlanPanel({
           I dag
         </Text>
         {todays.length === 0 ? (
-          <Text style={styles.empty}>Ingenting i planen i dag.</Text>
+          <Text style={styles.empty}>
+            {allToday.length > 0 ? 'Ingen flere avtaler i dag.' : 'Ingenting i planen i dag.'}
+          </Text>
         ) : (
           todays.map(row)
         )}

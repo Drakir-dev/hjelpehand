@@ -13,6 +13,7 @@ import {
   PLAN_STARTS,
   eventKey,
   expiredItems,
+  isDoneFor,
   itemsForDay,
   planEvents,
   repeatText,
@@ -180,5 +181,22 @@ describe('weekDays', () => {
   });
   it('mandag: seks dager igjen', () => {
     expect(weekDays('2026-12-14').rest).toHaveLength(6);
+  });
+});
+
+describe('isDoneFor', () => {
+  // 10. des 2026 er vintertid: Oslo = UTC + 1.
+  const at = (hhmm: string) => new Date(`2026-12-10T${hhmm}:00+01:00`);
+  const fyskne = { start: 8 * 60 + 30, minutes: 360 }; // 08:30–14:30
+  it('vises til 30 min etter slutt', () => {
+    expect(isDoneFor(fyskne, at('14:45'))).toBe(false);
+    expect(isDoneFor(fyskne, at('15:00'))).toBe(true);
+    expect(isDoneFor(fyskne, at('20:06'))).toBe(true);
+  });
+  it('etter midnatt (før 03.00) er dagens avtaler fortsatt ferdige', () => {
+    expect(isDoneFor(fyskne, new Date('2026-12-11T00:30:00+01:00'))).toBe(true);
+  });
+  it('avtale som ikke har startet er ikke ferdig', () => {
+    expect(isDoneFor({ start: 23 * 60, minutes: 30 }, at('20:00'))).toBe(false);
   });
 });

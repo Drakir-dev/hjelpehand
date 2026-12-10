@@ -61,7 +61,7 @@ import { useNotMe } from '@/lib/duplicatesStore';
 import { recoverAccount, useMyRecoveryCode } from '@/lib/recoveryStore';
 import type { Membership } from '@/lib/team';
 import { useNow } from '@/lib/useNow';
-import { activeItem, busyText, itemsForDay, restOfDayLines } from '@/lib/plan';
+import { activeItem, busyText, isDoneFor, itemsForDay, restOfDayLines } from '@/lib/plan';
 import { useTeamPlan } from '@/lib/planStore';
 import { needsDailyReset, osloMinutes, shownStatus, workDayFor } from '@/lib/workDay';
 import { setErrorReporter } from '@/lib/errorReporter';
@@ -260,7 +260,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   const bottomNav = (
     <BottomNav
       active={navActive}
-      planCount={itemsForDay(myPlan, today).length}
+      planCount={itemsForDay(myPlan, today).filter((i) => !isDoneFor(i, now)).length}
       chatCount={showChat ? 0 : chatUnread}
       bottomInset={insets.bottom}
       onPress={onNav}
@@ -372,6 +372,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
               onAddPlace={(name) => addPlace(team, uid, name, places)}
               onOpenCalendar={() => setShowChat('calendar')}
               calendarSub={todayEntries.length ? `I dag: ${daySummary(todayEntries)}` : undefined}
+              now={now}
             />
           </View>
         ) : (

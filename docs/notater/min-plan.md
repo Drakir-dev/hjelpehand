@@ -13,6 +13,8 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   (forklaring om påminnelser), «I dag»-kort med «+ Legg til» (åpner skjemaet direkte),
   «Resten av uka» (bare til og med søndag, skjules når tom), «Neste uke» (mandag–søndag, «og senere»
   når det finnes engangsavtaler lenger frem; begge lukket, `weekDays` i `plan.ts`), «Faste møter og poliklinikker» (lukket, ett trykk legger inn).
+  Ferdige avtaler skjules fra «I dag» (og tallet i bunnmenyen) 30 min etter sluttid (`isDoneFor`,
+  Rikard 10. des); bare visning, ingenting slettes. Da står «Ingen flere avtaler i dag».
   Ingen «Lukk». Strek-ikoner (`pin`, `note`, `info`, `calendar`, `people`) i stedet for emoji;
   typene i nedtrekket er bare tekst. `PlanPrompt` vises både på Hjem og Min plan. Punktene under
   om 📋, «+ Legg til aktivitet» og ⓘ er erstattet av dette.
