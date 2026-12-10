@@ -1,4 +1,4 @@
-// «Slå på varsler»: kort på hovedskjermen (til man har valgt) og linje i ⚙ Innstillinger.
+// «Slå på varsler»: kort på hovedskjermen (til man har valgt) og egen side under Meny → Varsler.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -72,7 +72,7 @@ export function PushControl({ team, uid, variant }: Props) {
     if (hidden !== false || state !== 'off') return null;
     return (
       <Card style={styles.prompt}>
-        <Text style={styles.title}>🔔 Få varsel selv om telefonen er låst</Text>
+        <Text style={styles.title}>Få varsel selv om telefonen er låst</Text>
         <Text style={styles.text}>
           Da får du beskjed når noen trenger hjelp og før det som står i planen din, også med appen
           lukket.
@@ -93,7 +93,7 @@ export function PushControl({ team, uid, variant }: Props) {
 
   return (
     <View style={styles.settings}>
-      {state === 'on' && <Text style={styles.ok}>✓ Varsler på låst skjerm er på.</Text>}
+      {state === 'on' && <Text style={styles.ok}>Varsler på låst skjerm er på.</Text>}
       {state === 'needs_homescreen' && (
         <Text style={styles.text}>{homescreenHelp(deviceKind())}</Text>
       )}

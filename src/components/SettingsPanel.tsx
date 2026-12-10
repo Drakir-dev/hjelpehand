@@ -1,10 +1,16 @@
-import { useState } from 'react';
+// Meny-fanen (Rikard 10. des: «veldig rotete, alt glir inn i hverandre, mange emojier»).
+// Egen side med tre grupper (Deg, Teamet, Verktøy). Hver ting er én rad med strek-ikon, navn,
+// nåverdi og pil; trykk åpner en liten egen side med skjemaet og forklaringen.
+// Skisse: https://claude.ai/artifact/1CwvvBtGiAmgM8guqjHRt1
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AdminMembers } from '@/components/AdminMembers';
-import { FeedbackSection } from '@/components/FeedbackSection';
+import { AdminFeedback, FeedbackSection } from '@/components/FeedbackSection';
+import { ChevronLeft, Icon, type IconName } from '@/components/icons';
 import { PushControl } from '@/components/PushControl';
-import { BigButton, colors, radius, shadow } from '@/components/ui';
+import { BigButton, colors, radius } from '@/components/ui';
+import { useFeedback } from '@/lib/feedbackStore';
 import { renameMe, setMyPhone, type Member } from '@/lib/members';
 import { cleanPhone, formatPhone, isValidPhone } from '@/lib/phone';
 import { removePlace, type Place } from '@/lib/places';
@@ -25,277 +31,695 @@ type Props = {
   /** Gjenopprettingskoden min (undefined = laster, null = kunne ikke hentes). */
   recoveryCode?: string | null;
   places: Place[];
-  /** Admin ser «Fjern kolleger». */
+  /** Admin ser «Kolleger» og «Tilbakemeldinger». */
   isAdmin: boolean;
   members: Member[];
   now: Date;
   onTestAlert: () => void;
-  onClose: () => void;
   onLeft: () => void;
+  /** Kalles når en underside åpnes eller lukkes (HomeScreen ruller til toppen). */
+  onPageChange?: () => void;
 };
 
-export function SettingsPanel({
-  team,
-  teamName,
-  uid,
-  currentName,
-  currentPhone,
-  recoveryCode,
-  places,
-  isAdmin,
-  members,
-  now,
-  onTestAlert,
-  onClose,
-  onLeft,
-}: Props) {
-  const customPlaces = places.filter((p) => p.custom);
-  const [name, setName] = useState(currentName);
-  const [phone, setPhone] = useState(currentPhone ? formatPhone(currentPhone) : '');
-  const [confirmLeave, setConfirmLeave] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [inviteMsg, setInviteMsg] = useState<string | null>(null);
+type Page =
+  | 'meny'
+  | 'profil'
+  | 'varsler'
+  | 'utseende'
+  | 'kode'
+  | 'inviter'
+  | 'steder'
+  | 'kolleger'
+  | 'innboks'
+  | 'tilbakemelding';
+
+/** Én farge per gruppe (ikon på lys flate, virker i lys og mørk modus). */
+const GROUP = {
+  deg: { fg: colors.link, bg: colors.primarySoft },
+  team: { fg: colors.green, bg: colors.greenTint },
+  verktoy: { fg: colors.purple, bg: colors.purpleBg },
+};
+
+export function SettingsPanel(props: Props) {
+  const { team, teamName, uid, currentName, currentPhone, recoveryCode, places, isAdmin } = props;
+  const { members, now, onTestAlert, onLeft } = props;
+  const [page, setPageState] = useState<Page>('meny');
+  const setPage = (p: Page) => {
+    setPageState(p);
+    props.onPageChange?.();
+  };
   const [theme, setTheme] = useState<ThemeMode>(getThemeMode);
-  const [codeCopied, setCodeCopied] = useState(false);
+  const customPlaces = places.filter((p) => p.custom);
+  // Bare admin lytter på tilbakemeldingene (for «2 nye» på raden).
+  const feedback = useFeedback(team, isAdmin);
+  const freshFeedback = feedback.filter((f) => !f.done).length;
+  const back = () => setPage('meny');
 
-  async function copyCode() {
-    if (!recoveryCode || typeof navigator === 'undefined' || !navigator.clipboard) return;
-    try {
-      await navigator.clipboard.writeText(formatRecoveryCode(recoveryCode));
-      setCodeCopied(true);
-    } catch {
-      setCodeCopied(false);
-    }
+  if (page === 'profil') {
+    return (
+      <SubPage title="Navn og telefon" onBack={back}>
+        <ProfileForm team={team} uid={uid} currentName={currentName} currentPhone={currentPhone} />
+      </SubPage>
+    );
   }
-
-  function chooseTheme(mode: ThemeMode) {
-    setThemeMode(mode);
-    setTheme(mode);
+  if (page === 'varsler') {
+    return (
+      <SubPage title="Varsler" onBack={back}>
+        <View style={styles.card}>
+          <PushControl team={team} uid={uid} variant="settings" />
+          <Text style={styles.hint}>
+            Med varsler på låst skjerm får du beskjed når noen trenger hjelp, også når appen er
+            lukket. Ha telefonen på lyd. iPhone kan ikke vibrere fra nettleseren.
+          </Text>
+        </View>
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Prøv lyden</Text>
+          <Text style={styles.hint}>
+            Sjekker lyd og banner mens appen er åpen. Varsel på låst skjerm prøver du ved å låse
+            telefonen og be en kollega sende en forespørsel.
+          </Text>
+          <BigButton title="Test varsel" variant="secondary" onPress={onTestAlert} />
+        </View>
+      </SubPage>
+    );
   }
-
-  const nameChanged = name.trim().length > 0 && name.trim() !== currentName;
-
-  async function saveName() {
-    setBusy(true);
-    setMessage(null);
-    try {
-      await renameMe(team, uid, name);
-      onClose();
-    } catch {
-      setMessage('Kunne ikke lagre navnet. Sjekk at du er på nett.');
-    } finally {
-      setBusy(false);
-    }
+  if (page === 'utseende') {
+    return (
+      <SubPage title="Utseende" onBack={back}>
+        <View style={styles.card} accessibilityRole="radiogroup">
+          {(Object.keys(THEME_LABELS) as ThemeMode[]).map((m, i) => {
+            const on = theme === m;
+            return (
+              <View key={m}>
+                {i > 0 && <View style={styles.lineFull} />}
+                <Pressable
+                  accessibilityRole="radio"
+                  aria-checked={on}
+                  onPress={() => {
+                    setThemeMode(m);
+                    setTheme(m);
+                  }}
+                  style={({ pressed }) => [styles.choice, pressed && styles.pressed]}>
+                  <Text style={[styles.rowLabel, on && { color: colors.primaryDark }]}>
+                    {THEME_LABELS[m]}
+                  </Text>
+                  <View style={[styles.radio, on && styles.radioOn]}>
+                    {on && <View style={styles.radioDot} />}
+                  </View>
+                </Pressable>
+              </View>
+            );
+          })}
+        </View>
+        <Text style={styles.note}>«Som telefonen» blir mørk når telefonen er i mørk modus.</Text>
+      </SubPage>
+    );
   }
-
-  const phoneClean = cleanPhone(phone);
-  const phoneChanged = phoneClean !== (currentPhone ?? '');
-  const phoneOk = phoneClean === '' || isValidPhone(phoneClean);
-
-  async function savePhone() {
-    if (!phoneOk) {
-      setMessage('Skriv et telefonnummer med 8 til 15 siffer.');
-      return;
-    }
-    setBusy(true);
-    setMessage(null);
-    try {
-      await setMyPhone(team, uid, phoneClean);
-      setMessage(phoneClean ? 'Nummeret er lagret.' : 'Nummeret er fjernet.');
-    } catch {
-      setMessage('Kunne ikke lagre nummeret. Sjekk at du er på nett.');
-    } finally {
-      setBusy(false);
-    }
+  if (page === 'kode') {
+    return (
+      <SubPage title="Gjenopprettingskode" onBack={back}>
+        <RecoveryCode code={recoveryCode} />
+      </SubPage>
+    );
   }
-
-  async function leave() {
-    setBusy(true);
-    setMessage(null);
-    try {
-      await leaveTeam(uid, team);
-      onLeft();
-    } catch {
-      setMessage('Kunne ikke forlate teamet. Sjekk at du er på nett.');
-      setBusy(false);
-    }
+  if (page === 'inviter') {
+    return (
+      <SubPage title="Inviter kolleger" onBack={back}>
+        <InviteCard team={team} teamName={teamName} />
+      </SubPage>
+    );
   }
-
-  async function invite() {
-    setInviteMsg(null);
-    try {
-      const r = await shareInvite(team, teamName);
-      if (r === 'kopiert') setInviteMsg('Lenken er kopiert. Lim den inn i en SMS eller e-post.');
-    } catch {
-      setInviteMsg(`Kunne ikke dele. Lenken er: https://hjelphand.web.app/?team=${team}`);
-    }
+  if (page === 'steder') {
+    return (
+      <SubPage title="Steder teamet har lagt til" onBack={back}>
+        <PlacesCard team={team} places={customPlaces} />
+      </SubPage>
+    );
+  }
+  if (page === 'kolleger' && isAdmin) {
+    return (
+      <SubPage title="Kolleger" onBack={back}>
+        <View style={styles.card}>
+          <AdminMembers team={team} myUid={uid} members={members} now={now} />
+        </View>
+      </SubPage>
+    );
+  }
+  if (page === 'innboks' && isAdmin) {
+    return (
+      <SubPage title="Tilbakemeldinger" onBack={back}>
+        <View style={styles.card}>
+          <AdminFeedback team={team} now={now} alwaysOpen />
+        </View>
+      </SubPage>
+    );
+  }
+  if (page === 'tilbakemelding') {
+    return (
+      <SubPage title="Forslag eller feil?" onBack={back}>
+        <View style={styles.card}>
+          <FeedbackSection
+            team={team}
+            uid={uid}
+            name={currentName}
+            isAdmin={false}
+            now={now}
+            startOpen
+          />
+        </View>
+      </SubPage>
+    );
   }
 
   return (
-    <View style={styles.panel}>
-      <Text style={styles.heading}>Innstillinger</Text>
-
-      <Text style={styles.label}>Testbank Fysio</Text>
-      <Text style={styles.hint}>
-        Tester med normverdier og ferdig tekst til DIPS. Åpnes i nettleseren.
+    <View style={styles.page}>
+      <Text style={styles.pageTitle} accessibilityRole="header">
+        Meny
       </Text>
-      <BigButton title="🧪 Åpne Testbank" variant="secondary" onPress={openTestbank} />
 
-      <FeedbackSection team={team} uid={uid} name={currentName} isAdmin={isAdmin} now={now} />
-
-      <Text style={styles.label}>Inviter kolleger</Text>
-      <Text style={styles.hint}>
-        Send lenken bare til teamet. Den som åpner den, skriver bare navnet sitt.
-      </Text>
-      <BigButton title="📤 Del invitasjonslenke" onPress={invite} />
-      {inviteMsg && <Text style={styles.hint}>{inviteMsg}</Text>}
-
-      <Text style={styles.label}>Navnet ditt</Text>
-      <TextInput
-        style={styles.input}
-        value={name}
-        onChangeText={setName}
-        maxLength={MAX_NAME_LENGTH}
-        autoCorrect={false}
-        autoComplete="off"
-      />
-      <BigButton title="Lagre navn" onPress={saveName} disabled={!nameChanged} busy={busy} />
-
-      <Text style={styles.label}>Telefonnummer (frivillig)</Text>
-      <Text style={styles.hint}>Bare teamet ser det, og kan trykke «Ring» ved navnet ditt.</Text>
-      <TextInput
-        style={styles.input}
-        value={phone}
-        onChangeText={setPhone}
-        placeholder="f.eks. 912 34 567"
-        keyboardType="phone-pad"
-        inputMode="tel"
-        autoComplete="tel"
-        maxLength={20}
-      />
-      <BigButton
-        title={phoneClean === '' && currentPhone ? 'Fjern nummer' : 'Lagre nummer'}
-        onPress={savePhone}
-        disabled={!phoneChanged}
-        busy={busy}
-      />
-
-      <Text style={styles.label}>🔑 Din gjenopprettingskode</Text>
-      <Text style={styles.hint}>
-        Bytter du telefon, eller må du bli med på nytt? Trykk «Har du vært med før?» når du blir
-        med, og skriv koden. Da får du tilbake alt: Min plan, meldinger og innstillinger.
-      </Text>
-      <View style={styles.codeBox}>
-        <Text style={styles.code} selectable accessibilityLabel="Gjenopprettingskode">
-          {recoveryCode === undefined
-            ? '…'
-            : recoveryCode === null
-              ? 'Kunne ikke hente koden'
-              : formatRecoveryCode(recoveryCode)}
-        </Text>
-      </View>
-      <Text style={styles.hint}>
-        Ta skjermbilde eller skriv koden i Notater. Ikke del den: den som har koden, kan bruke appen
-        som deg. Mister du den, kan admin se den.
-      </Text>
-      {recoveryCode && (
-        <BigButton
-          title={codeCopied ? '✓ Koden er kopiert' : 'Kopier koden'}
-          variant="secondary"
-          onPress={copyCode}
-        />
-      )}
-
-      <Text style={styles.label}>Varsler</Text>
-      <PushControl team={team} uid={uid} variant="settings" />
-      <Text style={styles.hint}>
-        «Test varsel» sjekker bare lyd og banner mens appen er åpen. Varsel på låst skjerm prøver du
-        ved å låse telefonen og be en kollega sende en forespørsel. Ha telefonen på lyd. iPhone kan
-        ikke vibrere fra nettleseren.
-      </Text>
-      <BigButton title="🔔 Test varsel" variant="secondary" onPress={onTestAlert} />
-
-      {themeChoiceAvailable && (
-        <>
-          <Text style={styles.label}>Utseende</Text>
-          <Text style={styles.hint}>«Som telefonen» blir mørk når telefonen er i mørk modus.</Text>
-          <View style={styles.themeRow} accessibilityRole="radiogroup">
-            {(Object.keys(THEME_LABELS) as ThemeMode[]).map((m) => {
-              const on = theme === m;
-              return (
-                <Pressable
-                  key={m}
-                  accessibilityRole="radio"
-                  aria-checked={on}
-                  onPress={() => chooseTheme(m)}
-                  style={({ pressed }) => [
-                    styles.themeChip,
-                    on && styles.themeChipOn,
-                    pressed && { opacity: 0.7 },
-                  ]}>
-                  <Text style={[styles.themeText, on && styles.themeTextOn]}>
-                    {m === 'light' ? '☀️ ' : m === 'dark' ? '🌙 ' : '📱 '}
-                    {THEME_LABELS[m]}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </>
-      )}
-
-      {customPlaces.length > 0 && (
-        <View style={styles.places}>
-          <Text style={styles.label}>Steder teamet har lagt til</Text>
-          {customPlaces.map((p) => (
-            <View key={p.id} style={styles.placeRow}>
-              <Text style={styles.placeName}>{p.navn}</Text>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() =>
-                  removePlace(team, p.id).catch(() => setMessage('Kunne ikke fjerne stedet.'))
-                }
-                style={({ pressed }) => [styles.removeButton, pressed && { opacity: 0.6 }]}>
-                <Text style={styles.removeText}>Fjern</Text>
-              </Pressable>
-            </View>
-          ))}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${currentName}. Endre navn og telefon.`}
+        onPress={() => setPage('profil')}
+        style={({ pressed }) => [styles.profile, pressed && styles.pressed]}>
+        <View style={styles.avatar}>
+          <Text style={styles.avatarText}>{initials(currentName)}</Text>
         </View>
-      )}
-
-      {isAdmin && <AdminMembers team={team} myUid={uid} members={members} now={now} />}
-
-      {confirmLeave ? (
-        <View style={styles.confirm}>
-          <Text style={styles.confirmText}>
-            Vil du forlate teamet? Dine data slettes, og du må bruke lenken for å bli med igjen.
+        <View style={{ flex: 1 }}>
+          <Text style={styles.profileName} numberOfLines={1}>
+            {currentName}
           </Text>
-          <BigButton title="Ja, forlat teamet" onPress={leave} busy={busy} />
-          <BigButton title="Avbryt" variant="secondary" onPress={() => setConfirmLeave(false)} />
+          <Text style={styles.hint} numberOfLines={1}>
+            {teamName}
+            {currentPhone ? ` · ${formatPhone(currentPhone)}` : ''}
+          </Text>
         </View>
-      ) : (
-        <BigButton
-          title="Forlat teamet"
-          variant="secondary"
-          onPress={() => setConfirmLeave(true)}
-        />
-      )}
+        <Icon name="chevronRight" color={colors.link} size={20} />
+      </Pressable>
 
-      {message && <Text style={styles.error}>{message}</Text>}
-      <BigButton title="Lukk" variant="secondary" onPress={onClose} />
+      <Group title="Deg">
+        <Row
+          icon="user"
+          color={GROUP.deg}
+          label="Navn og telefon"
+          onPress={() => setPage('profil')}
+        />
+        <Row icon="bell" color={GROUP.deg} label="Varsler" onPress={() => setPage('varsler')} />
+        {themeChoiceAvailable && (
+          <Row
+            icon="contrast"
+            color={GROUP.deg}
+            label="Utseende"
+            value={THEME_LABELS[theme]}
+            onPress={() => setPage('utseende')}
+          />
+        )}
+        <Row
+          icon="key"
+          color={GROUP.deg}
+          label="Gjenopprettingskode"
+          value="Vis"
+          onPress={() => setPage('kode')}
+        />
+      </Group>
+
+      <Group title="Teamet">
+        <Row
+          icon="userPlus"
+          color={GROUP.team}
+          label="Inviter kolleger"
+          onPress={() => setPage('inviter')}
+        />
+        {customPlaces.length > 0 && (
+          <Row
+            icon="pin"
+            color={GROUP.team}
+            label="Steder teamet har lagt til"
+            value={String(customPlaces.length)}
+            onPress={() => setPage('steder')}
+          />
+        )}
+        {isAdmin && (
+          <Row
+            icon="people"
+            color={GROUP.team}
+            label="Kolleger"
+            sub="Bare admin"
+            value={String(Math.max(0, members.length - 1))}
+            onPress={() => setPage('kolleger')}
+          />
+        )}
+        {isAdmin && (
+          <Row
+            icon="inbox"
+            color={GROUP.team}
+            label="Tilbakemeldinger"
+            sub="Bare admin"
+            badge={
+              freshFeedback > 0
+                ? `${freshFeedback} ${freshFeedback === 1 ? 'ny' : 'nye'}`
+                : undefined
+            }
+            onPress={() => setPage('innboks')}
+          />
+        )}
+      </Group>
+
+      <Group title="Verktøy">
+        <Row
+          icon="testbank"
+          color={GROUP.verktoy}
+          label="Testbank Fysio"
+          sub="Tester og tekst til DIPS. Ny fane."
+          external
+          onPress={openTestbank}
+        />
+        <Row
+          icon="feedback"
+          color={GROUP.verktoy}
+          label="Forslag eller feil?"
+          onPress={() => setPage('tilbakemelding')}
+        />
+      </Group>
+
+      <LeaveTeam uid={uid} team={team} onLeft={onLeft} />
+
       <Text style={styles.uid} selectable>
-        Din bruker-ID: {uid}
+        Bruker-ID: {uid}
       </Text>
     </View>
   );
 }
 
+function initials(name: string) {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() ?? '')
+      .join('') || '?'
+  );
+}
+
+/** Overskrift utenfor kortet, og et hvitt kort med rader og skillelinjer. */
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  const rows = (Array.isArray(children) ? children : [children]).filter(Boolean);
+  return (
+    <View style={styles.group}>
+      <Text style={styles.groupTitle} accessibilityRole="header">
+        {title}
+      </Text>
+      <View style={styles.groupCard}>
+        {rows.map((r, i) => (
+          <View key={i}>
+            {i > 0 && <View style={styles.line} />}
+            {r}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function Row({
+  icon,
+  color,
+  label,
+  sub,
+  value,
+  badge,
+  external,
+  onPress,
+}: {
+  icon: IconName;
+  color: { fg: string; bg: string };
+  label: string;
+  sub?: string;
+  value?: string;
+  badge?: string;
+  external?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole={external ? 'link' : 'button'}
+      accessibilityLabel={[label, sub, value, badge].filter(Boolean).join('. ')}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      <View style={[styles.iconCircle, { backgroundColor: color.bg }]}>
+        <Icon name={icon} color={color.fg} size={20} />
+      </View>
+      <View style={styles.rowText}>
+        <Text style={styles.rowLabel}>{label}</Text>
+        {sub && <Text style={styles.rowSub}>{sub}</Text>}
+      </View>
+      {value && <Text style={styles.rowValue}>{value}</Text>}
+      {badge && (
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>{badge}</Text>
+        </View>
+      )}
+      <Icon name={external ? 'external' : 'chevronRight'} color={colors.link} size={18} />
+    </Pressable>
+  );
+}
+
+/** Egen liten side: tilbake til Meny øverst, så tittel og innhold. */
+function SubPage({
+  title,
+  onBack,
+  children,
+}: {
+  title: string;
+  onBack: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <View style={styles.page}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Tilbake til Meny"
+        onPress={onBack}
+        style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
+        <ChevronLeft color={colors.link} size={20} />
+        <Text style={styles.backText}>Meny</Text>
+      </Pressable>
+      <Text style={styles.pageTitle} accessibilityRole="header">
+        {title}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+/** Navn og telefon i ett skjema med én «Lagre». */
+function ProfileForm({
+  team,
+  uid,
+  currentName,
+  currentPhone,
+}: {
+  team: string;
+  uid: string;
+  currentName: string;
+  currentPhone?: string;
+}) {
+  const [name, setName] = useState(currentName);
+  const [phone, setPhone] = useState(currentPhone ? formatPhone(currentPhone) : '');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const nameChanged = name.trim().length > 0 && name.trim() !== currentName;
+  const phoneClean = cleanPhone(phone);
+  const phoneChanged = phoneClean !== (currentPhone ?? '');
+  const phoneOk = phoneClean === '' || isValidPhone(phoneClean);
+
+  async function save() {
+    setMessage(null);
+    setError(null);
+    if (!phoneOk) {
+      setError('Skriv et telefonnummer med 8 til 15 siffer.');
+      return;
+    }
+    if (!nameChanged && !phoneChanged) {
+      setMessage('Ingen endringer å lagre.');
+      return;
+    }
+    setBusy(true);
+    try {
+      if (nameChanged) await renameMe(team, uid, name);
+      if (phoneChanged) await setMyPhone(team, uid, phoneClean);
+      setMessage('Lagret.');
+    } catch {
+      setError('Kunne ikke lagre. Sjekk at du er på nett.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <View style={styles.card}>
+        <Text style={styles.cardTitle} nativeID="navn-label">
+          Navnet ditt
+        </Text>
+        <TextInput
+          style={styles.input}
+          value={name}
+          onChangeText={setName}
+          maxLength={MAX_NAME_LENGTH}
+          autoCorrect={false}
+          autoComplete="off"
+          accessibilityLabel="Navnet ditt"
+        />
+        <Text style={styles.hint}>Ikke skriv pasientinformasjon.</Text>
+        <Text style={[styles.cardTitle, { marginTop: 8 }]}>
+          Telefonnummer <Text style={styles.optional}>(frivillig)</Text>
+        </Text>
+        <TextInput
+          style={styles.input}
+          value={phone}
+          onChangeText={setPhone}
+          placeholder="f.eks. 912 34 567"
+          placeholderTextColor={colors.muted}
+          keyboardType="phone-pad"
+          inputMode="tel"
+          autoComplete="tel"
+          maxLength={20}
+          accessibilityLabel="Telefonnummer, frivillig"
+        />
+        <Text style={styles.hint}>
+          Bare teamet ser det, og kan trykke «Ring» ved navnet ditt. Tøm feltet for å fjerne det.
+        </Text>
+      </View>
+      <BigButton title="Lagre" onPress={save} busy={busy} />
+      {message && <Text style={styles.ok}>{message}</Text>}
+      {error && <Text style={styles.error}>{error}</Text>}
+    </>
+  );
+}
+
+/** Koden vises først etter et trykk (den kan brukes til å logge inn som deg). */
+function RecoveryCode({ code }: { code?: string | null }) {
+  const [shown, setShown] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  async function copy() {
+    if (!code || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(formatRecoveryCode(code));
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  return (
+    <>
+      <View style={styles.card}>
+        <Text style={styles.hint}>
+          Bytter du telefon, eller må du bli med på nytt? Trykk «Har du vært med før?» når du blir
+          med, og skriv koden. Da får du tilbake alt: Min plan, meldinger og innstillinger.
+        </Text>
+        {shown ? (
+          <View style={styles.codeBox}>
+            <Text style={styles.code} selectable accessibilityLabel="Gjenopprettingskode">
+              {code === undefined
+                ? '…'
+                : code === null
+                  ? 'Kunne ikke hente koden'
+                  : formatRecoveryCode(code)}
+            </Text>
+          </View>
+        ) : (
+          <BigButton title="Vis koden" onPress={() => setShown(true)} />
+        )}
+        {shown && code && (
+          <BigButton
+            title={copied ? 'Koden er kopiert' : 'Kopier koden'}
+            variant="secondary"
+            onPress={copy}
+          />
+        )}
+      </View>
+      <Text style={styles.note}>
+        Ta skjermbilde eller skriv koden i Notater. Ikke del den: den som har koden, kan bruke appen
+        som deg. Mister du den, kan admin se den.
+      </Text>
+    </>
+  );
+}
+
+function InviteCard({ team, teamName }: { team: string; teamName: string }) {
+  const [msg, setMsg] = useState<string | null>(null);
+  async function invite() {
+    setMsg(null);
+    try {
+      const r = await shareInvite(team, teamName);
+      if (r === 'kopiert') setMsg('Lenken er kopiert. Lim den inn i en SMS eller e-post.');
+    } catch {
+      setMsg(`Kunne ikke dele. Lenken er: https://hjelphand.web.app/?team=${team}`);
+    }
+  }
+  return (
+    <View style={styles.card}>
+      <Text style={styles.hint}>
+        Send lenken bare til teamet. Den som åpner den, skriver bare navnet sitt.
+      </Text>
+      <BigButton title="Del invitasjonslenke" onPress={invite} />
+      {msg && <Text style={styles.hint}>{msg}</Text>}
+    </View>
+  );
+}
+
+function PlacesCard({ team, places }: { team: string; places: Place[] }) {
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <>
+      <View style={styles.groupCard}>
+        {places.length === 0 && (
+          <Text style={[styles.hint, { padding: 16 }]}>Ingen egne steder.</Text>
+        )}
+        {places.map((p, i) => (
+          <View key={p.id}>
+            {i > 0 && <View style={styles.lineFull} />}
+            <View style={styles.placeRow}>
+              <Text style={styles.rowLabel}>{p.navn}</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Fjern ${p.navn}`}
+                onPress={() =>
+                  removePlace(team, p.id).catch(() => setError('Kunne ikke fjerne stedet.'))
+                }
+                style={({ pressed }) => [styles.removeButton, pressed && styles.pressed]}>
+                <Text style={styles.removeText}>Fjern</Text>
+              </Pressable>
+            </View>
+          </View>
+        ))}
+      </View>
+      <Text style={styles.note}>Nye steder legges til med «+ Nytt sted» når du velger sted.</Text>
+      {error && <Text style={styles.error}>{error}</Text>}
+    </>
+  );
+}
+
+function LeaveTeam({ uid, team, onLeft }: { uid: string; team: string; onLeft: () => void }) {
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function leave() {
+    setBusy(true);
+    setError(null);
+    try {
+      await leaveTeam(uid, team);
+      onLeft();
+    } catch {
+      setError('Kunne ikke forlate teamet. Sjekk at du er på nett.');
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View style={styles.groupCard}>
+      {confirm ? (
+        <View style={styles.confirm}>
+          <Text style={styles.body}>
+            Vil du forlate teamet? Dine data slettes, og du må bruke lenken for å bli med igjen.
+          </Text>
+          <BigButton title="Ja, forlat teamet" onPress={leave} busy={busy} />
+          <BigButton title="Avbryt" variant="secondary" onPress={() => setConfirm(false)} />
+          {error && <Text style={styles.error}>{error}</Text>}
+        </View>
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setConfirm(true)}
+          style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+          <View style={[styles.iconCircle, { backgroundColor: colors.redBg }]}>
+            <Icon name="leave" color={colors.danger} size={20} />
+          </View>
+          <Text style={[styles.rowLabel, { color: colors.danger }]}>Forlat teamet</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  panel: { gap: 12, padding: 18, borderRadius: radius.lg, backgroundColor: colors.card, ...shadow },
-  heading: { ...font.title, color: colors.text },
-  label: { ...font.body, fontWeight: '600', color: colors.text },
-  hint: { ...font.body, color: colors.muted, marginTop: -6 },
+  page: { gap: 12 },
+  pageTitle: { ...font.display, color: colors.text },
+  pressed: { opacity: 0.7 },
+  profile: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 14,
+    borderRadius: radius.lg,
+    backgroundColor: colors.card,
+    marginBottom: 4,
+  },
+  avatar: {
+    width: 52,
+    height: 52,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: { ...font.title, color: colors.primaryDark },
+  profileName: { ...font.heading, color: colors.text },
+  group: { gap: 8, marginTop: 4 },
+  groupTitle: { ...font.heading, color: colors.text, paddingHorizontal: 4 },
+  groupCard: { borderRadius: radius.lg, backgroundColor: colors.card, paddingVertical: 4 },
+  line: { height: 1, backgroundColor: colors.border, marginLeft: 64 },
+  lineFull: { height: 1, backgroundColor: colors.border },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 60,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  iconCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowText: { flex: 1 },
+  rowLabel: { ...font.body, fontWeight: '700', color: colors.text, flexShrink: 1 },
+  rowSub: { ...font.small, color: colors.muted },
+  rowValue: { ...font.small, color: colors.muted },
+  badge: {
+    borderRadius: radius.pill,
+    backgroundColor: colors.warningBg,
+    borderWidth: 1,
+    borderColor: colors.warningBorder,
+    paddingHorizontal: 10,
+    paddingVertical: 2,
+  },
+  badgeText: { ...font.small, fontWeight: '700', color: colors.text },
+  back: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    minHeight: 48,
+    alignSelf: 'flex-start',
+    paddingRight: 12,
+  },
+  backText: { ...font.body, fontWeight: '700', color: colors.link },
+  card: { gap: 10, padding: 16, borderRadius: radius.lg, backgroundColor: colors.card },
+  cardTitle: { ...font.body, fontWeight: '700', color: colors.text },
+  optional: { ...font.body, color: colors.muted },
+  body: { ...font.body, color: colors.text },
+  hint: { ...font.small, color: colors.muted },
+  note: { ...font.small, color: colors.muted, paddingHorizontal: 4 },
   input: {
     minHeight: 52,
     borderWidth: 1.5,
@@ -306,6 +730,23 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     color: colors.text,
   },
+  choice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 52,
+  },
+  radio: {
+    width: 24,
+    height: 24,
+    borderRadius: radius.pill,
+    borderWidth: 2,
+    borderColor: colors.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioOn: { borderColor: colors.primary },
+  radioDot: { width: 12, height: 12, borderRadius: radius.pill, backgroundColor: colors.primary },
   codeBox: {
     borderRadius: radius.md,
     borderWidth: 2,
@@ -315,37 +756,18 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
   },
-  code: { fontSize: 28, fontWeight: '800', letterSpacing: 3, color: colors.text },
-  themeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  themeChip: {
-    flexGrow: 1,
-    minHeight: 48,
-    paddingHorizontal: 12,
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  themeChipOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  themeText: { ...font.body, fontWeight: '700', color: colors.text },
-  themeTextOn: { color: colors.primaryDark },
-  places: { gap: 8 },
+  code: { ...font.display, letterSpacing: 3, color: colors.text },
   placeRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.input,
-    borderRadius: radius.sm,
-    paddingLeft: 14,
-    minHeight: 52,
+    paddingLeft: 16,
+    minHeight: 56,
   },
-  placeName: { ...font.heading, color: colors.text, flexShrink: 1 },
   removeButton: { minHeight: 48, minWidth: 72, alignItems: 'center', justifyContent: 'center' },
   removeText: { ...font.body, fontWeight: '700', color: colors.danger },
-  confirm: { gap: 10, padding: 14, borderRadius: radius.md, backgroundColor: colors.warningBg },
-  confirmText: { ...font.body, color: colors.text },
+  confirm: { gap: 10, padding: 14 },
+  ok: { ...font.body, fontWeight: '600', color: colors.link },
   error: { ...font.body, color: colors.danger },
-  uid: { ...font.label, color: colors.muted, textAlign: 'center' },
+  uid: { ...font.label, color: colors.muted, textAlign: 'center', marginTop: 4 },
 });
