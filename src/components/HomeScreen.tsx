@@ -265,12 +265,32 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
       setShowChat('chat');
       return;
     }
-    setShowPlan(t === 'plan' ? !showPlan : false);
+    // Min plan og Meny er egne sider (10. des); trykk på samme fane igjen blir stående.
+    setShowPlan(t === 'plan');
     // Meny er en egen side (10. des). Trykk på Meny igjen går tilbake til Meny-forsiden.
     setShowSettings(t === 'meny');
     if (t === 'meny') setMenyKey((k) => k + 1);
     scrollRef.current?.scrollTo({ y: 0, animated: true });
   };
+
+  // Påminnelser fra planen (banner, lyd og «Sett meg Opptatt») på både Hjem og Min plan.
+  const planPrompt = (
+    <PlanPrompt
+      team={team}
+      uid={uid}
+      items={myPlan}
+      today={today}
+      now={now}
+      placeName={(id) => placeNameFrom(places, id)}
+      showBanner={alerts.show}
+      onStatus={async (st, place) => {
+        await write(async () => {
+          if (place) await setMyPlace(team, uid, place);
+          await setMyStatus(team, uid, st);
+        });
+      }}
+    />
+  );
 
   return (
     <SafeAreaView style={styles.safe} edges={['left', 'right']}>
@@ -317,6 +337,21 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
               now={now}
               onLeft={onLeft}
               onPageChange={() => scrollRef.current?.scrollTo({ y: 0, animated: false })}
+            />
+          </View>
+        ) : showPlan ? (
+          // Min plan er en egen side med bare planene (Rikard 10. des), som Meny.
+          <View style={[styles.column, { paddingTop: insets.top + 20 }]}>
+            <ConnectionBanner problem={problem} onReload={onLeft} />
+            {planPrompt}
+            <PlanPanel
+              team={team}
+              uid={uid}
+              items={myPlan}
+              places={places}
+              today={today}
+              myPlace={me.place}
+              onAddPlace={(name) => addPlace(team, uid, name, places)}
             />
           </View>
         ) : (
@@ -390,34 +425,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
                 </Card>
               )}
 
-              {showPlan && (
-                <PlanPanel
-                  team={team}
-                  uid={uid}
-                  items={myPlan}
-                  places={places}
-                  today={today}
-                  myPlace={me.place}
-                  onAddPlace={(name) => addPlace(team, uid, name, places)}
-                  onClose={() => setShowPlan(false)}
-                />
-              )}
-
-              <PlanPrompt
-                team={team}
-                uid={uid}
-                items={myPlan}
-                today={today}
-                now={now}
-                placeName={(id) => placeNameFrom(places, id)}
-                showBanner={alerts.show}
-                onStatus={async (st, place) => {
-                  await write(async () => {
-                    if (place) await setMyPlace(team, uid, place);
-                    await setMyStatus(team, uid, st);
-                  });
-                }}
-              />
+              {planPrompt}
 
               <PushControl team={team} uid={uid} variant="prompt" />
 

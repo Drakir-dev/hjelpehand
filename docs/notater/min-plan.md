@@ -8,6 +8,13 @@ description: Les når du endrer Min plan, påminnelser eller poliklinikk-/møtel
 Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med dato og hvem som valgte.
 
 ## Dagens plan (valgt 8. des, del 1)
+- **Egen side (Rikard 10. des):** «Min plan» i bunnmenyen åpner en egen side med bare planene, i
+  samme stil som Meny (ikke lenger et kort oppå Hjem). Rekkefølge: tittel + dato + info-ikon
+  (forklaring om påminnelser), «I dag»-kort med «+ Legg til» (åpner skjemaet direkte),
+  «Resten av uka» (lukket), «Faste møter og poliklinikker» (lukket, ett trykk legger inn).
+  Ingen «Lukk». Strek-ikoner (`pin`, `note`, `info`, `calendar`, `people`) i stedet for emoji;
+  typene i nedtrekket er bare tekst. `PlanPrompt` vises både på Hjem og Min plan. Punktene under
+  om 📋, «+ Legg til aktivitet» og ⓘ er erstattet av dette.
 - Ligger i bakgrunnen: 📋 «Min plan» i toppen åpner «Min plan» (`PlanPanel.tsx`), med tallet på dagens
   avtaler. Faste valg i to grupper, «Faste møter» og «Poliklinikker», ligger bak «+ Legg til aktivitet».
   Oversikten (Rikard 9. des: «ting flyter inni hverandre»): «I dag · onsdag» er et eget farget felt

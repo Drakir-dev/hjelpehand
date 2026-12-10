@@ -1,10 +1,11 @@
-// «📋 Min plan» (valgt 8. des): ligger i bakgrunnen bak 📋 i toppen. Legg inn møter, poliklinikk
+// «Min plan» (valgt 8. des), egen side fra bunnmenyen (10. des). Legg inn møter, poliklinikk,
 // fleks og huskelapper med få trykk (bare en kort, frivillig tittel som fritekst). Påminnelsene vises på hovedskjermen (PlanPrompt).
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Dropdown } from '@/components/Dropdown';
-import { BigButton, SectionLabel, colors, radius, shadow } from '@/components/ui';
+import { ChevronDown, Icon } from '@/components/icons';
+import { BigButton, SectionLabel, colors, radius } from '@/components/ui';
 import {
   HUSK_MINUTES,
   MAX_PLAN_TITLE,
@@ -47,7 +48,6 @@ type Props = {
   today: string;
   myPlace: string;
   onAddPlace: (name: string) => Promise<string>;
-  onClose: () => void;
 };
 
 type Draft = {
@@ -80,16 +80,7 @@ const TITLE_EXAMPLES: Record<PlanType, string> = {
   annet: 'Kurs, Veiledning',
 };
 
-export function PlanPanel({
-  team,
-  uid,
-  items,
-  places,
-  today,
-  myPlace,
-  onAddPlace,
-  onClose,
-}: Props) {
+export function PlanPanel({ team, uid, items, places, today, myPlace, onAddPlace }: Props) {
   const [draft, setDraft] = useState<Draft | null>(null);
   /** «+ Legg til aktivitet» er åpnet (maler og egen avtale vises). */
   const [adding, setAdding] = useState(false);
@@ -165,9 +156,17 @@ export function PlanPanel({
           <View style={styles.flex}>
             <Text style={styles.itemName}>{itemName(i)}</Text>
             {i.type === 'husk' ? (
-              <Text style={styles.itemSub}>📝 Huskelapp</Text>
+              <View style={styles.subRow}>
+                <Icon name="note" color={colors.muted} size={14} />
+                <Text style={styles.itemSub}>Huskelapp</Text>
+              </View>
             ) : (
-              place && <Text style={styles.itemSub}>📍 {place}</Text>
+              place && (
+                <View style={styles.subRow}>
+                  <Icon name="pin" color={colors.muted} size={14} />
+                  <Text style={styles.itemSub}>{place}</Text>
+                </View>
+              )
             )}
           </View>
         </Pressable>
@@ -400,7 +399,7 @@ export function PlanPanel({
       <View style={styles.form}>
         <Text style={styles.step}>Ny avtale</Text>
         {chips(
-          PLAN_TYPES.map((t) => ({ id: t.id, label: `${t.emoji} ${t.navn}` })),
+          PLAN_TYPES.map((t) => ({ id: t.id, label: t.navn })),
           d.type,
           (type) => set({ type }),
         )}
@@ -553,28 +552,44 @@ export function PlanPanel({
     );
   }
 
+  /** Nytt skjema: stedet der jeg står nå, ellers «Ingen sted». */
+  function newDraft(): Draft {
+    const base = splitRoom(myPlace).base;
+    return {
+      type: null,
+      place: base !== 'annet' && places.some((p) => p.id === base) ? myPlace : '',
+      title: '',
+      remind: REMIND_BEFORE,
+      start: defaultStart(osloMinutes(new Date())),
+      minutes: 60,
+      repeat: 'once',
+      date: today,
+    };
+  }
+
+  // Egen side (Rikard 10. des): bare planene, i samme stil som Meny. Ingen «Lukk»; bunnmenyen
+  // tar deg tilbake til Hjem.
   return (
-    <View style={styles.card}>
+    <View style={styles.page}>
       <View style={styles.head}>
-        <Text style={[styles.title, styles.flex]} accessibilityRole="header">
-          📋 Min plan
-        </Text>
+        <View style={styles.flex}>
+          <Text style={styles.pageTitle} accessibilityRole="header">
+            Min plan
+          </Text>
+          <Text style={styles.date}>{longDate(today)}</Text>
+        </View>
         {items.length > 0 && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Om påminnelser"
             aria-expanded={showHelp}
             onPress={() => setShowHelp((v) => !v)}
-            style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}>
-            <Text style={styles.linkText}>ⓘ</Text>
+            style={({ pressed }) => [styles.infoBtn, pressed && styles.pressed]}>
+            <View style={[styles.iconCircle, { backgroundColor: colors.primarySoft }]}>
+              <Icon name="info" color={colors.link} size={20} />
+            </View>
           </Pressable>
         )}
-        <Pressable
-          accessibilityRole="button"
-          onPress={onClose}
-          style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}>
-          <Text style={styles.linkText}>Lukk</Text>
-        </Pressable>
       </View>
       {(items.length === 0 || showHelp) && (
         <Text style={styles.help}>
@@ -586,102 +601,121 @@ export function PlanPanel({
 
       {error && <Text style={styles.error}>{error}</Text>}
 
-      <View style={styles.todayBox}>
-        <Text style={styles.todayTitle} accessibilityRole="header">
-          I dag · {WEEKDAY_NAMES[weekdayOf(today) - 1]}
+      <View style={styles.card}>
+        <Text style={styles.cardTitle} accessibilityRole="header">
+          I dag
         </Text>
         {todays.length === 0 ? (
           <Text style={styles.empty}>Ingenting i planen i dag.</Text>
         ) : (
           todays.map(row)
         )}
+        {draft ? (
+          form(draft)
+        ) : (
+          <BigButton title="+ Legg til" onPress={() => setDraft(newDraft())} />
+        )}
       </View>
 
       {weekCount > 0 && (
-        <Pressable
-          accessibilityRole="button"
-          aria-expanded={showWeek}
-          onPress={() => setShowWeek((v) => !v)}
-          style={({ pressed }) => [styles.weekHead, pressed && styles.pressed]}>
-          <Text style={[styles.weekTitle, styles.flex]}>Resten av uka</Text>
-          <Text style={styles.weekCount}>
-            {weekCount} {weekCount === 1 ? 'avtale' : 'avtaler'} {showWeek ? '▴' : '▾'}
-          </Text>
-        </Pressable>
-      )}
-      {showWeek && (
-        <>
-          {week.map((g) => (
-            <View key={g.day} style={styles.dayGroup}>
-              <Text style={styles.dayTitle} accessibilityRole="header">
-                {dayTitle(g.day, today)}
-              </Text>
-              {g.list.map(row)}
+        <View style={styles.card}>
+          <Pressable
+            accessibilityRole="button"
+            aria-expanded={showWeek}
+            accessibilityLabel={`Resten av uka. ${weekCount} ${weekCount === 1 ? 'avtale' : 'avtaler'}.`}
+            onPress={() => setShowWeek((v) => !v)}
+            style={({ pressed }) => [styles.rowHead, pressed && styles.pressed]}>
+            <View style={[styles.iconCircle, { backgroundColor: colors.primarySoft }]}>
+              <Icon name="calendar" color={colors.link} size={20} />
             </View>
-          ))}
-          {later.length > 0 && (
-            <View style={styles.dayGroup}>
-              <Text style={styles.dayTitle} accessibilityRole="header">
-                Senere
+            <View style={styles.flex}>
+              <Text style={styles.rowLabel}>Resten av uka</Text>
+              <Text style={styles.itemSub}>
+                {weekCount} {weekCount === 1 ? 'avtale' : 'avtaler'}
               </Text>
-              {later.map((i) => (
-                <View key={i.id} style={styles.laterItem}>
-                  <Text style={styles.laterDate}>{dateText(i.date ?? today, today)}</Text>
-                  {row(i)}
+            </View>
+            <ChevronDown color={colors.link} size={20} up={showWeek} />
+          </Pressable>
+          {showWeek && (
+            <>
+              {week.map((g) => (
+                <View key={g.day} style={styles.dayGroup}>
+                  <Text style={styles.dayTitle} accessibilityRole="header">
+                    {dayTitle(g.day, today)}
+                  </Text>
+                  {g.list.map(row)}
                 </View>
               ))}
-            </View>
+              {later.length > 0 && (
+                <View style={styles.dayGroup}>
+                  <Text style={styles.dayTitle} accessibilityRole="header">
+                    Senere
+                  </Text>
+                  {later.map((i) => (
+                    <View key={i.id} style={styles.laterItem}>
+                      <Text style={styles.laterDate}>{dateText(i.date ?? today, today)}</Text>
+                      {row(i)}
+                    </View>
+                  ))}
+                </View>
+              )}
+            </>
           )}
-        </>
+        </View>
       )}
+
+      <View style={styles.card}>
+        <Pressable
+          accessibilityRole="button"
+          aria-expanded={adding}
+          onPress={() => setAdding((v) => !v)}
+          style={({ pressed }) => [styles.rowHead, pressed && styles.pressed]}>
+          <View style={[styles.iconCircle, { backgroundColor: colors.purpleBg }]}>
+            <Icon name="people" color={colors.purple} size={20} />
+          </View>
+          <View style={styles.flex}>
+            <Text style={styles.rowLabel}>Faste møter og poliklinikker</Text>
+            <Text style={styles.itemSub}>Legg inn hver uke med ett trykk</Text>
+          </View>
+          <ChevronDown color={colors.link} size={20} up={adding} />
+        </Pressable>
+        {adding && (
+          <>
+            <SectionLabel>Faste møter</SectionLabel>
+            {CLINICS.filter((c) => c.type === 'mote').map(clinicRow)}
+            <SectionLabel>Poliklinikker</SectionLabel>
+            {CLINICS.filter((c) => c.type !== 'mote').map(clinicRow)}
+          </>
+        )}
+      </View>
+
       {items.length > 0 && !picked && (
         <Text style={styles.hint}>Trykk på en avtale for å fjerne den.</Text>
       )}
-
-      {draft ? (
-        form(draft)
-      ) : adding ? (
-        <>
-          <SectionLabel>Legg til aktivitet</SectionLabel>
-          <BigButton
-            title="+ Lag egen avtale"
-            onPress={() =>
-              setDraft({
-                type: null,
-                // Stedet der jeg står nå, ellers «Ingen sted».
-                place:
-                  splitRoom(myPlace).base !== 'annet' &&
-                  places.some((p) => p.id === splitRoom(myPlace).base)
-                    ? myPlace
-                    : '',
-                title: '',
-                remind: REMIND_BEFORE,
-                start: defaultStart(osloMinutes(new Date())),
-                minutes: 60,
-                repeat: 'once',
-                date: today,
-              })
-            }
-          />
-          <Text style={styles.help}>
-            Eller trykk et fast møte eller en poliklinikk, så legges den inn hver uke.
-          </Text>
-          <SectionLabel>Faste møter</SectionLabel>
-          {CLINICS.filter((c) => c.type === 'mote').map(clinicRow)}
-          <SectionLabel>Poliklinikker</SectionLabel>
-          {CLINICS.filter((c) => c.type !== 'mote').map(clinicRow)}
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setAdding(false)}
-            style={({ pressed }) => [styles.link, styles.center, pressed && { opacity: 0.6 }]}>
-            <Text style={styles.linkText}>Ferdig</Text>
-          </Pressable>
-        </>
-      ) : (
-        <BigButton title="+ Legg til aktivitet" onPress={() => setAdding(true)} />
-      )}
     </View>
   );
+}
+
+const MONTHS = [
+  'januar',
+  'februar',
+  'mars',
+  'april',
+  'mai',
+  'juni',
+  'juli',
+  'august',
+  'september',
+  'oktober',
+  'november',
+  'desember',
+];
+
+/** «Torsdag 10. desember». */
+function longDate(day: string): string {
+  const name = WEEKDAY_NAMES[weekdayOf(day) - 1];
+  const [, m, d] = day.split('-');
+  return `${name[0].toUpperCase()}${name.slice(1)} ${Number(d)}. ${MONTHS[Number(m) - 1]}`;
 }
 
 /** «I morgen · torsdag», «Fredag 11.12». */
@@ -701,15 +735,28 @@ const TAG_COLORS: Record<PlanType, { bg: string; fg: string }> = {
 };
 
 const styles = StyleSheet.create({
+  page: { gap: 16 },
   card: {
     borderRadius: radius.lg,
     padding: 16,
     gap: 12,
     backgroundColor: colors.card,
-    ...shadow,
   },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  title: { ...font.title, color: colors.text },
+  head: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  pageTitle: { ...font.display, color: colors.text },
+  date: { ...font.body, color: colors.muted },
+  infoBtn: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  iconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardTitle: { ...font.heading, color: colors.text },
+  rowHead: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
+  rowLabel: { ...font.body, fontWeight: '700', color: colors.text },
+  subRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   help: { ...font.body, color: colors.muted },
   error: { ...font.body, color: colors.danger },
   empty: { ...font.body, color: colors.muted },
@@ -729,24 +776,6 @@ const styles = StyleSheet.create({
   clinicHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
   clinicAction: { ...font.body, fontWeight: '700', color: colors.link },
   clinicDone: { color: colors.green },
-  todayBox: {
-    borderRadius: radius.md,
-    backgroundColor: colors.primarySoft,
-    padding: 12,
-    gap: 8,
-  },
-  todayTitle: { ...font.heading, color: colors.text },
-  weekHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 52,
-    marginTop: 4,
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  weekTitle: { ...font.heading, color: colors.text },
-  weekCount: { ...font.body, fontWeight: '700', color: colors.link },
   dayGroup: { gap: 8, marginTop: 4 },
   dayTitle: { ...font.body, fontWeight: '700', color: colors.text2 },
   laterItem: { gap: 4 },
