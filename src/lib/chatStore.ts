@@ -199,3 +199,33 @@ export function useChatSeen(team: string, uid: string) {
   }, [key]);
   return { seen, markSeen };
 }
+
+/**
+ * «Sett av N» (Rikard 10. des): når hver i teamet sist hadde chatten åpen (servertid).
+ * Lyttes på bare mens chatten er åpen.
+ */
+export function useChatSeenBy(team: string): Record<string, Date> {
+  const [seen, setSeenBy] = useState<Record<string, Date>>({});
+  useEffect(
+    () =>
+      onSnapshot(
+        collection(db, 'teams', team, 'chatSeen'),
+        (snap) => {
+          const out: Record<string, Date> = {};
+          for (const d of snap.docs) {
+            const at = d.data({ serverTimestamps: 'estimate' }).at;
+            if (at instanceof Timestamp) out[d.id] = at.toDate();
+          }
+          setSeenBy(out);
+        },
+        reportListenError,
+      ),
+    [team],
+  );
+  return seen;
+}
+
+/** Lagrer at jeg har sett chatten nå. Én skriving, bare når det er noe nytt å si fra om. */
+export function markChatSeenBy(team: string, uid: string): Promise<void> {
+  return setDoc(doc(db, 'teams', team, 'chatSeen', uid), { at: serverTimestamp() });
+}

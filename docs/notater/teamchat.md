@@ -19,6 +19,11 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   Rikard var usikker på om kalenderen hører til chatten eller Min plan, så den nås fra begge.
   Rikard 10. des («teksten er veldig stor»): tittel `font.title`, meldinger `font.body` (16, ikke fet),
   faner, ukelinje, reaksjoner og små knapper `font.small`, skrivefelt `font.body`.
+- **«Sett av N» (Rikard 10. des, bare antall):** under egne meldinger står «08:22 · Sett av 3» = hvor
+  mange andre som har hatt chatten åpen etter at meldingen kom (`seenCount` i `chat.ts`). Aldri hvem.
+  Lagres i `teams/{team}/chatSeen/{uid}` = `{ at }` (servertid), skrevet når chatten åpnes og når en ny
+  melding kommer mens den er åpen og synlig (`markChatSeenBy`). Eget dokument så `updatedAt` i
+  medlemmet (status-alder) ikke røres. Lyttes på bare mens chatten er åpen.
 - Én felles tråd for teamet, også utenom arbeidstid, i stedet for WhatsApp-gruppen. 💬 i toppen
   (med tall for nye meldinger, «sist sett» huskes lokalt) åpner `ChatScreen.tsx` som egen skjerm.
 - Variant A fra skissen (https://claude.ai/artifact/CK42RStCMEamAZvzhoCY65) med ukelinja

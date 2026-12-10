@@ -45,6 +45,7 @@ import {
   type ChatMsg,
   type TimelineItem,
   REACTIONS,
+  seenCount,
   findMsg,
   firstUnreadIndex,
   msgPreview,
@@ -57,6 +58,7 @@ import {
   addAbsence,
   deleteChat,
   loadMonth,
+  markChatSeenBy,
   removeAbsence,
   reactToAbsence,
   reactToMsg,
@@ -65,6 +67,7 @@ import {
   setOrdnet,
   useAbsences,
   useChatMonths,
+  useChatSeenBy,
 } from '@/lib/chatStore';
 import { osloClock, osloMinutes, workDayFor, type Status } from '@/lib/workDay';
 import { useKeyboardOpen } from '@/lib/keyboard';
@@ -204,6 +207,20 @@ export function ChatScreen({
   useEffect(() => {
     onSeen();
   }, [items.length, onSeen]);
+
+  // «Sett av N» (Rikard 10. des): si fra til teamet at jeg har sett chatten. Én skriving når
+  // chatten åpnes, og igjen bare når en nyere melding kommer mens den er åpen og synlig.
+  const seenBy = useChatSeenBy(team);
+  const lastSeenWrite = useRef(0);
+  const newest = items.length ? items[items.length - 1].at.getTime() : 0;
+  useEffect(() => {
+    const visible = typeof document === 'undefined' || document.visibilityState === 'visible';
+    if (!visible) return;
+    if (lastSeenWrite.current && newest <= lastSeenWrite.current) return;
+    lastSeenWrite.current = Date.now();
+    markChatSeenBy(team, uid).catch(() => {});
+  }, [newest, team, uid]);
+  const memberUids = Object.keys(names);
 
   // Fravær som er over, slettes av eieren (og av admin for hele teamet). Bare noen få, aldri i løkke.
   const cleaned = useRef(false);
@@ -360,6 +377,13 @@ export function ChatScreen({
     }
   }
 
+  /** «Sett av 3» under egne meldinger (bare antall, aldri hvem). */
+  const seenText = (mine: boolean, i: TimelineItem) => {
+    if (!mine) return '';
+    const n = seenCount(i.at, uid, seenBy, memberUids);
+    return n > 0 ? `Sett av ${n}` : '';
+  };
+
   const itemId = (i: TimelineItem) => (i.type === 'msg' ? `m-${i.msg.id}` : `a-${i.abs.id}`);
   const itemUid = (i: TimelineItem) => (i.type === 'msg' ? i.msg.uid : i.abs.uid);
 
@@ -497,7 +521,9 @@ export function ChatScreen({
                   ? `${time} · Sender…`
                   : status === 'slow'
                     ? `${time} · Venter på nett…`
-                    : time}
+                    : seenText(mine, i)
+                      ? `${time} · ${seenText(mine, i)}`
+                      : time}
               </Text>
             )}
           </Wrapper>
