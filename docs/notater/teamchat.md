@@ -109,3 +109,4 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   midnatt, minutes 15–720 (bare med start), to = siste dag (bare uten start, etter day). Alle medlemmer lager; ingen endring; eier eller admin sletter. Passerte slettes når
   kalenderen åpnes (av eier/admin). Logikk i `src/lib/calendar.ts` (med tester), Firestore i
   `src/lib/calendarStore.ts`.
+- **10. des (Rikard: «knotete»):** «Nytt arrangement» i to steg: 1 Hva skjer (forslag går rett videre, eller skriv selv + «Neste»), 2 Når (Hele dagen → «Til og med» i nedtrekk, eller Klokkeslett → «Fra kl.» og «Varighet» i nedtrekk), så Lagre. Dager som er over i inneværende uke skjules helt; eldre uker vises som før.

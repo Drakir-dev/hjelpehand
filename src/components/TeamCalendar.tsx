@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Dropdown } from '@/components/Dropdown';
 import { BigButton, Card, colors, radius, shadow } from '@/components/ui';
 import {
   EVENT_DURATIONS,
@@ -149,6 +150,8 @@ export function TeamCalendar({
         const past = day < today;
         // Helgen vises bare når noe skjer, eller når man legger inn noe der.
         // Dager som er over, vises bare hvis noe skjedde.
+        // Dager som er over i denne uka skjules helt (Rikard 10. des); eldre uker vises som før.
+        if (past && monday >= thisMonday) return null;
         if ((weekend || past) && entries.length === 0 && adding?.day !== day) return null;
         return (
           <Card key={day} style={[styles.day, day === today && styles.dayToday]}>
@@ -361,8 +364,19 @@ export function AddForm({
   const [to, setTo] = useState(day);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  /** Arrangement i to steg: 1 Hva skjer, 2 Når (Rikard 10. des). */
+  const [step, setStep] = useState<1 | 2>(1);
   const short = (d: string) =>
     dayLabel(d, today).replace(/\. (jan|feb|mar|apr|mai|jun|jul|aug|sep|okt|nov|des)$/, '.');
+
+  function next() {
+    const p = titleProblem(title);
+    if (p) {
+      setProblem(p);
+      return;
+    }
+    setStep(2);
+  }
 
   async function save() {
     setProblem(null);
@@ -399,16 +413,26 @@ export function AddForm({
         <Text style={styles.formTitle}>Nytt arrangement</Text>
       )}
 
-      {mode === 'event' ? (
+      {mode === 'event' && step === 1 && (
         <>
+          {/* Steg 1: hva. Trykk på et forslag går rett videre (Rikard 10. des: «knotete»). */}
           <Text style={styles.formLabel}>Hva skjer?</Text>
           <View style={styles.chips} accessibilityRole="radiogroup">
             {EVENT_PRESETS.map((p) => (
-              <Chip key={p} label={p} selected={title === p} onPress={() => setTitle(p)} />
+              <Chip
+                key={p}
+                label={p}
+                selected={title === p}
+                onPress={() => {
+                  setTitle(p);
+                  setProblem(null);
+                  setStep(2);
+                }}
+              />
             ))}
           </View>
           <TextInput
-            value={title}
+            value={EVENT_PRESETS.includes(title) ? '' : title}
             onChangeText={(t) => {
               setTitle(t);
               setProblem(null);
@@ -418,87 +442,97 @@ export function AddForm({
             maxLength={MAX_TITLE}
             style={styles.input}
             accessibilityLabel="Hva skjer"
+            returnKeyType="next"
+            onSubmitEditing={next}
           />
           <Text style={styles.warn}>Ikke skriv pasientinformasjon</Text>
-          {chooseDay && (
-            <>
-              <Text style={styles.formLabel}>Dag</Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.chipRow}>
-                {nextDays(today, 60).map((d) => (
-                  <Chip
-                    key={d}
-                    label={short(d)}
-                    selected={day === d}
-                    onPress={() => {
-                      setDay(d);
-                      if (lastDay < d) setLastDay(d);
-                    }}
-                  />
-                ))}
-              </ScrollView>
-            </>
-          )}
-          <Text style={styles.formLabel}>Klokkeslett</Text>
-          <View style={styles.chips} accessibilityRole="radiogroup">
-            <Chip label="Hele dagen" selected={hour === null} onPress={() => setHour(null)} />
-            {EVENT_HOURS.map((h) => (
-              <Chip
-                key={h}
-                label={String(h).padStart(2, '0')}
-                selected={hour === h}
-                onPress={() => setHour(h)}
-              />
-            ))}
-          </View>
-          {hour !== null && (
-            <View style={styles.chips} accessibilityRole="radiogroup">
-              {EVENT_QUARTERS.map((q) => (
-                <Chip
-                  key={q}
-                  label={`${String(hour).padStart(2, '0')}:${String(q).padStart(2, '0')}`}
-                  selected={quarter === q}
-                  onPress={() => setQuarter(q)}
-                />
-              ))}
-            </View>
-          )}
-          {hour !== null ? (
-            <>
-              <Text style={styles.formLabel}>Hvor lenge?</Text>
-              <View style={styles.chips} accessibilityRole="radiogroup">
-                {EVENT_DURATIONS.map((m) => (
-                  <Chip
-                    key={m}
-                    label={durationText(m)}
-                    selected={minutes === m}
-                    onPress={() => setMinutes(m)}
-                  />
-                ))}
-              </View>
-            </>
-          ) : (
-            <>
-              <Text style={styles.formLabel}>Til og med</Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.chipRow}>
-                {nextDays(day, 14).map((d) => (
-                  <Chip
-                    key={d}
-                    label={d === day ? 'Bare denne dagen' : short(d)}
-                    selected={(lastDay < day ? day : lastDay) === d}
-                    onPress={() => setLastDay(d)}
-                  />
-                ))}
-              </ScrollView>
-            </>
+          {title.trim().length > 0 && !EVENT_PRESETS.includes(title) && (
+            <BigButton title="Neste: Når? ›" onPress={next} />
           )}
         </>
-      ) : (
+      )}
+
+      {mode === 'event' && step === 2 && (
+        <>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Hva: ${title}. Trykk for å endre.`}
+            onPress={() => setStep(1)}
+            style={({ pressed }) => [styles.doneRow, pressed && styles.pressed]}>
+            <Text style={styles.formLabel}>Hva</Text>
+            <Text style={[styles.doneValue]} numberOfLines={1}>
+              {title}
+            </Text>
+            <Text style={styles.addText}>Endre</Text>
+          </Pressable>
+
+          <Text style={styles.formLabel}>Når?</Text>
+          {chooseDay && (
+            <Dropdown
+              label="Dag"
+              value={day}
+              options={nextDays(today, 60).map((d) => ({ value: d, label: short(d) }))}
+              onChange={(d) => {
+                setDay(d);
+                if (lastDay < d) setLastDay(d);
+              }}
+            />
+          )}
+          <View style={styles.chips} accessibilityRole="radiogroup">
+            <Chip label="Hele dagen" selected={hour === null} onPress={() => setHour(null)} />
+            <Chip
+              label="Klokkeslett"
+              selected={hour !== null}
+              onPress={() => hour === null && setHour(10)}
+            />
+          </View>
+          {hour !== null ? (
+            <View style={styles.whenRow}>
+              <View style={styles.whenCell}>
+                <Text style={styles.small}>Fra kl.</Text>
+                <Dropdown
+                  label="Fra klokka"
+                  value={hour * 60 + quarter}
+                  options={EVENT_HOURS.flatMap((h) =>
+                    EVENT_QUARTERS.map((q) => ({
+                      value: h * 60 + q,
+                      label: `${String(h).padStart(2, '0')}:${String(q).padStart(2, '0')}`,
+                    })),
+                  )}
+                  onChange={(m) => {
+                    setHour(Math.floor(m / 60));
+                    setQuarter(m % 60);
+                  }}
+                />
+              </View>
+              <View style={styles.whenCell}>
+                <Text style={styles.small}>Varighet</Text>
+                <Dropdown
+                  label="Varighet"
+                  value={minutes}
+                  options={EVENT_DURATIONS.map((m) => ({ value: m, label: durationText(m) }))}
+                  onChange={setMinutes}
+                />
+              </View>
+            </View>
+          ) : (
+            <View style={styles.whenCell}>
+              <Text style={styles.small}>Til og med</Text>
+              <Dropdown
+                label="Til og med"
+                value={lastDay < day ? day : lastDay}
+                options={nextDays(day, 14).map((d) => ({
+                  value: d,
+                  label: d === day ? 'Bare denne dagen' : short(d),
+                }))}
+                onChange={setLastDay}
+              />
+            </View>
+          )}
+        </>
+      )}
+
+      {mode === 'away' && (
         <>
           <View style={styles.chips} accessibilityRole="radiogroup">
             {ABSENCE_TYPES.map((t) => (
@@ -529,7 +563,7 @@ export function AddForm({
       )}
 
       {problem && <Text style={styles.error}>{problem}</Text>}
-      <BigButton title="Lagre" busy={busy} onPress={save} />
+      {(mode === 'away' || step === 2) && <BigButton title="Lagre" busy={busy} onPress={save} />}
       <BigButton title="Avbryt" variant="secondary" onPress={onCancel} />
     </View>
   );
@@ -604,18 +638,31 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chipRow: { gap: 8, paddingRight: 8 },
   chip: {
-    minHeight: 44,
-    paddingHorizontal: 12,
-    borderRadius: radius.sm,
-    borderWidth: 2,
-    borderColor: colors.border,
+    minHeight: 48,
+    paddingHorizontal: 16,
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
     backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chipOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  chipOn: { borderColor: colors.primary, backgroundColor: colors.primary },
   chipText: { ...font.body, fontWeight: '700', color: colors.text },
-  chipTextOn: { color: colors.primaryDark },
+  chipTextOn: { color: '#FFFFFF' },
+  doneRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 48,
+    paddingHorizontal: 12,
+    borderRadius: radius.sm,
+    backgroundColor: colors.input,
+  },
+  doneValue: { ...font.body, fontWeight: '700', color: colors.text, flex: 1 },
+  whenRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  whenCell: { flexGrow: 1, flexBasis: 120, minWidth: 120, gap: 4 },
+  small: { ...font.small, fontWeight: '700', color: colors.muted },
   input: {
     minHeight: 48,
     borderWidth: 1.5,

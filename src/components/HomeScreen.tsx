@@ -1,5 +1,5 @@
 // Hovedskjermen: hjelp, min status, mitt sted og kollegaer på jobb.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -7,7 +7,6 @@ import {
   StyleSheet,
   Text,
   View,
-  type HostInstance,
   type ScrollViewInstance,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -135,22 +134,6 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
     hidden.ready ? hidden.hidden : null,
   );
   const [error, setError] = useState<string | null>(null);
-  // Fast «Be om hjelp» nederst (valgt 8. des): vises når hjelpetypene er utenfor skjermen.
-  const askRef = useRef<HostInstance>(null);
-  const scrollYRef = useRef(0);
-  // Hvor «Be om hjelp» står på skjermen (y), eller null når den ikke vises.
-  const [askWinY, setAskWinY] = useState<number | null>(null);
-  const [viewH, setViewH] = useState(0);
-  const checkAsk = useCallback(() => {
-    const el = askRef.current;
-    if (!el) {
-      setAskWinY(null);
-      return;
-    }
-    el.measureInWindow((_x: number, y: number, _w: number, h: number) =>
-      setAskWinY(h > 0 ? y : null),
-    );
-  }, []);
   const problem = useConnectionProblem();
 
   // Gammel feil fra forrige gang (f.eks. etter «Forlat teamet») skal ikke henge igjen.
@@ -220,17 +203,8 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
     [],
   );
   const hasActiveRequest = requests.some((r) => r.fromUid === uid && r.state !== 'closed');
-  // Vises når overskriften «Be om hjelp» er under skjermkanten (eller scrollet forbi).
-  // Bunnmenyen dekker nederste del av skjermen.
   const navSpace = NAV_HEIGHT + Math.max(insets.bottom, NAV_GAP);
-  // Ikke over Min plan eller Meny: der er «Be om hjelp» én trykk unna via Hjem (Rikard 10. des:
-  // knappen la seg oppå «+ Legg til aktivitet»).
-  const showAskBar =
-    !showPlan &&
-    !showSettings &&
-    askWinY !== null &&
-    viewH > 0 &&
-    (askWinY + 60 > viewH - navSpace - 80 || askWinY + 120 < 0);
+  // Den faste «Be om hjelp» nederst er fjernet (Rikard 10. des): hjelpetypene står på Hjem.
   // «Spør» fra «Ledige nå» og fra kollegalisten.
   const askColleague =
     hasActiveRequest || myShown === 'ikke_pa_jobb'
@@ -322,20 +296,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
       )}
       <ScrollView
         ref={scrollRef}
-        contentContainerStyle={[
-          styles.scroll,
-          { paddingBottom: navSpace + (showAskBar ? 96 : 32) },
-        ]}
-        scrollEventThrottle={100}
-        onScroll={(e) => {
-          scrollYRef.current = e.nativeEvent.contentOffset.y;
-          checkAsk();
-        }}
-        onContentSizeChange={checkAsk}
-        onLayout={(e) => {
-          setViewH(e.nativeEvent.layout.height);
-          checkAsk();
-        }}>
+        contentContainerStyle={[styles.scroll, { paddingBottom: navSpace + 32 }]}>
         {showSettings ? (
           <View style={[styles.column, { paddingTop: insets.top + 20 }]}>
             <ConnectionBanner problem={problem} onReload={onLeft} />
@@ -453,7 +414,6 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
               {error && <Text style={styles.error}>{error}</Text>}
 
               <HelpSection
-                askRef={askRef}
                 team={team}
                 uid={uid}
                 me={me}
@@ -569,22 +529,6 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
         }
         onClose={() => setOpenUid(null)}
       />
-      {showAskBar && askWinY !== null && (
-        <View style={[styles.askBar, { bottom: navSpace + 8 }]} pointerEvents="box-none">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Be om hjelp. Går til hjelpetypene."
-            onPress={() =>
-              scrollRef.current?.scrollTo({
-                y: Math.max(0, scrollYRef.current + askWinY - 16),
-                animated: true,
-              })
-            }
-            style={({ pressed }) => [styles.askBarButton, pressed && { opacity: 0.85 }]}>
-            <Text style={styles.askBarText}>Be om hjelp</Text>
-          </Pressable>
-        </View>
-      )}
       {bottomNav}
     </SafeAreaView>
   );
@@ -600,24 +544,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   scroll: { gap: 16 },
-  askBar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    paddingHorizontal: 16,
-    alignItems: 'center',
-  },
-  askBarButton: {
-    width: '100%',
-    maxWidth: 528,
-    minHeight: 56,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
-    ...shadow,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  askBarText: { color: '#FFFFFF', ...font.heading },
   top: { maxWidth: 560, width: '100%', alignSelf: 'center' },
   column: {
     paddingHorizontal: 16,
