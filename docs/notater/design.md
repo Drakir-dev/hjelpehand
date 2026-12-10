@@ -18,7 +18,7 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 - **Bunnmeny (Rikard 9. des, idé fra Samønsk):** `BottomNav.tsx` er en flytende hvit pille nederst
   med Hjem · Min plan · Chat · Meny (strek-ikon + tekst, tall for dagens avtaler og nye meldinger).
   Fast bakgrunn bak pillen. «Be om hjelp»-knappen nederst vises ikke når Min plan eller Meny er åpen
-  (Rikard 10. des: den la seg oppå «+ Legg til aktivitet»). Min plan og Meny åpner panelene øverst på hjem som før; Chat åpner chatskjermen (der vises ikke
+  (Rikard 10. des: den la seg oppå «+ Legg til aktivitet»). Min plan åpner panelet øverst på hjem; Meny er en egen side (se under); Chat åpner chatskjermen (der vises ikke
   menyen). Den faste «Be om hjelp»-knappen står rett over bunnmenyen. Chatten har også tekst under knappene (Kalender,
   Søk, Varsler); tilbake er en tydelig pil ‹ rett før tittelen, som i WhatsApp (Rikard 9. des: den runde
   knappen med tynn ← så rar ut; `ChevronLeft` i icons.tsx). 📅 betyr bare teamkalenderen; Min plan bruker 📋 overalt. Under: smal statusstripe med fire valg
@@ -81,3 +81,11 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   rett i komponentene: legg en ny farge i begge paletter. Hvit tekst på farget knapp (`'#FFFFFF'`) og
   statusfargene er like i begge moduser. `colors.primary` er for flater, `colors.link` for blå tekst.
   `public/index.html` har `color-scheme: light dark`, så Samsung/Chrome ikke mørklegger appen selv.
+- **Meny (Rikard 10. des: «rotete, alt glir i hverandre, mange emojier»):** `SettingsPanel.tsx` er
+  en egen side uten den blå toppen og uten Hjem-innhold under. Profilkort øverst, så gruppene Deg
+  (blå), Teamet (grønn) og Verktøy (lilla) med overskrift utenfor hvite kort. Én rad per ting
+  (strek-ikon i sirkel, navn, nåverdi, pil) som åpner en liten underside med «‹ Meny» øverst.
+  Ingen emoji og ingen «Lukk». Gjenopprettingskoden vises først etter «Vis koden». Admin-radene
+  (Kolleger, Tilbakemeldinger) vises bare for admin. Skisse:
+  https://claude.ai/artifact/1CwvvBtGiAmgM8guqjHRt1 . Sandfarge og Ahus-farger kommer sammen med
+  nytt Hjem-design.

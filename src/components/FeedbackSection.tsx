@@ -13,14 +13,22 @@ import { removeFeedback, sendFeedback, setFeedbackDone, useFeedback } from '@/li
 import { ago } from '@/lib/time';
 import { font } from '@/config/typography';
 
-type Props = { team: string; uid: string; name: string; isAdmin: boolean; now: Date };
+type Props = {
+  team: string;
+  uid: string;
+  name: string;
+  isAdmin: boolean;
+  now: Date;
+  /** Skjemaet er åpent med en gang (egen side under Meny). */
+  startOpen?: boolean;
+};
 
 /**
- * Under ⚙ Meny: «💬 Gi tilbakemelding» (forslag eller noe som ikke virker). Alle kan sende.
+ * Under Meny: «Gi tilbakemelding» (forslag eller noe som ikke virker). Alle kan sende.
  * Admin ser i tillegg alle tilbakemeldingene og kan merke dem som ferdige eller slette dem.
  */
-export function FeedbackSection({ team, uid, name, isAdmin, now }: Props) {
-  const [open, setOpen] = useState(false);
+export function FeedbackSection({ team, uid, name, isAdmin, now, startOpen = false }: Props) {
+  const [open, setOpen] = useState(startOpen);
   const [kind, setKind] = useState<FeedbackKind>('forslag');
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -41,7 +49,7 @@ export function FeedbackSection({ team, uid, name, isAdmin, now }: Props) {
     try {
       await sendFeedback({ team, uid, name }, kind, text);
       setText('');
-      setOpen(false);
+      setOpen(startOpen);
       setMessage('Takk! Tilbakemeldingen er sendt.');
     } catch {
       setError('Kunne ikke sende. Sjekk at du er på nett.');
@@ -52,11 +60,11 @@ export function FeedbackSection({ team, uid, name, isAdmin, now }: Props) {
 
   return (
     <View style={styles.box}>
-      <Text style={styles.label}>Forslag eller feil?</Text>
+      {!startOpen && <Text style={styles.label}>Forslag eller feil?</Text>}
       {!open ? (
         <>
           <BigButton
-            title="💬 Gi tilbakemelding"
+            title="Gi tilbakemelding"
             variant="secondary"
             onPress={() => {
               setOpen(true);
@@ -97,21 +105,24 @@ export function FeedbackSection({ team, uid, name, isAdmin, now }: Props) {
             placeholderTextColor={colors.muted}
             maxLength={FEEDBACK_MAX}
             multiline
-            autoFocus
+            autoFocus={!startOpen}
           />
           <Text style={styles.warn}>
             {problem ?? 'Ikke skriv pasientinformasjon.'} {text.length}/{FEEDBACK_MAX}
           </Text>
           <BigButton title="Send tilbakemelding" onPress={send} disabled={!canSend} busy={busy} />
-          <BigButton
-            title="Avbryt"
-            variant="secondary"
-            onPress={() => {
-              setOpen(false);
-              setError(null);
-            }}
-          />
+          {!startOpen && (
+            <BigButton
+              title="Avbryt"
+              variant="secondary"
+              onPress={() => {
+                setOpen(false);
+                setError(null);
+              }}
+            />
+          )}
           {error && <Text style={styles.error}>{error}</Text>}
+          {message && <Text style={styles.ok}>{message}</Text>}
         </>
       )}
 
@@ -121,13 +132,23 @@ export function FeedbackSection({ team, uid, name, isAdmin, now }: Props) {
 }
 
 /**
- * Bare for admin. Én lukket rad «📥 Tilbakemeldinger · 1 ny ▸» som åpnes ved trykk. Hver
- * tilbakemelding er én kort rad (ikon, navn, første linje); trykk viser hele teksten med
- * «✓ Ferdig» og «Slett». Ferdige ligger bak «Vis ferdige». Lytter bare mens menyen er åpen.
+ * Bare for admin. Én lukket rad «Tilbakemeldinger · 1 ny» som åpnes ved trykk (eller alltid åpen
+ * med `alwaysOpen`, på egen side under Meny). Hver tilbakemelding er én kort rad (type, navn,
+ * første linje); trykk viser hele teksten med «Ferdig» og «Slett». Ferdige ligger bak «Vis ferdige».
+ * Lytter bare mens den vises.
  */
-function AdminFeedback({ team, now }: { team: string; now: Date }) {
+export function AdminFeedback({
+  team,
+  now,
+  alwaysOpen = false,
+}: {
+  team: string;
+  now: Date;
+  alwaysOpen?: boolean;
+}) {
   const list = useFeedback(team, true);
-  const [open, setOpen] = useState(false);
+  const [openState, setOpen] = useState(false);
+  const open = alwaysOpen || openState;
   const [showDone, setShowDone] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -143,17 +164,19 @@ function AdminFeedback({ team, now }: { team: string; now: Date }) {
 
   return (
     <View style={styles.box}>
-      <Pressable
-        accessibilityRole="button"
-        aria-expanded={open}
-        onPress={() => setOpen(!open)}
-        style={({ pressed }) => [styles.toggle, pressed && { opacity: 0.7 }]}>
-        <Text style={styles.toggleText}>
-          📥 Tilbakemeldinger
-          {fresh.length > 0 ? ` · ${fresh.length} ${fresh.length === 1 ? 'ny' : 'nye'}` : ''}
-        </Text>
-        <Text style={styles.toggleText}>{open ? '▾' : '▸'}</Text>
-      </Pressable>
+      {!alwaysOpen && (
+        <Pressable
+          accessibilityRole="button"
+          aria-expanded={open}
+          onPress={() => setOpen(!open)}
+          style={({ pressed }) => [styles.toggle, pressed && { opacity: 0.7 }]}>
+          <Text style={styles.toggleText}>
+            Tilbakemeldinger
+            {fresh.length > 0 ? ` · ${fresh.length} ${fresh.length === 1 ? 'ny' : 'nye'}` : ''}
+          </Text>
+          <Text style={styles.toggleText}>{open ? '▾' : '▸'}</Text>
+        </Pressable>
+      )}
 
       {open && (
         <>
@@ -175,9 +198,9 @@ function AdminFeedback({ team, now }: { team: string; now: Date }) {
                   }}
                   style={styles.itemHead}>
                   <Text style={styles.meta} numberOfLines={1}>
-                    {f.kind === 'feil' ? '🐞' : '💡'} {f.name}
+                    {f.kind === 'feil' ? 'Feil' : 'Forslag'} · {f.name}
                     {f.createdAt ? ` · ${ago(f.createdAt, now)}` : ''}
-                    {f.done ? ' · ✓' : ''}
+                    {f.done ? ' · ferdig' : ''}
                   </Text>
                   <Text
                     style={[styles.text, f.done && { color: colors.muted }]}
@@ -216,9 +239,7 @@ function AdminFeedback({ team, now }: { team: string; now: Date }) {
                             run(setFeedbackDone(team, f.id, !f.done));
                           }}
                           style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}>
-                          <Text style={styles.linkText}>
-                            {f.done ? 'Angre ferdig' : '✓ Ferdig'}
-                          </Text>
+                          <Text style={styles.linkText}>{f.done ? 'Angre ferdig' : 'Ferdig'}</Text>
                         </Pressable>
                         <Pressable
                           accessibilityRole="button"
