@@ -29,6 +29,10 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   https://claude.ai/artifact/Jxaj8bqq52HWxSxTBZx5fb):** type (Møte, Poliklinikk, Fleks, Annet,
   📝 Huskelapp) → «Hva er det?» (frivillig, maks 40, «Ikke skriv pasientinformasjon») → Dag / Fra kl. /
   Varighet → Gjentas? / Påminnelse → Hvor? («Ingen sted», stedene, «+ Nytt sted …» med felt rett under).
+  **Steg for steg (Rikard 10. des: «veldig mye info på en gang»):** 1 Hva slags (trykk går
+  videre) → 2 Når (Dag/Fra kl./Varighet; «Én gang · påminnelse 10 min før» bak «Endre ▾») →
+  3 Hvor (stedsknapper som i «Be om hjelp», seks først + «Flere steder», rom i nedtrekk) og
+  frivillig navn, så Lagre. Valgene fra forrige steg står øverst med «Endre».
   Nedtrekkene er `<select>` på nett (`Dropdown.web.tsx`, telefonens egen liste), knapper i Expo Go
   (`Dropdown.tsx`). Fra kl. = hvert kvarter 07:00–17:45 (`PLAN_STARTS`), foreslått neste hele time
   (`defaultStart`). Dag = de neste 14 dagene. Sted = der jeg står, ellers «Ingen sted».
