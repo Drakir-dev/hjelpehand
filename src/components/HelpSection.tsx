@@ -946,7 +946,7 @@ export function HelpSection({
     return (
       <View style={styles.dipsRow}>
         <View style={styles.dipsIcon}>
-          <HelpIcon kind="dips" color={colors.link} size={20} />
+          <HelpIcon kind="dips" color={colors.primaryDark} />
         </View>
         <View style={styles.flex} accessibilityLabel={dipsCheckText(dipsCheck, now)}>
           <Text style={styles.dipsText}>{lines.main}</Text>
@@ -1467,21 +1467,23 @@ const styles = StyleSheet.create({
   },
   undoButtonText: { ...font.body, fontWeight: '700', color: '#FFFFFF' },
   dipsSection: { gap: 8, marginTop: 12 },
+  // Samme kort som hjelpetypene over (skygge, ingen kant, samme ikon), så linja flukter (Rikard 10. des).
   dipsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingHorizontal: 12,
+    minHeight: 60,
+    paddingLeft: 8,
+    paddingRight: 8,
     paddingVertical: 8,
     borderRadius: radius.md,
     backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...shadow,
   },
   dipsIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.md,
+    width: 40,
+    height: 40,
+    borderRadius: 14,
     backgroundColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
