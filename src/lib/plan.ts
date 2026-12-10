@@ -4,7 +4,7 @@
 // «Ikke skriv pasientinformasjon» og fødselsnummer-stopp i appen og reglene.
 import { clinicName } from '../config/clinics';
 
-import type { Status } from './workDay';
+import { DAY_SHIFT_HOUR, osloMinutes, type Status } from './workDay';
 
 export type PlanType = 'mote' | 'poliklinikk' | 'fleks' | 'annet' | 'husk';
 export type Repeat = 'once' | 'weekly' | 'weekdays';
@@ -262,4 +262,17 @@ export function toPlanItem(id: string, d: Record<string, unknown>): PlanItem | n
     clinic: typeof d.clinic === 'string' ? d.clinic : undefined,
     title: typeof d.title === 'string' && d.title.trim() ? d.title : undefined,
   };
+}
+
+/** Ferdige avtaler skjules fra «I dag» så mange minutter etter sluttid (Rikard 10. des). */
+export const DONE_HIDE_AFTER = 30;
+
+/**
+ * Er avtalen ferdig for mer enn `DONE_HIDE_AFTER` min siden? Bare visning: gjentakende avtaler
+ * kommer igjen neste gang. Klokka før 03.00 hører til arbeidsdagen før (teller som 24:xx).
+ */
+export function isDoneFor(item: { start: number; minutes: number }, now: Date): boolean {
+  const m = osloMinutes(now);
+  const nowMin = m < DAY_SHIFT_HOUR * 60 ? m + 24 * 60 : m;
+  return item.start + item.minutes + DONE_HIDE_AFTER <= nowMin;
 }
