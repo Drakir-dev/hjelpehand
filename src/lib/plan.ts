@@ -115,6 +115,18 @@ export function weekdayOf(workDay: string): number {
   return js === 0 ? 7 : js;
 }
 
+/**
+ * Dagene etter i dag delt i uker (Rikard 10. des: «Resten av uka» skal stoppe på søndag).
+ * `rest` = i morgen til og med søndag (tom på søndag), `next` = mandag–søndag neste uke.
+ */
+export function weekDays(today: string): { rest: string[]; next: string[] } {
+  const left = 7 - weekdayOf(today);
+  return {
+    rest: Array.from({ length: left }, (_, n) => addDays(today, n + 1)),
+    next: Array.from({ length: 7 }, (_, n) => addDays(today, left + 1 + n)),
+  };
+}
+
 /** Arbeidsdag + n dager: ('2026-12-08', 1) → '2026-12-09'. */
 export function addDays(workDay: string, n: number): string {
   const [y, m, d] = workDay.split('-').map(Number);
