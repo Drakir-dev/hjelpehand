@@ -272,6 +272,26 @@ service cloud.firestore {
                    && !('weekday' in d)));
     }
 
+    // Fast teammøte: navn uten fødselsnummer, ukedag, tid og frivillig sted.
+    function validMeeting(d) {
+      return d.name is string
+        && d.name.trim().size() >= 2
+        && d.name.size() <= 40
+        && noIdNumber(d.name)
+        && d.weekday is int
+        && d.weekday >= 1
+        && d.weekday <= 7
+        && d.start is int
+        && d.start >= 0
+        && d.start < 1440
+        && d.minutes is int
+        && d.minutes >= 15
+        && d.minutes <= 720
+        && (!('place' in d)
+              || (d.place is string
+                  && d.place.matches('^[a-z0-9_]{1,24}$')));
+    }
+
     function memberName(team, uid) {
       return get(/databases/$(database)/documents/teams/$(team)/members/$(uid)).data.displayName;
     }
@@ -412,6 +432,46 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['uid', 'type', 'place', 'start', 'minutes', 'repeat', 'date', 'weekday', 'clinic', 'title', 'remind', 'createdAt', 'editedAt'])
           && validPlan(request.resource.data)
           && request.resource.data.editedAt == request.time;
+        allow delete: if signedIn()
+          && (resource.data.uid == request.auth.uid || isAdmin(team));
+      }
+
+      // Faste teammøter (Rikard 11. des): navn (2–40 tegn, appen viser «Ikke skriv
+      // pasientinformasjon»), ukedag, tid og sted. Per team, så hver sektor kan få sine egne.
+      // Alle i teamet leser; bare admin legger til, endrer og fjerner. Id-en har samme form som
+      // `clinic` i planen, så en egen versjon av møtet («Endre for meg») kan peke på det.
+      match /meetings/{meetingId} {
+        allow read: if isMember(team);
+        allow create: if isAdmin(team)
+          && meetingId.matches('^[a-z0-9_]{1,24}$')
+          && request.resource.data.keys().hasOnly(['name', 'weekday', 'start', 'minutes', 'place', 'by', 'createdAt'])
+          && request.resource.data.keys().hasAll(['name', 'weekday', 'start', 'minutes', 'by', 'createdAt'])
+          && request.resource.data.by == request.auth.uid
+          && validMeeting(request.resource.data)
+          && request.resource.data.createdAt == request.time;
+        allow update: if isAdmin(team)
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['name', 'weekday', 'start', 'minutes', 'place', 'by', 'editedAt'])
+          && request.resource.data.keys().hasOnly(['name', 'weekday', 'start', 'minutes', 'place', 'by', 'createdAt', 'editedAt'])
+          && request.resource.data.by == request.auth.uid
+          && validMeeting(request.resource.data)
+          && request.resource.data.editedAt == request.time;
+        allow delete: if isAdmin(team);
+      }
+
+      // «Jeg deltar ikke» på et fast teammøte (Rikard 11. des): møtet forsvinner bare hos meg.
+      // Dokument-id = `{uid}_{møte}`. Bare egne lages; egne (eller admin) slettes.
+      match /meetingSkips/{skipDocId} {
+        allow read: if isMember(team);
+        allow create: if isMember(team)
+          && request.resource.data.keys().hasOnly(['uid', 'meeting', 'createdAt'])
+          && request.resource.data.keys().hasAll(['uid', 'meeting', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.meeting is string
+          && request.resource.data.meeting.matches('^[a-z0-9_]{1,24}$')
+          && skipDocId == request.auth.uid + '_' + request.resource.data.meeting
+          && request.resource.data.createdAt == request.time;
+        allow update: if false;
         allow delete: if signedIn()
           && (resource.data.uid == request.auth.uid || isAdmin(team));
       }

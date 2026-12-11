@@ -64,6 +64,8 @@ import type { Membership } from '@/lib/team';
 import { useNow } from '@/lib/useNow';
 import { activeItem, busyText, isDoneFor, itemsForDay, restOfDayLines } from '@/lib/plan';
 import { useTeamPlan } from '@/lib/planStore';
+import { withMeetings } from '@/lib/meetings';
+import { skipMeeting, unskipMeeting, useMeetingSkips, useTeamMeetings } from '@/lib/meetingStore';
 import { needsDailyReset, osloMinutes, shownStatus, workDayFor } from '@/lib/workDay';
 import { setErrorReporter } from '@/lib/errorReporter';
 import { tapFeedback } from '@/lib/haptics';
@@ -97,8 +99,15 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
     return n === m.canTake ? m : { ...m, canTake: n };
   };
   const shownMembers = activeMembers.map(withOffer);
-  const plan = useTeamPlan(team);
+  // Faste teammøter (Rikard 11. des) legges inn i planen til alle i teamet av seg selv.
+  const meetings = useTeamMeetings(team);
+  const meetingSkips = useMeetingSkips(team);
+  const ownPlan = useTeamPlan(team);
+  const plan = withMeetings(ownPlan, meetings, [uid, ...members.map((m) => m.uid)], meetingSkips);
   const myPlan = plan.filter((i) => i.uid === uid);
+  const mySkipped = new Set(meetingSkips.filter((s) => s.uid === uid).map((s) => s.meeting));
+  const onSkipMeeting = (id: string, skip: boolean) =>
+    skip ? skipMeeting(team, uid, id) : unskipMeeting(team, uid, id);
   const [showPlan, setShowPlan] = useState(false);
   const [showChat, setShowChat] = useState<false | 'chat'>(false);
   /** Fanen i Plan: Begge (standard), Meg (Min plan) eller Team (teamkalenderen). Rikard 11. des. */
@@ -335,6 +344,8 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
               places={places}
               isAdmin={membership.isAdmin}
               members={members}
+              meetings={meetings}
+              onAddPlace={(name) => addPlace(team, uid, name, places)}
               now={now}
               onLeft={onLeft}
               onPageChange={() => scrollRef.current?.scrollTo({ y: 0, animated: false })}
@@ -354,12 +365,17 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
                 today={today}
                 events={events}
                 onTab={setPlanTab}
+                meetings={meetings}
+                skipped={mySkipped}
+                onSkip={onSkipMeeting}
               />
             ) : (
               <PlanPanel
                 team={team}
                 uid={uid}
                 items={myPlan}
+                meetings={meetings}
+                onSkipMeeting={onSkipMeeting}
                 places={places}
                 today={today}
                 myPlace={me.place}
@@ -376,6 +392,10 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
                             absences.filter((a) => a.to >= today),
                             chatMsgs,
                           ),
+                          // Møtene jeg deltar på står allerede i planen min; bare de jeg har
+                          // valgt bort vises som teamlinje («du deltar ikke»).
+                          meetings.filter((m) => mySkipped.has(m.id)),
+                          mySkipped,
                         )
                     : undefined
                 }

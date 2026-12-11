@@ -1889,3 +1889,106 @@ describe('godkjenning av nye og sperring (gjennomgang 10. des)', () => {
     );
   });
 });
+
+describe('faste teammøter (Rikard 11. des)', () => {
+  const ref = (uid: string, id = 'fagmote') => doc(db(uid), 'teams', TEAM, 'meetings', id);
+  const meeting = (by: string, extra: Record<string, unknown> = {}) => ({
+    name: 'Fagmøte',
+    weekday: 1,
+    start: 840,
+    minutes: 60,
+    place: 'moterom',
+    by,
+    createdAt: serverTimestamp(),
+    ...extra,
+  });
+  const skipRef = (uid: string, id: string) => doc(db(uid), 'teams', TEAM, 'meetingSkips', id);
+  const skip = (uid: string, meetingId = 'fagmote') => ({
+    uid,
+    meeting: meetingId,
+    createdAt: serverTimestamp(),
+  });
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'teams', TEAM), { name: 'Fysio Ahus', admins: ['admin'] });
+    });
+    await join('admin', 'Rikard');
+    await join('anna', 'Anna');
+  });
+
+  it('bare admin legger til, endrer og fjerner; alle i teamet leser', async () => {
+    await assertFails(setDoc(ref('anna'), meeting('anna')));
+    await assertSucceeds(setDoc(ref('admin'), meeting('admin')));
+    await assertSucceeds(getDocs(collection(db('anna'), 'teams', TEAM, 'meetings')));
+    await assertFails(getDocs(collection(db('ola'), 'teams', TEAM, 'meetings')));
+    const t = { editedAt: serverTimestamp(), by: 'admin' };
+    await assertSucceeds(updateDoc(ref('admin'), { start: 870, place: deleteField(), ...t }));
+    await assertFails(
+      updateDoc(ref('anna'), { start: 900, editedAt: serverTimestamp(), by: 'anna' }),
+    );
+    await assertFails(deleteDoc(ref('anna')));
+    await assertSucceeds(deleteDoc(ref('admin')));
+  });
+
+  it('sjekker navn, tid og felt', async () => {
+    await assertFails(setDoc(ref('admin', 'a1'), meeting('admin', { name: 'x' })));
+    await assertFails(setDoc(ref('admin', 'a2'), meeting('admin', { name: 'y'.repeat(41) })));
+    await assertFails(setDoc(ref('admin', 'a3'), meeting('admin', { name: 'Pas 01019912345' })));
+    await assertFails(setDoc(ref('admin', 'a4'), meeting('admin', { weekday: 8 })));
+    await assertFails(setDoc(ref('admin', 'a5'), meeting('admin', { start: 1440 })));
+    await assertFails(setDoc(ref('admin', 'a6'), meeting('admin', { minutes: 5 })));
+    await assertFails(setDoc(ref('admin', 'a7'), meeting('admin', { place: 'Rom 1!' })));
+    await assertFails(setDoc(ref('admin', 'a8'), meeting('admin', { note: 'x' })));
+    await assertFails(setDoc(ref('admin', 'a9'), meeting('anna')));
+    await assertFails(setDoc(ref('admin', 'Stor-ID'), meeting('admin')));
+    const { place: _p, ...noPlace } = meeting('admin');
+    await assertSucceeds(setDoc(ref('admin', 'b1'), noPlace));
+    await setDoc(ref('admin', 'b2'), meeting('admin'));
+    await assertFails(
+      updateDoc(ref('admin', 'b2'), {
+        name: 'Pas 01019912345',
+        editedAt: serverTimestamp(),
+        by: 'admin',
+      }),
+    );
+    await assertFails(updateDoc(ref('admin', 'b2'), { start: 600, by: 'admin' }));
+    await assertFails(
+      updateDoc(ref('admin', 'b2'), {
+        createdAt: serverTimestamp(),
+        editedAt: serverTimestamp(),
+        by: 'admin',
+      }),
+    );
+  });
+
+  it('«Jeg deltar ikke»: bare for meg selv, og kan angres', async () => {
+    await assertSucceeds(setDoc(skipRef('anna', 'anna_fagmote'), skip('anna')));
+    await assertSucceeds(getDocs(collection(db('admin'), 'teams', TEAM, 'meetingSkips')));
+    await assertFails(setDoc(skipRef('anna', 'admin_fagmote'), skip('admin')));
+    await assertFails(setDoc(skipRef('anna', 'anna_annet'), skip('anna')));
+    await assertFails(setDoc(skipRef('anna', 'anna_Fag Møte'), skip('anna', 'Fag Møte')));
+    await assertFails(setDoc(skipRef('anna', 'anna_x'), { ...skip('anna', 'x'), note: 'hei' }));
+    await assertFails(updateDoc(skipRef('anna', 'anna_fagmote'), { meeting: 'x' }));
+    await assertSucceeds(deleteDoc(skipRef('anna', 'anna_fagmote')));
+    await setDoc(skipRef('anna', 'anna_fagmote'), skip('anna'));
+    await assertSucceeds(deleteDoc(skipRef('admin', 'anna_fagmote')));
+  });
+
+  it('egen versjon av møtet er en vanlig avtale med møtets id', async () => {
+    await assertSucceeds(
+      setDoc(doc(db('anna'), 'teams', TEAM, 'plan', 'p1'), {
+        uid: 'anna',
+        type: 'mote',
+        place: 'moterom',
+        start: 870,
+        minutes: 60,
+        repeat: 'weekly',
+        weekday: 1,
+        clinic: 'm0abc12345',
+        title: 'Fagmøte',
+        createdAt: serverTimestamp(),
+      }),
+    );
+  });
+});

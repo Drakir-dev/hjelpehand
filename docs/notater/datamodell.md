@@ -67,6 +67,18 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   - start: minutter etter midnatt norsk tid, minutes: 15–720.
   - repeat: `once` (+ `date` = arbeidsdag) | `weekly` (+ `weekday` 1=man … 7=søn) | `weekdays`.
   - Synlig for hele teamet. Bare eier lager og fjerner (admin kan fjerne); ingen endring.
+  - clinic: poliklinikk fra `clinics.ts`, eller id-en til et fast teammøte (da er avtalen min egen
+    versjon av møtet, se under).
+- `teams/{teamCode}/meetings/{id}` (faste teammøter, Rikard 11. des):
+  `{ name, weekday, start, minutes, place?, by, createdAt, editedAt? }`
+  - Bare admin lager, endrer og fjerner (`validMeeting`: navn 2–40 tegn uten fødselsnummer,
+    ukedag 1–7, start 0–1439, minutes 15–720). Id `^[a-z0-9_]{1,24}$` (samme form som `clinic`).
+  - Per team, så hver sektor får egne møter. Startforslag i `src/config/meetings.ts`.
+  - Lagres ikke per person: appen legger møtet inn i alles plan (`withMeetings` i
+    `src/lib/meetings.ts`), og varseltjenesten gjør det samme for påminnelsen på låst skjerm.
+- `teams/{teamCode}/meetingSkips/{uid}_{møte}`: `{ uid, meeting, createdAt }` = «Jeg deltar ikke».
+  Bare egne lages; egne eller admin slettes. Egen tid/sted = vanlig `plan`-avtale med
+  `clinic` = møtets id (hver uke: erstatter møtet; én gang: bare den dagen).
 
 ## Sikkerhetsregler (firestore.rules)
 - Alt krever innlogging (anonym).

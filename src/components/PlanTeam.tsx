@@ -4,6 +4,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { TeamCalendar } from '@/components/TeamCalendar';
+import type { Meeting } from '@/lib/meetings';
 import { colors, radius } from '@/components/ui';
 import { type TeamEvent } from '@/lib/calendar';
 import { monthOf } from '@/lib/chat';
@@ -48,9 +49,13 @@ type Props = {
   today: string;
   events: TeamEvent[];
   onTab: (t: PlanTab) => void;
+  meetings: Meeting[];
+  skipped: ReadonlySet<string>;
+  onSkip: (meetingId: string, skip: boolean) => Promise<void>;
 };
 
-export function PlanTeam({ team, uid, name, isAdmin, today, events, onTab }: Props) {
+export function PlanTeam(props: Props) {
+  const { team, uid, name, isAdmin, today, events, onTab, meetings, skipped, onSkip } = props;
   const absences = useAbsences(team);
   // Bare denne måneden: «kommer sent» og «bytter vakt» gjelder i dag og de nærmeste dagene.
   const msgs = useChatMonths(team, [monthOf(today)]);
@@ -74,6 +79,9 @@ export function PlanTeam({ team, uid, name, isAdmin, today, events, onTab }: Pro
           events={events}
           absences={current}
           msgs={msgs}
+          meetings={meetings}
+          skipped={skipped}
+          onSkip={onSkip}
         />
       </View>
     </View>

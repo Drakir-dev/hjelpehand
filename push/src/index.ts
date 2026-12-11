@@ -37,6 +37,8 @@ import {
 } from './planReminders';
 import { eventReminders, eventStart, toCalEvent, type CalEvent } from './eventReminders';
 import { toPlanItem, type PlanItem } from '../../src/lib/plan';
+import { toMeeting, toSkip, type Meeting, type MeetingSkip } from '../../src/lib/meetings';
+import { meetingReminderItems } from './meetingReminders';
 import {
   planChatPush,
   toChatAbsence,
@@ -353,19 +355,26 @@ async function readerToken(env: Env): Promise<string | null> {
   return sa ? accessToken(sa) : null;
 }
 
-/** Planer i teamet som starter nå eller om 10 min (spørring, så bare treff koster lesing). */
-async function planItemsStarting(env: Env, team: string, starts: number[], token: string) {
+/** Spørring på én samling i teamet: `field IN values` (så bare treff koster lesing). */
+async function queryIn(
+  env: Env,
+  team: string,
+  collectionId: string,
+  field: string,
+  values: object[],
+  token: string,
+): Promise<FsDoc[]> {
   const res = await fetch(`${env.FIRESTORE_BASE}/teams/${team}:runQuery`, {
     method: 'POST',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
     body: JSON.stringify({
       structuredQuery: {
-        from: [{ collectionId: 'plan' }],
+        from: [{ collectionId }],
         where: {
           fieldFilter: {
-            field: { fieldPath: 'start' },
+            field: { fieldPath: field },
             op: 'IN',
-            value: { arrayValue: { values: starts.map((n) => ({ integerValue: String(n) })) } },
+            value: { arrayValue: { values } },
           },
         },
       },
@@ -373,11 +382,49 @@ async function planItemsStarting(env: Env, team: string, starts: number[], token
   });
   if (!res.ok) throw new Error(`firestore query ${res.status}`);
   const rows = (await res.json()) as { document?: FsDoc }[];
-  return rows
-    .map((r) => r.document)
-    .filter((d): d is FsDoc => !!d)
+  return rows.map((r) => r.document).filter((d): d is FsDoc => !!d);
+}
+
+const ints = (list: number[]) => list.map((n) => ({ integerValue: String(n) }));
+
+/** Planer i teamet som starter nå eller om 10 min (spørring, så bare treff koster lesing). */
+async function planItemsStarting(env: Env, team: string, starts: number[], token: string) {
+  return (await queryIn(env, team, 'plan', 'start', ints(starts), token))
     .map((d) => toPlanItem(docId(d), fsFields(d.fields)))
     .filter((i): i is PlanItem => i !== null);
+}
+
+/**
+ * Teamets faste møter (Rikard 11. des) som starter nå eller snart, som avtaler for hver person på
+ * jobb i dag. Leser medlemmer, «Jeg deltar ikke» og egne versjoner bare når et møte treffer.
+ */
+async function meetingItemsStarting(
+  env: Env,
+  team: string,
+  slot: Slot,
+  token: string,
+): Promise<PlanItem[]> {
+  const meetings = (await queryIn(env, team, 'meetings', 'start', ints(slotStarts(slot)), token))
+    .map((d) => toMeeting(docId(d), fsFields(d.fields)))
+    .filter((m): m is Meeting => m !== null);
+  if (!meetings.length) return [];
+  const members = (await fsList(env, `teams/${team}/members`, token)).map(toMember);
+  const skips = (await fsList(env, `teams/${team}/meetingSkips`, token))
+    .map((d) => toSkip(fsFields(d.fields)))
+    .filter((s): s is MeetingSkip => s !== null);
+  const own = (
+    await queryIn(
+      env,
+      team,
+      'plan',
+      'clinic',
+      meetings.slice(0, 30).map((m) => ({ stringValue: m.id })),
+      token,
+    )
+  )
+    .map((d) => toPlanItem(docId(d), fsFields(d.fields)))
+    .filter((i): i is PlanItem => i !== null);
+  return meetingReminderItems(meetings, members, skips, own, slot.workDay);
 }
 
 async function placeNames(env: Env, team: string, items: PlanItem[], token: string) {
@@ -462,7 +509,10 @@ export async function sendPlanReminders(env: Env, now: Date): Promise<number> {
       console.log(`arrangementer for et team feilet: ${String(e)}`);
     }
     try {
-      const items = await planItemsStarting(env, team, slotStarts(slot), token);
+      const items = [
+        ...(await planItemsStarting(env, team, slotStarts(slot), token)),
+        ...(await meetingItemsStarting(env, team, slot, token)),
+      ];
       if (!items.length) continue;
       const reminders: PlanReminder[] = planReminders(
         items,

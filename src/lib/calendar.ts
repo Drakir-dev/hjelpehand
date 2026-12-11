@@ -6,7 +6,7 @@
 // Gamle hendelser og fravær slettes når datoen er passert.
 import { absenceName, addDays, dayLabel, type Absence, type ChatMsg } from './chat';
 import { clock, weekdayOf } from './plan';
-import { CLINICS, toMinutes, type Clinic } from '../config/clinics';
+import { meetingWhen, type Meeting } from './meetings';
 import { privacyProblem } from './privacy';
 
 export const MAX_TITLE = 40;
@@ -108,28 +108,38 @@ export type DayEntry =
   | { type: 'away'; key: string; sort: number; abs: Absence }
   | { type: 'late'; key: string; sort: number; msg: ChatMsg }
   | { type: 'swap'; key: string; sort: number; msg: ChatMsg }
-  /** Fast møte for hele teamet (fra `src/config/clinics.ts`), vises dempet. */
-  | { type: 'fixed'; key: string; sort: number; clinic: Clinic };
+  /** Fast møte for hele teamet (`meetings.ts`), vises dempet. `skipped` = jeg deltar ikke. */
+  | { type: 'fixed'; key: string; sort: number; meeting: Meeting; skipped?: boolean };
 
 /**
- * Faste teammøter en dag (Fagmøte, Sektormøte, Seksjonsmøte), som linjer i teamkalenderen.
- * Bare møter merket `team` (Rikard 11. des): poliklinikkene er personlige og står i Min plan.
+ * Faste teammøter en dag (Fagmøte, Sektormøte …), som linjer i teamkalenderen. Møtene styres av
+ * admin per team (Rikard 11. des). `skipped` = møter jeg har sagt «Jeg deltar ikke» til.
  */
-export function teamMeetingsOn(day: string, list: Clinic[] = CLINICS): DayEntry[] {
+export function teamMeetingsOn(
+  day: string,
+  meetings: Meeting[],
+  skipped: ReadonlySet<string> = new Set(),
+): DayEntry[] {
   const wd = weekdayOf(day);
-  return list
-    .filter((c) => c.team && c.days.includes(wd))
-    .map((c) => ({
+  return meetings
+    .filter((m) => m.weekday === wd)
+    .map((m) => ({
       type: 'fixed' as const,
-      key: `f-${c.id}`,
-      sort: toMinutes(c.start),
-      clinic: c,
+      key: `f-${m.id}`,
+      sort: m.start,
+      meeting: m,
+      ...(skipped.has(m.id) ? { skipped: true } : {}),
     }));
 }
 
 /** Teamets dag med de faste møtene flettet inn etter klokkeslett. */
-export function withTeamMeetings(day: string, entries: DayEntry[]): DayEntry[] {
-  return [...entries, ...teamMeetingsOn(day)].sort(
+export function withTeamMeetings(
+  day: string,
+  entries: DayEntry[],
+  meetings: Meeting[],
+  skipped?: ReadonlySet<string>,
+): DayEntry[] {
+  return [...entries, ...teamMeetingsOn(day, meetings, skipped)].sort(
     (a, b) => a.sort - b.sort || entryText(a).localeCompare(entryText(b), 'nb'),
   );
 }
@@ -175,7 +185,7 @@ export function entryText(e: DayEntry): string {
     case 'swap':
       return `${e.msg.name} vil bytte vakt`;
     case 'fixed':
-      return `${e.clinic.start} ${e.clinic.navn}`;
+      return `${clock(e.meeting.start)} ${e.meeting.name}`;
   }
 }
 
@@ -278,9 +288,9 @@ export function entryParts(e: DayEntry): { time: string; title: string; sub: str
       return { time: '', title: `${e.msg.name} vil bytte vakt`, sub: 'Fra teamchatten' };
     case 'fixed':
       return {
-        time: e.clinic.start,
-        title: e.clinic.navn,
-        sub: `${e.clinic.start}–${e.clinic.end} · fast hver uke`,
+        time: clock(e.meeting.start),
+        title: e.meeting.name,
+        sub: `${meetingWhen(e.meeting).split(' ')[1]} · ${e.skipped ? 'du deltar ikke' : 'fast hver uke'}`,
       };
   }
 }
