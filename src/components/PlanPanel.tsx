@@ -8,7 +8,15 @@ import { PlaceButtons, RoomRow } from '@/components/PlaceButtons';
 import { ChevronDown, Icon } from '@/components/icons';
 import { BigButton, SectionLabel, colors, radius } from '@/components/ui';
 import { WeekStrip } from '@/components/WeekStrip';
-import { mondayOf } from '@/lib/calendar';
+import {
+  entryParts,
+  entryTone,
+  initials,
+  mondayOf,
+  type DayEntry,
+  type EntryTone,
+} from '@/lib/calendar';
+import { absenceName } from '@/lib/chat';
 import {
   HUSK_MINUTES,
   MAX_PLAN_TITLE,
@@ -53,8 +61,14 @@ type Props = {
   today: string;
   myPlace: string;
   onAddPlace: (name: string) => Promise<string>;
-  /** Fanene «Meg | Team» under tittelen (Plan, Rikard 11. des). */
+  /** Fanene «Begge | Meg | Team» under tittelen (Plan, Rikard 11. des). */
   tabs?: ReactNode;
+  /**
+   * Fanen Begge (Rikard 11. des): teamets dag flettes inn i min tidslinje, merket «Team».
+   * Trykk på en teamlinje åpner Plan › Team.
+   */
+  teamDay?: (day: string) => DayEntry[];
+  onOpenTeam?: () => void;
   /** Åpner teamkalenderen. Brukes ikke når fanene vises (Team er da én fane unna). */
   onOpenCalendar?: () => void;
   /** Kort tekst om teamet denne uka, f.eks. «Julelunsj i dag · 2 borte». */
@@ -115,6 +129,8 @@ export function PlanPanel({
   onOpenCalendar,
   calendarSub,
   tabs,
+  teamDay,
+  onOpenTeam,
   now,
 }: Props) {
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -156,7 +172,29 @@ export function PlanPanel({
   // Ferdige avtaler skjules 30 min etter slutt (Rikard 10. des); bare visning, ingenting slettes.
   const shown = day === today ? allDay.filter((i) => !isDoneFor(i, now)) : allDay;
   const canAdd = day >= today && day <= addDays(today, 13);
-  const dotsFor = (d: string) => [...new Set(itemsOn(d).map((i) => TAG_COLORS[i.type].fg))];
+  const teamOn = (d: string) => teamDay?.(d) ?? [];
+  const dotsFor = (d: string) => [
+    ...new Set([
+      ...itemsOn(d).map((i) => TAG_COLORS[i.type].fg),
+      // Teamets prikker (ikke faste møter, de kommer hver uke).
+      ...teamOn(d)
+        .filter((e) => e.type !== 'fixed')
+        .map((e) => TEAM_TONE[entryTone(e)]),
+    ]),
+  ];
+  // Begge: fravær samles i én linje øverst, resten flettes inn etter klokkeslett.
+  const teamToday = teamOn(day);
+  const teamAway = teamToday.filter((e) => e.type === 'away');
+  const teamTimed = teamToday.filter((e) => e.type !== 'away');
+  const teamStart = (e: DayEntry) =>
+    e.type === 'event' ? (e.event.start ?? -1) : e.type === 'fixed' ? e.sort : -1;
+  const merged: (
+    | { kind: 'me'; at: number; item: PlanItem }
+    | { kind: 'team'; at: number; entry: DayEntry }
+  )[] = [
+    ...shown.map((item) => ({ kind: 'me' as const, at: item.start, item })),
+    ...teamTimed.map((entry) => ({ kind: 'team' as const, at: teamStart(entry), entry })),
+  ].sort((a, b) => a.at - b.at);
 
   function goWeek(m: string) {
     setMonday(m);
@@ -176,6 +214,43 @@ export function PlanPanel({
     } finally {
       setBusy(null);
     }
+  }
+
+  /** Én linje fra teamkalenderen i fanen Begge: teamets farge og et lite «Team»-merke. */
+  function teamRow(e: DayEntry) {
+    const p = entryParts(e);
+    const allDay = p.time === 'Hele dagen' || p.time === '';
+    const dim = e.type === 'fixed';
+    const sub = dim ? p.sub.split(' · ')[0] : p.sub;
+    return (
+      <View key={e.key} style={styles.item}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Team: ${p.title}. ${p.sub}. Åpner teamkalenderen.`}
+          onPress={onOpenTeam}
+          style={({ pressed }) => [styles.itemRow, pressed && styles.pressed]}>
+          <View style={styles.timeCol}>
+            <Text style={[styles.timeStart, dim && styles.dimText]}>
+              {allDay ? 'Hele' : p.time}
+            </Text>
+            {allDay && <Text style={styles.timeEnd}>dagen</Text>}
+          </View>
+          <View style={[styles.stripe, { backgroundColor: TEAM_TONE[entryTone(e)] }]} />
+          <View style={styles.flex}>
+            <Text style={[styles.itemName, dim && styles.dimText]}>{p.title}</Text>
+            <View style={styles.subRow}>
+              <Text style={styles.teamTag}>Team</Text>
+              {/* Faste møter: bare tiden, så linja ikke kuttes på smal skjerm. */}
+              {sub !== '' && (
+                <Text style={[styles.itemSub, styles.flex]} numberOfLines={1}>
+                  {sub}
+                </Text>
+              )}
+            </View>
+          </View>
+        </Pressable>
+      </View>
+    );
   }
 
   /** Én avtale: farget kant for typen, klokkeslett til venstre. Trykk viser «Fjern» (9. des). */
@@ -778,8 +853,54 @@ export function PlanPanel({
         )}
       </View>
 
+      {teamAway.length > 0 && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityHint="Åpner teamkalenderen"
+          onPress={onOpenTeam}
+          style={({ pressed }) => [styles.card, styles.awayCard, pressed && styles.pressed]}>
+          <View style={styles.awayAvatars}>
+            {teamAway.slice(0, 3).map((e, n) => {
+              if (e.type !== 'away') return null;
+              const sick = e.abs.kind === 'syk';
+              return (
+                <View
+                  key={e.key}
+                  style={[
+                    styles.awayAvatar,
+                    n > 0 && { marginLeft: -8 },
+                    { backgroundColor: sick ? colors.burgundyBg : colors.purpleBg },
+                  ]}>
+                  <Text
+                    style={[
+                      styles.awayInitials,
+                      { color: sick ? colors.burgundy : colors.purple },
+                    ]}>
+                    {initials(e.abs.name)}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+          <View style={styles.flex}>
+            <Text style={styles.rowLabel}>
+              {teamAway.length} borte{' '}
+              {day === today ? 'i dag' : longDate(day).split(' ')[0].toLowerCase()}
+            </Text>
+            <Text style={styles.itemSub} numberOfLines={2}>
+              {teamAway
+                .map((e) =>
+                  e.type === 'away' ? `${e.abs.name} ${absenceName(e.abs).toLowerCase()}` : '',
+                )
+                .join(' · ')}
+            </Text>
+          </View>
+          <Icon name="chevronRight" color={colors.link} size={20} />
+        </Pressable>
+      )}
+
       <View style={[styles.card, styles.dayCard]}>
-        {shown.length === 0 && !(draft && !draft.editId) && (
+        {shown.length === 0 && teamTimed.length === 0 && !(draft && !draft.editId) && (
           <Text style={[styles.empty, styles.emptyPad]}>
             {allDay.length > 0
               ? 'Ingen flere avtaler i dag.'
@@ -788,7 +909,11 @@ export function PlanPanel({
                 : 'Ingenting i planen denne dagen.'}
           </Text>
         )}
-        {shown.length > 0 && <View style={styles.dayList}>{shown.map(row)}</View>}
+        {merged.length > 0 && (
+          <View style={styles.dayList}>
+            {merged.map((m) => (m.kind === 'me' ? row(m.item) : teamRow(m.entry)))}
+          </View>
+        )}
         {draft && !draft.editId && <View style={styles.formPad}>{form(draft)}</View>}
       </View>
 
@@ -955,6 +1080,27 @@ const styles = StyleSheet.create({
   itemName: { ...font.heading, color: colors.text },
   itemTime: { ...font.heading, color: colors.text },
   itemSub: { ...font.small, color: colors.muted },
+  dimText: { color: colors.muted },
+  teamTag: {
+    ...font.label,
+    color: colors.green,
+    backgroundColor: colors.greenTint,
+    borderRadius: radius.pill,
+    paddingHorizontal: 8,
+    overflow: 'hidden',
+  },
+  awayCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  awayAvatars: { flexDirection: 'row' },
+  awayAvatar: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.pill,
+    borderWidth: 2,
+    borderColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  awayInitials: { ...font.label, fontWeight: '700' },
   itemActions: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1036,3 +1182,12 @@ const styles = StyleSheet.create({
   saveText: { color: '#FFFFFF', ...font.heading, textAlign: 'center' },
   disabled: { opacity: 0.45 },
 });
+
+/** Teamets farger i fanen Begge (samme som i teamkalenderen). */
+const TEAM_TONE: Record<EntryTone, string> = {
+  event: colors.green,
+  away: colors.purple,
+  sick: colors.burgundy,
+  late: colors.urgent,
+  fixed: colors.muted,
+};

@@ -1,5 +1,6 @@
 // Plan › Team (Rikard 11. des): teamkalenderen er flyttet fra chatten hit, ved siden av Min plan
 // (Plan › Meg). «Team» er teamet man er med i; kommer det flere sektorer senere, er det sektoren.
+// Plan › Begge (Rikard 11. des, standard): mine avtaler og teamets i én ukestripe og én tidslinje.
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { TeamCalendar } from '@/components/TeamCalendar';
@@ -10,14 +11,15 @@ import { useAbsences, useChatMonths } from '@/lib/chatStore';
 import { longDate } from '@/components/PlanPanel';
 import { font } from '@/config/typography';
 
-export type PlanTab = 'meg' | 'team';
+export type PlanTab = 'begge' | 'meg' | 'team';
 
-/** Fanene «Meg | Team» øverst i Plan, i samme stil som fanene som var i chatten. */
+/** Fanene «Begge | Meg | Team» øverst i Plan, i samme stil som fanene som var i chatten. */
 export function PlanTabs({ tab, onTab }: { tab: PlanTab; onTab: (t: PlanTab) => void }) {
   return (
     <View style={styles.tabs} accessibilityRole="tablist">
       {(
         [
+          { id: 'begge', label: 'Begge' },
           { id: 'meg', label: 'Meg' },
           { id: 'team', label: 'Team' },
         ] as const

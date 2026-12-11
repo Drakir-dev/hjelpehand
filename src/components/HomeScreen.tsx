@@ -31,7 +31,7 @@ import { BottomNav, NAV_GAP, NAV_HEIGHT, type NavTab } from '@/components/Bottom
 import { TopBar } from '@/components/TopBar';
 import { BigButton, Card, SectionLabel, colors, radius, shadow } from '@/components/ui';
 import { ChatScreen } from '@/components/ChatScreen';
-import { dayEntries } from '@/lib/calendar';
+import { dayEntries, withTeamMeetings } from '@/lib/calendar';
 import { newsItems } from '@/lib/newsBand';
 import { markDipsChecked, useDipsCheck } from '@/lib/dipsStore';
 import { useTeamEvents } from '@/lib/calendarStore';
@@ -101,8 +101,8 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   const myPlan = plan.filter((i) => i.uid === uid);
   const [showPlan, setShowPlan] = useState(false);
   const [showChat, setShowChat] = useState<false | 'chat'>(false);
-  /** Fanen i Plan: Meg (Min plan) eller Team (teamkalenderen). Rikard 11. des. */
-  const [planTab, setPlanTab] = useState<PlanTab>('meg');
+  /** Fanen i Plan: Begge (standard), Meg (Min plan) eller Team (teamkalenderen). Rikard 11. des. */
+  const [planTab, setPlanTab] = useState<PlanTab>('begge');
   const events = useTeamEvents(team);
   // Teamchat: lytter bare på denne måneden (én lesing per ny melding) for tallet på 💬.
   const chatMsgs = useChatMonths(team, [monthOf(today)]);
@@ -234,8 +234,8 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
       return;
     }
     setShowChat(false);
-    // Plan åpner alltid på Meg fra bunnmenyen; «borte i dag» o.l. åpner Team.
-    if (t === 'plan' && !showPlan) setPlanTab('meg');
+    // Plan åpner alltid på Begge fra bunnmenyen; «borte i dag» o.l. åpner Team.
+    if (t === 'plan' && !showPlan) setPlanTab('begge');
     // Min plan og Meny er egne sider (10. des); trykk på samme fane igjen blir stående.
     setShowPlan(t === 'plan');
     // Meny er en egen side (10. des). Trykk på Meny igjen går tilbake til Meny-forsiden.
@@ -364,7 +364,22 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
                 today={today}
                 myPlace={me.place}
                 onAddPlace={(name) => addPlace(team, uid, name, places)}
-                tabs={<PlanTabs tab="meg" onTab={setPlanTab} />}
+                tabs={<PlanTabs tab={planTab} onTab={setPlanTab} />}
+                teamDay={
+                  planTab === 'begge'
+                    ? (d) =>
+                        withTeamMeetings(
+                          d,
+                          dayEntries(
+                            d,
+                            events,
+                            absences.filter((a) => a.to >= today),
+                            chatMsgs,
+                          ),
+                        )
+                    : undefined
+                }
+                onOpenTeam={openTeamPlan}
                 now={now}
               />
             )}
