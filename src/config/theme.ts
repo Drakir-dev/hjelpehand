@@ -30,11 +30,11 @@ export const lightPalette = {
   danger: '#AF2C2C',
   /** Oransje «Trenger hjelp nå» (Ahus gul-700, Rikard 10. des) med mørk blå tekst (`onUrgent`). */
   urgent: '#FBB04C',
-  /** Resten av hastekortet: helt oransje i lys modus, mørkt kort med oransje topp i mørk. */
-  urgentCard: '#FBB04C',
+  /** Resten av hastekortet: oransje topp og lys gul kropp (Rikard 11. des, «C»). */
+  urgentCard: '#FFF4E0',
   onUrgent: '#002042',
   /** Svak tekst nederst på hastekortet («Kan ikke nå – skjul»). */
-  onUrgentCard: '#002042',
+  onUrgentCard: '#5C4A2E',
   warningBg: '#FFF4E0',
   warningBorder: '#FBB04C',
   successBg: '#E9F4EB',
@@ -101,9 +101,9 @@ export const darkPalette: Palette = {
   helpSoft: '#1E3A66',
   danger: '#F2A59A',
   urgent: '#FBB04C',
-  urgentCard: '#1C2A44',
+  urgentCard: '#2B220C',
   onUrgent: '#002042',
-  onUrgentCard: '#9FAABA',
+  onUrgentCard: '#D9C7A3',
   warningBg: '#3A2C0B',
   warningBorder: '#FBB04C',
   successBg: '#0F2E22',

@@ -251,7 +251,8 @@ export function Replies({
           </View>
         </View>
       ) : leading ? (
-        <View style={styles.row}>
+        // Bunnen: «Svar» står på linje med knappene, også når det er en overskrift over dem.
+        <View style={[styles.row, styles.rowBottom]}>
           <View style={styles.flex}>{leading}</View>
           <Pressable
             accessibilityRole="button"
@@ -306,6 +307,7 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  rowBottom: { alignItems: 'flex-end' },
   flex: { flex: 1 },
   counter: { ...font.small, color: colors.muted },
   link: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
