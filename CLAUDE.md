@@ -55,13 +55,13 @@ med byggesteg ligger i `docs/plan.md`.
 ## Kort om delene (detaljer i notatene)
 - **Hovedskjermen** (`HomeScreen.tsx`): blå topp med status (Ledig/Opptatt/Pause/Borte) og sted,
   «Trenger hjelp nå», «Be om hjelp» (seks hjelpetyper), «Jeg kan hjelpe», DIPS-linja og
-  kollegalisten. Bunnmeny Hjem · Plan (Begge | Meg | Team) · Chat · Meny.
+  kollegalisten. Bunnmeny Hjem · Plan (Team | Mine) · Chat · Meny.
 - **Hjelpeforespørsler:** én forespørsel, de som svarer «Jeg kommer» (transaksjon), varsel til de
   ledige eller alle på jobb, Angre, skjul, svar med kort tekst, ta noen av pasientene.
 - **Min plan:** egne møter, poliklinikker og huskelapper med påminnelse; synlig for teamet.
   Faste teammøter styres av admin (Meny › Faste møter) og kommer i planen til alle.
 - **Teamchat:** én felles tråd, fravær/syk, vaktbytte. **Teamkalender** (arrangementer, fravær,
-  faste teammøter dempet) ligger i Plan › Team.
+  faste teammøter dempet) vises sammen med egen plan i Plan › Team.
 - **Admin** (`admins` i team-dokumentet, settes for hånd i konsollen): fjerne kolleger, lese
   tilbakemeldinger, slette i chat og kalender, styre faste teammøter. Rikard er eneste admin.
 
