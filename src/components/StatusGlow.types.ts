@@ -6,3 +6,8 @@ export type StatusGlowProps = {
   /** Sekunder per runde. */
   seconds?: number;
 };
+
+export type ScannerProps = {
+  /** Størrelsen på statusringen, i px. */
+  size: number;
+};
