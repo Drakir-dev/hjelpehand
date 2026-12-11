@@ -20,9 +20,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddForm, TeamCalendar } from '@/components/TeamCalendar';
-import { ChevronDown, Icon, type IconName } from '@/components/icons';
+import { Icon, type IconName } from '@/components/icons';
 import { Avatar, BigButton, Card, colors, radius, shadow } from '@/components/ui';
-import { eventOn, eventTime } from '@/lib/calendar';
+import { eventOn, eventTime, initials, longDay } from '@/lib/calendar';
 import { addEventAndAnnounce, useTeamEvents } from '@/lib/calendarStore';
 import {
   ABSENCE_TYPES,
@@ -40,7 +40,6 @@ import {
   search,
   textProblem,
   timeline,
-  weekDays,
   type Absence,
   type ChatMsg,
   type TimelineItem,
@@ -112,10 +111,11 @@ const QUICK: {
   icon: IconName;
   fg: string;
 }[] = [
-  { mode: 'syk', label: 'Syk', icon: 'sick', fg: colors.red },
+  // Samme farger som prikkene i kalenderen (Rikard 11. des).
+  { mode: 'syk', label: 'Syk', icon: 'sick', fg: colors.burgundy },
   { mode: 'fravaer', label: 'Fravær', icon: 'calendar', fg: colors.purple },
-  { mode: 'bytte', label: 'Bytte vakt', icon: 'swap', fg: colors.amber },
-  { mode: 'sent', label: 'Forsinket', icon: 'clock', fg: colors.link },
+  { mode: 'bytte', label: 'Bytte', icon: 'swap', fg: colors.urgent },
+  { mode: 'sent', label: 'Sent', icon: 'clock', fg: colors.urgent },
 ];
 
 /** Første måned med chat. Eldre måneder finnes ikke. */
@@ -171,7 +171,6 @@ export function ChatScreen({
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   /** Ukelinja er lukket til man åpner den (10. des: Kalender-fanen viser alt, så meldingene får plassen). */
-  const [weekOpen, setWeekOpen] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -428,13 +427,13 @@ export function ChatScreen({
       const a: Absence = i.abs;
       bubbleStyle = [
         styles.event,
-        { borderLeftColor: a.kind === 'syk' ? colors.red : colors.purple },
+        { borderLeftColor: a.kind === 'syk' ? colors.burgundy : colors.purple },
       ] as never;
       textStyle = styles.text;
       body = (
         <>
           <Text style={styles.eventTitle}>
-            {a.name}: {absenceName(a)}
+            {a.name} – {absenceName(a).toLowerCase()}
           </Text>
           <Text style={styles.eventSub}>{absenceWhen(a, today)}</Text>
         </>
@@ -478,7 +477,7 @@ export function ChatScreen({
       );
     } else if (i.msg.kind === 'sent') {
       const m = i.msg;
-      bubbleStyle = [styles.event, { borderLeftColor: colors.link }] as never;
+      bubbleStyle = [styles.event, { borderLeftColor: colors.urgent }] as never;
       textStyle = styles.text;
       body = (
         <>
@@ -512,6 +511,8 @@ export function ChatScreen({
     }
 
     const who = i.type === 'msg' ? i.msg.name : i.abs.name;
+    // Fravær, syk, bytte og forsinket: rolige rader med fargestrek, uten runding (Rikard 11. des).
+    const sys = i.type === 'abs' || !!i.msg.kind;
     const deletable = !inSearch && canDelete(owner);
     const reacts: Reacts | undefined = i.type === 'msg' ? i.msg.reacts : i.abs.reacts;
     const counts = reactionCounts(reacts, uid, names);
@@ -591,9 +592,13 @@ export function ChatScreen({
           if (selected !== null) setSelected(null);
         }}
         style={styles.cursorAuto}>
-        <View style={[styles.row, mine && styles.rowMe]}>
-          {!mine && <Avatar name={who} color={personHex(owner, personColors[owner])} size={32} />}
-          <View style={[styles.col, mine && styles.colMe]}>
+        <View style={[styles.row, mine && !sys && styles.rowMe]}>
+          {sys ? (
+            <View style={styles.avatarSpace} />
+          ) : (
+            !mine && <Avatar name={who} color={personHex(owner, personColors[owner])} size={32} />
+          )}
+          <View style={[styles.col, mine && !sys && styles.colMe, sys && styles.colSys]}>
             <Wrapper
               {...(!inSearch
                 ? {
@@ -698,7 +703,7 @@ export function ChatScreen({
     if (d !== lastDay) {
       rows.push(
         <Text key={`d-${d}`} style={styles.day}>
-          {dayLabel(d, today)}
+          {d === today ? `I dag · ${longDay(d).toLowerCase()}` : longDay(d)}
         </Text>,
       );
       lastDay = d;
@@ -723,10 +728,8 @@ export function ChatScreen({
     if (p.state === 'failed') rows.push(renderFailed(id, p));
   }
 
-  const week = weekDays(today);
   const awayToday = absentOn(current, today);
   /** Antall personer med fravær en av dagene denne uka. */
-  const awayWeek = new Set(week.flatMap((d) => absentOn(current, d).map((a) => a.uid))).size;
   const eventsToday = events
     .filter((e) => eventOn(e, today))
     .sort((a, b) => (a.start ?? -1) - (b.start ?? -1));
@@ -855,80 +858,71 @@ export function ChatScreen({
         </ScrollView>
       ) : (
         <>
-          {(awayWeek > 0 || eventsToday.length > 0) && (
+          {(awayToday.length > 0 || eventsToday.length > 0) && (
             <View style={styles.weekOuter}>
-              <View style={styles.weekWrap}>
-                <Pressable
-                  accessibilityRole="button"
-                  aria-expanded={weekOpen}
-                  onPress={() => setWeekOpen((v) => !v)}
-                  style={({ pressed }) => [styles.weekHead, pressed && styles.pressed]}>
-                  <Icon name="calendar" color={colors.purple} size={18} />
-                  <Text style={styles.weekTitle} numberOfLines={1}>
-                    {[
-                      awayWeek > 0 ? `${awayWeek} borte denne uka` : 'Ingen borte denne uka',
-                      eventsToday.length === 1
-                        ? `${eventsToday[0].title} i dag`
-                        : eventsToday.length > 1
-                          ? `${eventsToday.length} arrangementer i dag`
-                          : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </Text>
-                  <ChevronDown color={colors.link} size={18} up={weekOpen} />
-                </Pressable>
-                {weekOpen && (
-                  <>
-                    <View style={styles.week}>
-                      {week.map((d) => {
-                        const away = absentOn(current, d);
-                        return (
-                          <View key={d} style={[styles.weekDay, d === today && styles.weekToday]}>
-                            <Text style={styles.weekLabel}>
-                              {dayLabel(d).split(' ').slice(0, 2).join(' ')}
-                            </Text>
-                            <View style={styles.weekDots}>
-                              {away.map((a) => (
-                                <View
-                                  key={a.id}
-                                  style={[
-                                    styles.dot,
-                                    { backgroundColor: personHex(a.uid, personColors[a.uid]) },
-                                  ]}
-                                  accessibilityLabel={`${a.name}: ${absenceName(a)}`}>
-                                  <Text style={styles.dotText}>
-                                    {a.name.trim()[0]?.toUpperCase()}
-                                  </Text>
-                                </View>
-                              ))}
-                            </View>
-                          </View>
-                        );
-                      })}
-                    </View>
-                    <Text style={styles.weekToday2}>
-                      {awayToday.length
-                        ? `I dag: ${awayToday.map((a) => `${a.name} (${absenceName(a).toLowerCase()})`).join(', ')}`
-                        : 'Ingen har meldt fravær i dag.'}
-                    </Text>
-                    {eventsToday.length > 0 && (
-                      <Text style={styles.weekToday2}>
-                        I dag:{' '}
-                        {eventsToday
-                          .map((e) => `${e.title} (${eventTime(e).toLowerCase()})`)
-                          .join(', ')}
-                      </Text>
-                    )}
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => showTab(true)}
-                      style={({ pressed }) => [styles.calLink, pressed && styles.pressed]}>
-                      <Text style={styles.calLinkText}>Åpne kalenderen</Text>
-                    </Pressable>
-                  </>
+              {/* Samme kort som i kalenderen (skisse A, Rikard 11. des). Trykk åpner kalenderen. */}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityHint="Åpner kalenderen"
+                onPress={() => showTab(true)}
+                style={({ pressed }) => [styles.weekWrap, pressed && styles.pressed]}>
+                {awayToday.length > 0 && (
+                  <View style={styles.awayAvatars}>
+                    {awayToday.slice(0, 3).map((a, n) => {
+                      const sick = a.kind === 'syk';
+                      return (
+                        <View
+                          key={a.id}
+                          style={[
+                            styles.awayAvatar,
+                            n > 0 && { marginLeft: -8 },
+                            { backgroundColor: sick ? colors.burgundyBg : colors.purpleBg },
+                          ]}>
+                          <Text
+                            style={[
+                              styles.awayAvatarText,
+                              { color: sick ? colors.burgundy : colors.purple },
+                            ]}>
+                            {initials(a.name)}
+                          </Text>
+                        </View>
+                      );
+                    })}
+                  </View>
                 )}
-              </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.weekTitle} numberOfLines={1}>
+                    {awayToday.length > 0
+                      ? `${awayToday.length} borte i dag`
+                      : eventsToday.length === 1
+                        ? 'I dag'
+                        : `${eventsToday.length} arrangementer i dag`}
+                  </Text>
+                  <Text style={styles.weekSub} numberOfLines={1}>
+                    {awayToday.length > 0
+                      ? awayToday
+                          .map((a) => `${a.name} ${absenceName(a).toLowerCase()}`)
+                          .join(' · ')
+                      : eventsToday
+                          .map(
+                            (e) =>
+                              `${e.title} ${e.start === undefined ? 'hele dagen' : eventTime(e).slice(0, 5)}`,
+                          )
+                          .join(' · ')}
+                  </Text>
+                  {awayToday.length > 0 && eventsToday.length > 0 && (
+                    <Text style={styles.weekSub} numberOfLines={1}>
+                      {eventsToday
+                        .map(
+                          (e) =>
+                            `${e.title} ${e.start === undefined ? 'hele dagen' : eventTime(e).slice(0, 5)}`,
+                        )
+                        .join(' · ')}
+                    </Text>
+                  )}
+                </View>
+                <Text style={styles.weekArrow}>›</Text>
+              </Pressable>
             </View>
           )}
 
@@ -1007,7 +1001,7 @@ export function ChatScreen({
                           setMode(q.mode);
                         }}
                         style={({ pressed }) => [styles.quickBtn, pressed && styles.pressed]}>
-                        <Icon name={q.icon} color={q.fg} size={20} />
+                        <View style={[styles.quickDot, { backgroundColor: q.fg }]} />
                         <Text style={styles.quickText} numberOfLines={1}>
                           {q.label}
                         </Text>
@@ -1325,47 +1319,37 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   weekWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 56,
     paddingHorizontal: 12,
-    paddingVertical: 2,
-    gap: 8,
+    paddingVertical: 8,
     borderRadius: radius.md,
     backgroundColor: colors.card,
   },
-  weekHead: {
-    flexDirection: 'row',
-    gap: 8,
+  weekTitle: { ...font.body, fontWeight: '700', color: colors.text },
+  weekSub: { ...font.small, color: colors.muted },
+  weekArrow: { fontSize: 24, fontWeight: '800', color: colors.link },
+  awayAvatars: { flexDirection: 'row' },
+  awayAvatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 2,
+    borderColor: colors.card,
     alignItems: 'center',
-    minHeight: 32,
-  },
-  weekTitle: { ...font.small, fontWeight: '700', color: colors.heading, flex: 1, minWidth: 0 },
-  week: { flexDirection: 'row', gap: 4 },
-  weekDay: {
-    flex: 1,
-    minWidth: 0,
-    alignItems: 'center',
-    paddingVertical: 6,
-    borderRadius: 10,
-    backgroundColor: colors.neutralBg,
-    gap: 4,
-  },
-  weekToday: { borderWidth: 2, borderColor: colors.primary },
-  weekLabel: { ...font.label, color: colors.muted },
-  weekDots: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
     justifyContent: 'center',
-    gap: 2,
-    minHeight: 22,
   },
-  dot: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  dotText: { color: '#FFFFFF', ...font.label, fontWeight: '800' },
-  weekToday2: { ...font.small, color: colors.text },
+  awayAvatarText: { ...font.label, fontWeight: '800' },
   list: { padding: 16, gap: 10, maxWidth: 560, width: '100%', alignSelf: 'center' },
   day: { textAlign: 'center', ...font.small, fontWeight: '700', color: colors.muted, marginTop: 6 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   rowMe: { justifyContent: 'flex-end' },
   bubbleBase: { maxWidth: '100%', paddingVertical: 8, paddingHorizontal: 12, gap: 2 },
   col: { maxWidth: '80%', alignItems: 'flex-start', gap: 4, flexShrink: 1 },
+  colSys: { maxWidth: '100%', flex: 1, alignItems: 'stretch' },
+  avatarSpace: { width: 32 },
   colMe: { alignItems: 'flex-end' },
   reacts: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   reactChip: {
@@ -1478,7 +1462,7 @@ const styles = StyleSheet.create({
   jumpText: { color: colors.onPrimary, ...font.body, fontWeight: '700' },
   bubble: { backgroundColor: colors.card, borderRadius: 18, borderBottomLeftRadius: 4, ...shadow },
   bubbleMe: { backgroundColor: colors.primary, borderRadius: 18, borderBottomRightRadius: 4 },
-  event: { backgroundColor: colors.card, borderRadius: 14, borderLeftWidth: 5, ...shadow },
+  event: { backgroundColor: colors.card, borderRadius: 16, borderLeftWidth: 5 },
   eventTitle: { ...font.body, fontWeight: '700', color: colors.text },
   eventSub: { ...font.small, color: colors.text2 },
   name: { ...font.small, fontWeight: '700', color: colors.heading },
@@ -1517,17 +1501,16 @@ const styles = StyleSheet.create({
     flex: 1,
     flexBasis: textScale > 1 ? '45%' : 0,
     minWidth: 0,
-    minHeight: 52,
-    paddingHorizontal: 4,
-    paddingVertical: 4,
-    gap: 2,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    minHeight: 48,
+    paddingHorizontal: 6,
+    flexDirection: 'row',
+    gap: 6,
+    borderRadius: radius.pill,
     backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  quickDot: { width: 8, height: 8, borderRadius: 4 },
   // Stor tekst: to og to, så «Forsinket» ikke deles i to.
   quickWrap: { flexWrap: 'wrap' },
   quickText: { ...font.small, fontWeight: '600', color: colors.heading, textAlign: 'center' },
@@ -1593,7 +1576,5 @@ const styles = StyleSheet.create({
   boxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   boxTick: { color: '#FFFFFF', ...font.heading },
   checkText: { ...font.heading, color: colors.text },
-  calLink: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
-  calLinkText: { ...font.body, fontWeight: '700', color: colors.link },
   pressed: { opacity: 0.8 },
 });
