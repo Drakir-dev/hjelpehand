@@ -1,6 +1,9 @@
+import { existsSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
-import { JINGLES, jingleSeconds, midiToHz, pickJingle, registerTap } from '../src/lib/easterEgg';
+import { AUDIO_CREDITS, JINGLES, jingleSeconds, midiToHz, pickJingle, registerTap } from '../src/lib/easterEgg';
 
 describe('fem trykk på statusringen', () => {
   it('starter etter fem raske trykk', () => {
@@ -82,5 +85,16 @@ describe('8-bit-melodiene', () => {
     expect(pickJingle(0.99).id).toBe('hersker');
     const seen = new Set([0, 1, 2, 3, 4, 5, 6].map((i) => pickJingle((i + 0.5) / 7).id));
     expect(seen.size).toBe(7);
+  });
+});
+
+describe('ekte innspillinger', () => {
+  it('finnes i public/, er små og har kreditering', () => {
+    for (const j of JINGLES.filter((x) => x.audio)) {
+      const file = join(__dirname, '..', 'public', j.audio!.src);
+      expect(existsSync(file)).toBe(true);
+      expect(statSync(file).size).toBeLessThan(200_000);
+      expect(AUDIO_CREDITS.some((c) => c.id === j.id)).toBe(true);
+    }
   });
 });

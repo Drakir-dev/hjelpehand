@@ -37,7 +37,24 @@ export type Jingle = {
   notes: Note[];
   /** Tekst som leses opp (talesyntese) og vises stort, fra sekstendel `at`. */
   speech?: { text: string; shown: string; at: number };
+  /** Ekte innspilling (fri lisens) i public/paskeegg/. 8-bit-notene brukes hvis den ikke lastes. */
+  audio?: { src: string; seconds: number };
 };
+
+/**
+ * Innspillingene i påskeegget: alle er public domain (Wikimedia Commons). Kildene vises nederst i
+ * Meny og står i public/paskeegg/KILDER.md.
+ */
+export const AUDIO_CREDITS: { id: string; text: string }[] = [
+  {
+    id: 'dovregubben',
+    text: 'Grieg: I Dovregubbens hall – Musopen Symphony Orchestra (public domain)',
+  },
+  {
+    id: 'humlebien',
+    text: 'Rimskij-Korsakov: Humlebiens flukt – US Army Band (public domain)',
+  },
+];
 
 /** Sekunder per sekstendelsnote. */
 export function sixteenth(bpm: number): number {
@@ -549,10 +566,20 @@ function buildRuler(): Note[] {
 export const JINGLES: Jingle[] = [
   { id: 'natt', bpm: 140, notes: buildNight() },
   { id: 'marsj', bpm: 176, notes: buildMarch() },
-  { id: 'dovregubben', bpm: 130, notes: buildDovre() },
+  {
+    id: 'dovregubben',
+    bpm: 130,
+    notes: buildDovre(),
+    audio: { src: '/paskeegg/dovregubben.mp3', seconds: 12 },
+  },
   { id: 'wilhelm-tell', bpm: 170, notes: buildTell() },
   { id: 'cancan', bpm: 165, notes: buildCancan() },
-  { id: 'humlebien', bpm: 160, notes: buildBee() },
+  {
+    id: 'humlebien',
+    bpm: 160,
+    notes: buildBee(),
+    audio: { src: '/paskeegg/humlebien.mp3', seconds: 11 },
+  },
   {
     id: 'hersker',
     bpm: 132,
@@ -570,7 +597,7 @@ export function pickJingle(random: number = Math.random()): Jingle {
   return JINGLES[Math.min(JINGLES.length - 1, Math.floor(random * JINGLES.length))];
 }
 
-/** Hvor lenge melodien varer, i sekunder. */
+/** Hvor lenge melodien varer, i sekunder (8-bit-versjonen). */
 export function jingleSeconds(j: Jingle): number {
   return Math.max(...j.notes.map((n) => n.at + n.len)) * sixteenth(j.bpm);
 }
