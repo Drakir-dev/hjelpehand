@@ -146,3 +146,13 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 - Fravær, syk, bytte og forsinket: hele bredden, uten runding (plass holdes), fargestrek i samme
   farger som prikkene i kalenderen (forsinket er nå oransje, ikke blå), tittel «Kari – ferie».
 - Hurtigknappene er lave piller (48 px) med fargeprikk i stedet for ikon: Syk · Fravær · Bytte · Sent.
+
+## Kalenderen flyttet til Plan › Team (Rikard 11. des, PR 124)
+- Bunnmenyfanen «Min plan» heter nå **Plan**, med fanene **Meg | Team** (`PlanTeam.tsx`).
+  Team = teamkalenderen; chatten har ikke lenger Meldinger | Kalender, bare meldinger.
+- Kortet «N borte i dag» i chatten og «I dag»-linja på Hjem åpner Plan › Team.
+- Faste teammøter (`team: true` i `src/config/clinics.ts`: Fagmøte, Sektormøte, Seksjonsmøte) vises
+  dempet i Team uten prikk (`teamMeetingsOn`/`withTeamMeetings` i `src/lib/calendar.ts`).
+  Poliklinikker er personlige og står bare i Meg.
+- Sektorer senere: «Team» er teamet man er med i; `team` kan bli en liste med sektorer.
+- Linjene over om fanene Meldinger | Kalender og raden «Teamkalender» i Min plan gjelder ikke lenger.
