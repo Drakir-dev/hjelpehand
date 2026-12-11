@@ -7,6 +7,8 @@ import { Dropdown } from '@/components/Dropdown';
 import { PlaceButtons, RoomRow } from '@/components/PlaceButtons';
 import { ChevronDown, Icon } from '@/components/icons';
 import { BigButton, SectionLabel, colors, radius } from '@/components/ui';
+import { WeekStrip } from '@/components/WeekStrip';
+import { mondayOf } from '@/lib/calendar';
 import {
   HUSK_MINUTES,
   MAX_PLAN_TITLE,
@@ -16,7 +18,6 @@ import {
   PLAN_STARTS,
   PLAN_TYPES,
   WEEKDAY_NAMES,
-  weekDays,
   addDays,
   clock,
   dateText,
@@ -121,8 +122,10 @@ export function PlanPanel({
   const [showHelp, setShowHelp] = useState(false);
   /** Avtalen som er trykket på (viser «Fjern»). */
   const [picked, setPicked] = useState<string | null>(null);
-  /** «Resten av uka» er åpnet. */
-  const [openWeek, setOpenWeek] = useState<'rest' | 'next' | null>(null);
+  /** Uka og dagen som vises i ukestripa (skisse A, Rikard 11. des). */
+  const thisMonday = mondayOf(today);
+  const [monday, setMonday] = useState(thisMonday);
+  const [pickedDay, setPickedDay] = useState(today);
   /** Poliklinikk fra arbeidsplanen som er åpnet for å velge dager. */
   const [clinicPick, setClinicPick] = useState<{
     clinic: Clinic;
@@ -140,25 +143,23 @@ export function PlanPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const allToday = items.filter((i) => occursOn(i, today)).sort((a, b) => a.start - b.start);
+  // Avtaler kan legges inn de neste 14 dagene, så stripa går ikke lenger frem enn det.
+  const lastMonday = mondayOf(addDays(today, 13));
+  const week = [0, 1, 2, 3, 4, 5, 6].map((n) => addDays(monday, n));
+  const day = week.includes(pickedDay) ? pickedDay : monday === thisMonday ? today : monday;
+  const itemsOn = (d: string) =>
+    items.filter((i) => occursOn(i, d)).sort((a, b) => a.start - b.start);
+  const allDay = itemsOn(day);
   // Ferdige avtaler skjules 30 min etter slutt (Rikard 10. des); bare visning, ingenting slettes.
-  const todays = allToday.filter((i) => !isDoneFor(i, now));
-  // Neste 6 dager (i dag står over), én gruppe per dag (avtaler som gjentas står på hver dag de gjelder).
-  // «Resten av uka» stopper på søndag; «Neste uke» er mandag–søndag (Rikard 10. des).
-  const { rest, next } = weekDays(today);
-  const groupsFor = (days: string[]) =>
-    days
-      .map((day) => ({
-        day,
-        list: items.filter((i) => occursOn(i, day)).sort((a, b) => a.start - b.start),
-      }))
-      .filter((g) => g.list.length > 0);
-  const restGroups = groupsFor(rest);
-  const nextGroups = groupsFor(next);
-  const nextEnd = next[next.length - 1];
-  const later = items
-    .filter((i) => i.repeat === 'once' && (i.date ?? '') > nextEnd)
-    .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || a.start - b.start);
+  const shown = day === today ? allDay.filter((i) => !isDoneFor(i, now)) : allDay;
+  const canAdd = day >= today && day <= addDays(today, 13);
+  const dotsFor = (d: string) => [...new Set(itemsOn(d).map((i) => TAG_COLORS[i.type].fg))];
+
+  function goWeek(m: string) {
+    setMonday(m);
+    setPickedDay(m === thisMonday ? today : m);
+    setPicked(null);
+  }
 
   async function run(key: string, action: () => Promise<unknown>) {
     setBusy(key);
@@ -187,11 +188,11 @@ export function PlanPanel({
           accessibilityLabel={`${clock(i.start)} til ${clock(i.start + i.minutes)} ${itemName(i)}${place ? `, ${place}` : ''}. Trykk for å fjerne.`}
           onPress={() => setPicked(open ? null : i.id)}
           style={({ pressed }) => [styles.itemRow, pressed && styles.pressed]}>
-          <View style={[styles.stripe, { backgroundColor: TAG_COLORS[i.type].fg }]} />
           <View style={styles.timeCol}>
             <Text style={styles.timeStart}>{clock(i.start)}</Text>
             {i.type !== 'husk' && <Text style={styles.timeEnd}>{clock(i.start + i.minutes)}</Text>}
           </View>
+          <View style={[styles.stripe, { backgroundColor: TAG_COLORS[i.type].fg }]} />
           <View style={styles.flex}>
             <Text style={styles.itemName}>{itemName(i)}</Text>
             {i.type === 'husk' ? (
@@ -664,63 +665,6 @@ export function PlanPanel({
     );
   }
 
-  /** Et lukket kort for en uke («Resten av uka», «Neste uke»). Skjules når det er tomt. */
-  function weekCard(
-    key: 'rest' | 'next',
-    title: string,
-    groups: { day: string; list: PlanItem[] }[],
-    laterItems: PlanItem[],
-  ) {
-    const count = groups.reduce((n, g) => n + g.list.length, 0) + laterItems.length;
-    if (count === 0) return null;
-    const open = openWeek === key;
-    const countText = `${count} ${count === 1 ? 'avtale' : 'avtaler'}`;
-    return (
-      <View style={styles.card}>
-        <Pressable
-          accessibilityRole="button"
-          aria-expanded={open}
-          accessibilityLabel={`${title}. ${countText}.`}
-          onPress={() => setOpenWeek(open ? null : key)}
-          style={({ pressed }) => [styles.rowHead, pressed && styles.pressed]}>
-          <View style={[styles.iconCircle, { backgroundColor: colors.primarySoft }]}>
-            <Icon name="calendar" color={colors.link} size={20} />
-          </View>
-          <View style={styles.flex}>
-            <Text style={styles.rowLabel}>{title}</Text>
-            <Text style={styles.itemSub}>{countText}</Text>
-          </View>
-          <ChevronDown color={colors.link} size={20} up={open} />
-        </Pressable>
-        {open && (
-          <>
-            {groups.map((g) => (
-              <View key={g.day} style={styles.dayGroup}>
-                <Text style={styles.dayTitle} accessibilityRole="header">
-                  {dayTitle(g.day, today)}
-                </Text>
-                {g.list.map(row)}
-              </View>
-            ))}
-            {laterItems.length > 0 && (
-              <View style={styles.dayGroup}>
-                <Text style={styles.dayTitle} accessibilityRole="header">
-                  Senere
-                </Text>
-                {laterItems.map((i) => (
-                  <View key={i.id} style={styles.laterItem}>
-                    <Text style={styles.laterDate}>{dateText(i.date ?? today, today)}</Text>
-                    {row(i)}
-                  </View>
-                ))}
-              </View>
-            )}
-          </>
-        )}
-      </View>
-    );
-  }
-
   /**
    * Skjema for å endre en avtale (Rikard 11. des): samme skjema som ny, ferdig utfylt, på siste
    * steg, der «Hva» og «Når» kan trykkes for å endres.
@@ -760,7 +704,7 @@ export function PlanPanel({
       start: defaultStart(osloMinutes(new Date())),
       minutes: 60,
       repeat: 'once',
-      date: today,
+      date: canAdd ? day : today,
       step: 1,
       more: false,
     };
@@ -800,26 +744,49 @@ export function PlanPanel({
 
       {error && <Text style={styles.error}>{error}</Text>}
 
-      <View style={styles.card}>
-        <Text style={styles.cardTitle} accessibilityRole="header">
-          I dag
+      <WeekStrip
+        monday={monday}
+        thisMonday={thisMonday}
+        lastMonday={lastMonday}
+        today={today}
+        selected={day}
+        dotsFor={dotsFor}
+        onPick={(d) => {
+          setPickedDay(d);
+          setPicked(null);
+        }}
+        onWeek={goWeek}
+      />
+
+      <View style={styles.dayHead}>
+        <Text style={styles.dayHeadText} accessibilityRole="header">
+          {longDate(day)}
+          {day === today ? ' · I dag' : ''}
         </Text>
-        {todays.length === 0 ? (
-          <Text style={styles.empty}>
-            {allToday.length > 0 ? 'Ingen flere avtaler i dag.' : 'Ingenting i planen i dag.'}
-          </Text>
-        ) : (
-          todays.map(row)
-        )}
-        {draft && !draft.editId ? (
-          form(draft)
-        ) : (
-          <BigButton title="+ Legg til" onPress={() => setDraft(newDraft())} />
+        {canAdd && !draft && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Legg til ${longDate(day)}`}
+            onPress={() => setDraft(newDraft())}
+            style={({ pressed }) => [styles.addBtn, pressed && styles.pressed]}>
+            <Text style={styles.addText}>+ Legg til</Text>
+          </Pressable>
         )}
       </View>
 
-      {weekCard('rest', 'Resten av uka', restGroups, [])}
-      {weekCard('next', later.length > 0 ? 'Neste uke og senere' : 'Neste uke', nextGroups, later)}
+      <View style={[styles.card, styles.dayCard]}>
+        {shown.length === 0 && !(draft && !draft.editId) && (
+          <Text style={[styles.empty, styles.emptyPad]}>
+            {allDay.length > 0
+              ? 'Ingen flere avtaler i dag.'
+              : day === today
+                ? 'Ingenting i planen i dag.'
+                : 'Ingenting i planen denne dagen.'}
+          </Text>
+        )}
+        {shown.length > 0 && <View style={styles.dayList}>{shown.map(row)}</View>}
+        {draft && !draft.editId && <View style={styles.formPad}>{form(draft)}</View>}
+      </View>
 
       <View style={styles.card}>
         <Pressable
@@ -894,14 +861,6 @@ function longDate(day: string): string {
   return `${name[0].toUpperCase()}${name.slice(1)} ${Number(d)}. ${MONTHS[Number(m) - 1]}`;
 }
 
-/** «I morgen · torsdag», «Fredag 11.12». */
-function dayTitle(day: string, today: string): string {
-  const name = WEEKDAY_NAMES[weekdayOf(day) - 1];
-  if (day === addDays(today, 1)) return `I morgen · ${name}`;
-  const [, m, d] = day.split('-');
-  return `${name[0].toUpperCase()}${name.slice(1)} ${d}.${m}`;
-}
-
 const TAG_COLORS: Record<PlanType, { bg: string; fg: string }> = {
   mote: { bg: colors.purpleBg, fg: colors.purple },
   poliklinikk: { bg: colors.primarySoft, fg: colors.primaryDark },
@@ -929,7 +888,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cardTitle: { ...font.heading, color: colors.text },
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
   rowLabel: { ...font.body, fontWeight: '700', color: colors.text },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -952,22 +910,42 @@ const styles = StyleSheet.create({
   clinicHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
   clinicAction: { ...font.body, fontWeight: '700', color: colors.link },
   clinicDone: { color: colors.green },
-  dayGroup: { gap: 8, marginTop: 4 },
-  dayTitle: { ...font.body, fontWeight: '700', color: colors.text2 },
-  laterItem: { gap: 4 },
-  laterDate: { ...font.small, fontWeight: '700', color: colors.muted },
   hint: { ...font.small, color: colors.muted, textAlign: 'center' },
-  item: {
-    borderRadius: radius.sm,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
+  item: { borderTopWidth: 1, borderTopColor: colors.border },
+  itemOpen: { backgroundColor: colors.input },
+  itemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 60,
+    paddingVertical: 10,
+    paddingHorizontal: 4,
   },
-  itemOpen: { borderColor: colors.primary },
-  itemRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingRight: 12 },
-  stripe: { alignSelf: 'stretch', width: 5 },
-  timeCol: { minWidth: 54 },
+  stripe: { alignSelf: 'stretch', width: 5, borderRadius: 3 },
+  timeCol: { minWidth: 50 },
+  dayHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingHorizontal: 4,
+    marginBottom: -6,
+  },
+  dayHeadText: { flex: 1, ...font.body, fontWeight: '700', color: colors.muted },
+  addBtn: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addText: { ...font.body, fontWeight: '700', color: colors.link },
+  dayCard: { paddingVertical: 4, gap: 0 },
+  dayList: { marginTop: -1, overflow: 'hidden' },
+  emptyPad: { paddingVertical: 12 },
+  formPad: { paddingVertical: 12 },
   timeStart: { ...font.heading, color: colors.text },
   timeEnd: { ...font.small, color: colors.muted },
   itemName: { ...font.heading, color: colors.text },

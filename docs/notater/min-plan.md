@@ -73,3 +73,11 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   steg 3, der «Hva» og «Når» kan trykkes for å endres. «Lagre endring» (`updatePlanItem`).
   Felt som ikke lenger gjelder fjernes (`deleteField`). Bare eieren kan endre (planen er
   personlig); admin kan fortsatt fjerne. Regler: `validPlan` (samme krav som ny) + `editedAt`.
+
+## Ukestripe (Rikard 11. des: «gjør det samme på Min plan»)
+- Samme stil som teamkalenderen (skisse A): `WeekStrip.tsx` med «Uke 50 / 7.–13. des», piler og
+  én knapp per dag med prikker i typens farge (høyst tre). Går bare to uker frem (avtaler kan
+  legges inn de neste 14 dagene). Under: dagens tittel med «+ Legg til» (skjemaet får valgt dag),
+  og avtalene som tidslinje (tid · fargestrek · navn og sted) med skillelinjer i ett kort.
+- Erstatter «I dag»-kortet og de lukkede kortene «Resten av uka» og «Neste uke og senere».
+  Ferdige avtaler skjules fortsatt fra i dag 30 min etter slutt.
