@@ -279,6 +279,9 @@ export function HelpSection({
       kind,
       note: '',
       place: kind === 'dips' ? DIPS_PLACE : kind === 'pasienter' ? NO_PLACE : me.place,
+      // Står jeg på «Annet» (f.eks. ny i appen), er «Hvor?» åpen, så hjelperen vet hvor hun skal
+      // gå (gjennomgang 10. des, V8). «Annet» kan fortsatt velges.
+      placeOpen: kind !== 'dips' && kind !== 'pasienter' && splitRoom(me.place).base === 'annet',
       // Tungt løft: 1 hjelper er forhåndsvalgt, så det er to trykk som de andre (Rikard 10. des).
       ...(kind === 'tung' ? { helpers: 1 } : {}),
     });
@@ -982,6 +985,64 @@ export function HelpSection({
       ]
     : HELP_KINDS;
 
+  /**
+   * «Be om hjelp» (flisene, eller Send-trinnet når en type er valgt). Når andre har åpne
+   * forespørsler, står den kompakt øverst (gjennomgang 10. des, V6), så den aldri er langt nede.
+   */
+  function askBlock(compact: boolean) {
+    if (mine) return null;
+    if (confirm) return confirmCard(confirm);
+    if (offDuty) return null;
+    return (
+      <View ref={askRef} style={styles.askBox}>
+        <View style={styles.nameRow}>
+          <Text style={[styles.heading, styles.flex]} accessibilityRole="header">
+            {askTarget ? `Spør ${askTarget.name}` : 'Be om hjelp'}
+          </Text>
+          {askTarget && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={closePicker}
+              style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
+              <Text style={styles.linkText}>Avbryt</Text>
+            </Pressable>
+          )}
+        </View>
+        <View style={[styles.grid, styles.tileCard, compact && styles.tileCardCompact]}>
+          {kinds.map((k) => {
+            const c = tileColors(k.id);
+            return (
+              <Pressable
+                key={k.id}
+                accessibilityRole="button"
+                accessibilityLabel={k.navn}
+                onPress={() => pickKind(k.id)}
+                style={({ pressed }) => [
+                  styles.kind,
+                  compact && styles.kindCompact,
+                  { backgroundColor: c.bg },
+                  pressed && styles.kindPressed,
+                ]}>
+                <View
+                  style={[styles.kindIcon, compact && styles.kindIconCompact, { backgroundColor: c.fg }]}>
+                  <HelpIcon kind={k.id} color={colors.onSolid} size={compact ? 18 : undefined} />
+                </View>
+                <Text
+                  style={[styles.kindText, compact && styles.kindTextCompact, { color: c.fg }]}
+                  numberOfLines={compact ? 1 : undefined}>
+                  {tileName(k)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+    );
+  }
+
+  // Kompakt «Be om hjelp» øverst når andres forespørsler ellers ville skjøvet den langt ned.
+  const askOnTop = !offDuty && !mine && !askTarget && open.length > 0;
+
   return (
     <View style={styles.wrap}>
       {notice && <Text style={styles.notice}>{notice}</Text>}
@@ -1021,6 +1082,8 @@ export function HelpSection({
       )}
 
       {mine && myRequest(mine)}
+
+      {askOnTop && askBlock(true)}
 
       {helping.map((r) => {
         const others = r.helperNames.filter((_, i) => r.helperUids[i] !== uid);
@@ -1320,48 +1383,7 @@ export function HelpSection({
         </View>
       )}
 
-      {!mine &&
-        (confirm ? (
-          confirmCard(confirm)
-        ) : offDuty ? null : (
-          <View ref={askRef} style={styles.askBox}>
-            <View style={styles.nameRow}>
-              <Text style={[styles.heading, styles.flex]} accessibilityRole="header">
-                {askTarget ? `Spør ${askTarget.name}` : 'Be om hjelp'}
-              </Text>
-              {askTarget && (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={closePicker}
-                  style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
-                  <Text style={styles.linkText}>Avbryt</Text>
-                </Pressable>
-              )}
-            </View>
-            <View style={[styles.grid, styles.tileCard]}>
-              {kinds.map((k) => {
-                const c = tileColors(k.id);
-                return (
-                  <Pressable
-                    key={k.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={k.navn}
-                    onPress={() => pickKind(k.id)}
-                    style={({ pressed }) => [
-                      styles.kind,
-                      { backgroundColor: c.bg },
-                      pressed && styles.kindPressed,
-                    ]}>
-                    <View style={[styles.kindIcon, { backgroundColor: c.fg }]}>
-                      <HelpIcon kind={k.id} color={colors.onSolid} />
-                    </View>
-                    <Text style={[styles.kindText, { color: c.fg }]}>{tileName(k)}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-        ))}
+      {!askOnTop && askBlock(false)}
     </View>
   );
 }
@@ -1668,4 +1690,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   kindText: { ...font.body, fontWeight: '700', flexShrink: 1 },
+  // Kompakt: tre i bredden, ikon over teksten.
+  tileCardCompact: { padding: 10, gap: 8 },
+  kindCompact: {
+    flexBasis: '30%',
+    minWidth: 92,
+    minHeight: 64,
+    flexDirection: 'column',
+    justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 4,
+    paddingVertical: 6,
+  },
+  kindIconCompact: { width: 30, height: 30, borderRadius: 15 },
+  kindTextCompact: { ...font.small, fontWeight: '700', textAlign: 'center' },
 });

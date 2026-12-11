@@ -1,4 +1,5 @@
-// Tydelig banner øverst på skjermen. Trykk for å lukke.
+// Smalt banner øverst på skjermen (gjennomgang 10. des: før dekket det 40 % i 30 sek).
+// Trykk viser forespørselen; det forsvinner av seg selv etter noen sekunder.
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -19,16 +20,19 @@ export function AlertBanner({ banner, onPress }: { banner: Banner; onPress: () =
   return (
     <Pressable
       accessibilityRole="alert"
-      accessibilityLabel={`${banner.title}. ${banner.detail}. Trykk for å lukke.`}
+      accessibilityLabel={`${banner.title}. ${banner.detail}. Trykk for å se.`}
       onPress={onPress}
       style={({ pressed }) => [
         styles.banner,
         { backgroundColor: BG[banner.tone], top: insets.top + 8 },
         pressed && { opacity: 0.9 },
       ]}>
-      <Text style={styles.title}>{banner.title}</Text>
-      <Text style={styles.detail}>{banner.detail}</Text>
-      <Text style={styles.hint}>Trykk for å lukke</Text>
+      <Text style={styles.title} numberOfLines={1}>
+        {banner.title}
+      </Text>
+      <Text style={styles.detail} numberOfLines={1}>
+        {banner.detail}
+      </Text>
     </Pressable>
   );
 }
@@ -42,16 +46,16 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     zIndex: 10,
     elevation: 10,
-    borderRadius: 16,
-    padding: 16,
-    gap: 4,
-    minHeight: 64,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    gap: 2,
+    minHeight: 48,
     shadowColor: '#000',
     shadowOpacity: 0.3,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
   },
-  title: { color: '#FFFFFF', ...font.title },
-  detail: { color: '#FFFFFF', ...font.heading },
-  hint: { color: '#FFFFFFCC', ...font.small, marginTop: 2 },
+  title: { color: '#FFFFFF', ...font.body, fontWeight: '800' },
+  detail: { color: '#FFFFFF', ...font.small },
 });
