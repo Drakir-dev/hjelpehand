@@ -6,6 +6,7 @@
 // Gamle hendelser og fravær slettes når datoen er passert.
 import { absenceName, addDays, dayLabel, type Absence, type ChatMsg } from './chat';
 import { clock, weekdayOf } from './plan';
+import { CLINICS, toMinutes, type Clinic } from '../config/clinics';
 import { privacyProblem } from './privacy';
 
 export const MAX_TITLE = 40;
@@ -106,7 +107,32 @@ export type DayEntry =
   | { type: 'event'; key: string; sort: number; event: TeamEvent }
   | { type: 'away'; key: string; sort: number; abs: Absence }
   | { type: 'late'; key: string; sort: number; msg: ChatMsg }
-  | { type: 'swap'; key: string; sort: number; msg: ChatMsg };
+  | { type: 'swap'; key: string; sort: number; msg: ChatMsg }
+  /** Fast møte for hele teamet (fra `src/config/clinics.ts`), vises dempet. */
+  | { type: 'fixed'; key: string; sort: number; clinic: Clinic };
+
+/**
+ * Faste teammøter en dag (Fagmøte, Sektormøte, Seksjonsmøte), som linjer i teamkalenderen.
+ * Bare møter merket `team` (Rikard 11. des): poliklinikkene er personlige og står i Min plan.
+ */
+export function teamMeetingsOn(day: string, list: Clinic[] = CLINICS): DayEntry[] {
+  const wd = weekdayOf(day);
+  return list
+    .filter((c) => c.team && c.days.includes(wd))
+    .map((c) => ({
+      type: 'fixed' as const,
+      key: `f-${c.id}`,
+      sort: toMinutes(c.start),
+      clinic: c,
+    }));
+}
+
+/** Teamets dag med de faste møtene flettet inn etter klokkeslett. */
+export function withTeamMeetings(day: string, entries: DayEntry[]): DayEntry[] {
+  return [...entries, ...teamMeetingsOn(day)].sort(
+    (a, b) => a.sort - b.sort || entryText(a).localeCompare(entryText(b), 'nb'),
+  );
+}
 
 /**
  * Alt som skjer en dag: hendelser (hele dagen først, så etter klokkeslett), så hvem som er
@@ -148,6 +174,8 @@ export function entryText(e: DayEntry): string {
       return `${e.msg.name} kommer ${e.msg.sub ?? 'sent'}`;
     case 'swap':
       return `${e.msg.name} vil bytte vakt`;
+    case 'fixed':
+      return `${e.clinic.start} ${e.clinic.navn}`;
   }
 }
 
@@ -210,15 +238,19 @@ export function eventAnnouncement(e: {
 
 /** Fargen på en linje i kalenderen (Rikard 11. des, skisse A): blå arrangement, lilla borte,
  * burgunder syk, oransje kommer sent eller bytter vakt. */
-export type EntryTone = 'event' | 'away' | 'sick' | 'late';
+export type EntryTone = 'event' | 'away' | 'sick' | 'late' | 'fixed';
 
 export function entryTone(e: DayEntry): EntryTone {
   if (e.type === 'event') return 'event';
   if (e.type === 'away') return e.abs.kind === 'syk' ? 'sick' : 'away';
+  if (e.type === 'fixed') return 'fixed';
   return 'late';
 }
 
-/** Prikkene under en dag i ukestripa: én per farge, i fast rekkefølge, høyst tre. */
+/**
+ * Prikkene under en dag i ukestripa: én per farge, i fast rekkefølge, høyst tre. Faste møter
+ * gir ingen prikk (de kommer hver uke og ville druknet det som er nytt).
+ */
 export function dayDots(entries: DayEntry[]): EntryTone[] {
   const has = new Set(entries.map(entryTone));
   return (['event', 'away', 'sick', 'late'] as EntryTone[]).filter((t) => has.has(t)).slice(0, 3);
@@ -244,6 +276,12 @@ export function entryParts(e: DayEntry): { time: string; title: string; sub: str
       return { time: e.msg.sub ?? '', title: `${e.msg.name} kommer sent`, sub: '' };
     case 'swap':
       return { time: '', title: `${e.msg.name} vil bytte vakt`, sub: 'Fra teamchatten' };
+    case 'fixed':
+      return {
+        time: e.clinic.start,
+        title: e.clinic.navn,
+        sub: `${e.clinic.start}–${e.clinic.end} · fast hver uke`,
+      };
   }
 }
 

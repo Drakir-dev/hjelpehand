@@ -22,6 +22,7 @@ import { WaitingMembers } from '@/components/WaitingMembers';
 import { OldMeCard } from '@/components/OldMeCard';
 import { PlaceButtons } from '@/components/PlaceButtons';
 import { PlanPanel } from '@/components/PlanPanel';
+import { PlanTabs, PlanTeam, type PlanTab } from '@/components/PlanTeam';
 import { PlanPrompt } from '@/components/PlanPrompt';
 import { NewsBand } from '@/components/NewsBand';
 import { PushControl } from '@/components/PushControl';
@@ -30,7 +31,7 @@ import { BottomNav, NAV_GAP, NAV_HEIGHT, type NavTab } from '@/components/Bottom
 import { TopBar } from '@/components/TopBar';
 import { BigButton, Card, SectionLabel, colors, radius, shadow } from '@/components/ui';
 import { ChatScreen } from '@/components/ChatScreen';
-import { dayEntries, daySummary } from '@/lib/calendar';
+import { dayEntries } from '@/lib/calendar';
 import { newsItems } from '@/lib/newsBand';
 import { markDipsChecked, useDipsCheck } from '@/lib/dipsStore';
 import { useTeamEvents } from '@/lib/calendarStore';
@@ -99,7 +100,9 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   const plan = useTeamPlan(team);
   const myPlan = plan.filter((i) => i.uid === uid);
   const [showPlan, setShowPlan] = useState(false);
-  const [showChat, setShowChat] = useState<false | 'chat' | 'calendar'>(false);
+  const [showChat, setShowChat] = useState<false | 'chat'>(false);
+  /** Fanen i Plan: Meg (Min plan) eller Team (teamkalenderen). Rikard 11. des. */
+  const [planTab, setPlanTab] = useState<PlanTab>('meg');
   const events = useTeamEvents(team);
   // Teamchat: lytter bare på denne måneden (én lesing per ny melding) for tallet på 💬.
   const chatMsgs = useChatMonths(team, [monthOf(today)]);
@@ -231,12 +234,23 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
       return;
     }
     setShowChat(false);
+    // Plan åpner alltid på Meg fra bunnmenyen; «borte i dag» o.l. åpner Team.
+    if (t === 'plan' && !showPlan) setPlanTab('meg');
     // Min plan og Meny er egne sider (10. des); trykk på samme fane igjen blir stående.
     setShowPlan(t === 'plan');
     // Meny er en egen side (10. des). Trykk på Meny igjen går tilbake til Meny-forsiden.
     setShowSettings(t === 'meny');
     if (t === 'meny') setMenyKey((k) => k + 1);
     scrollRef.current?.scrollTo({ y: 0, animated: true });
+  };
+
+  /** Teamkalenderen ligger i Plan › Team (flyttet fra chatten 11. des). */
+  const openTeamPlan = () => {
+    setShowChat(false);
+    setShowSettings(false);
+    setShowPlan(true);
+    setPlanTab('team');
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
 
   const bottomNav = (
@@ -265,7 +279,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
           tapFeedback();
           return setMyStatus(team, uid, st);
         }}
-        startInCalendar={showChat === 'calendar'}
+        onOpenCalendar={openTeamPlan}
         navSpace={navSpace}
         bottomNav={bottomNav}
       />
@@ -331,18 +345,29 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
           <View style={[styles.column, { paddingTop: insets.top + 20 }]}>
             <ConnectionBanner problem={problem} onReload={onLeft} />
             {planPrompt}
-            <PlanPanel
-              team={team}
-              uid={uid}
-              items={myPlan}
-              places={places}
-              today={today}
-              myPlace={me.place}
-              onAddPlace={(name) => addPlace(team, uid, name, places)}
-              onOpenCalendar={() => setShowChat('calendar')}
-              calendarSub={todayEntries.length ? `I dag: ${daySummary(todayEntries)}` : undefined}
-              now={now}
-            />
+            {planTab === 'team' ? (
+              <PlanTeam
+                team={team}
+                uid={uid}
+                name={me.displayName}
+                isAdmin={membership.isAdmin}
+                today={today}
+                events={events}
+                onTab={setPlanTab}
+              />
+            ) : (
+              <PlanPanel
+                team={team}
+                uid={uid}
+                items={myPlan}
+                places={places}
+                today={today}
+                myPlace={me.place}
+                onAddPlace={(name) => addPlace(team, uid, name, places)}
+                tabs={<PlanTabs tab="meg" onTab={setPlanTab} />}
+                now={now}
+              />
+            )}
           </View>
         ) : (
           <>
@@ -378,7 +403,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
                   dipsCheck.count === 0 &&
                   now.getTime() - dipsCheck.at.getTime() < 60_000
                 }
-                onOpen={() => setShowChat('calendar')}
+                onOpen={openTeamPlan}
                 onDipsNone={() => write(() => markDipsChecked(team, uid, me.displayName, 0))}
               />
             </View>

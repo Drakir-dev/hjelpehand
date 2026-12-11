@@ -75,3 +75,27 @@ describe('ukestripa (skisse A)', () => {
     expect(initials('  ')).toBe('?');
   });
 });
+
+describe('faste teammøter i teamkalenderen (Plan › Team)', () => {
+  it('viser Fagmøte mandag og ingen poliklinikker', async () => {
+    const {
+      teamMeetingsOn,
+      withTeamMeetings,
+      entryParts: parts,
+    } = await import('../src/lib/calendar');
+    const mandag = teamMeetingsOn('2026-12-14');
+    expect(mandag.map((e) => (e.type === 'fixed' ? e.clinic.id : ''))).toEqual(['fagmote']);
+    expect(parts(mandag[0])).toEqual({
+      time: '14:00',
+      title: 'Fagmøte',
+      sub: '14:00–15:00 · fast hver uke',
+    });
+    expect(teamMeetingsOn('2026-12-11')).toEqual([]);
+    expect(withTeamMeetings('2026-12-16', []).map((e) => e.key)).toEqual(['f-seksjonsmote']);
+  });
+
+  it('faste møter gir ingen prikk i ukestripa', async () => {
+    const { teamMeetingsOn } = await import('../src/lib/calendar');
+    expect(dayDots(teamMeetingsOn('2026-12-15'))).toEqual([]);
+  });
+});

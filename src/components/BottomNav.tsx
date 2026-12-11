@@ -1,5 +1,5 @@
 // Bunnmeny i tommelsonen (Rikard 9. des, idé fra Samønsk, skisse B
-// https://claude.ai/artifact/2p2CNXrz4vfmC9cP5RD1q2): Hjem · Min plan · Chat · Meny.
+// https://claude.ai/artifact/2p2CNXrz4vfmC9cP5RD1q2): Hjem · Plan · Chat · Meny.
 // Erstatter de runde knappene øverst til høyre, som var vanskelige å nå med én hånd.
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -23,7 +23,8 @@ type Props = {
 
 const TABS: { tab: NavTab; label: string; icon: IconName }[] = [
   { tab: 'hjem', label: 'Hjem', icon: 'home' },
-  { tab: 'plan', label: 'Min plan', icon: 'plan' },
+  // «Min plan» heter nå «Plan» med fanene Meg | Team (Rikard 11. des).
+  { tab: 'plan', label: 'Plan', icon: 'plan' },
   { tab: 'chat', label: 'Chat', icon: 'chat' },
   { tab: 'meny', label: 'Meny', icon: 'menu' },
 ];

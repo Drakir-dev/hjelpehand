@@ -12,12 +12,18 @@ export type Clinic = {
   end: string;
   days: number[];
   place: string;
+  /**
+   * Gjelder hele teamet (Rikard 11. des): vises dempet i teamkalenderen (Plan › Team). Når
+   * appen får flere sektorer, kan dette bli en liste med team/sektorer i stedet for `true`.
+   */
+  team?: boolean;
 };
 
 export const CLINICS: Clinic[] = [
   // Faste møter for hele teamet (Rikard, 8. des). Sted er gjettet: Møterom.
   {
     id: 'fagmote',
+    team: true,
     navn: 'Fagmøte',
     type: 'mote',
     start: '14:00',
@@ -27,6 +33,7 @@ export const CLINICS: Clinic[] = [
   },
   {
     id: 'sektormote',
+    team: true,
     navn: 'Sektormøte',
     type: 'mote',
     start: '12:30',
@@ -36,6 +43,7 @@ export const CLINICS: Clinic[] = [
   },
   {
     id: 'seksjonsmote',
+    team: true,
     navn: 'Seksjonsmøte',
     type: 'mote',
     start: '12:30',

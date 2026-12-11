@@ -2,8 +2,9 @@
 // Hurtigknapper for Syk (i dag/i morgen), Fravær, Bytter vakt og Kommer sent (få trykk, ingen skriving),
 // ukelinje «Borte denne uka» øverst, søk i gamle meldinger, og sletting (egen, eller alle for admin).
 // Ny side 10. des (Rikard, skisse design/chat-side): egen side i samme stil som Min plan og Meny,
-// med bunnmenyen i stedet for tilbake-pil, fanene Meldinger | Kalender (teamkalenderen med
-// «+ Arrangement»), bare Søk i toppen. Varselvalget for chatten ligger under Meny › Varsler.
+// med bunnmenyen i stedet for tilbake-pil, bare Søk i toppen. Varselvalget for chatten ligger under
+// Meny › Varsler. 11. des (Rikard): kalenderen er flyttet til Plan › Team, så chatten er bare
+// meldinger; kortet «N borte i dag» øverst åpner Plan › Team.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
@@ -19,7 +20,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AddForm, TeamCalendar } from '@/components/TeamCalendar';
+import { AddForm } from '@/components/TeamCalendar';
 import { Icon, type IconName } from '@/components/icons';
 import { Avatar, BigButton, Card, colors, radius, shadow } from '@/components/ui';
 import { eventOn, eventTime, initials, longDay } from '@/lib/calendar';
@@ -88,8 +89,8 @@ type Props = {
   /** Egen farge per uid (valgt under Meny), så rundingen er lik i chatten og på Hjem. */
   personColors?: Record<string, string>;
   onSetStatus: (s: Status) => Promise<void>;
-  /** Åpne rett i kalenderen (fra «I dag»-linja på Hjem og fra Min plan). */
-  startInCalendar?: boolean;
+  /** Åpner teamkalenderen (Plan › Team), fra kortet «N borte i dag». */
+  onOpenCalendar: () => void;
   /** Bunnmenyen. Skjules mens man skriver, så tastaturet får plass. */
   bottomNav: ReactNode;
   /** Plassen bunnmenyen tar nederst. */
@@ -152,7 +153,7 @@ export function ChatScreen({
   names = {},
   personColors = {},
   onSetStatus,
-  startInCalendar,
+  onOpenCalendar,
   bottomNav,
   navSpace,
 }: Props) {
@@ -174,7 +175,6 @@ export function ChatScreen({
   const [selected, setSelected] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [searching, setSearching] = useState(false);
-  const [calOpen, setCalOpen] = useState(!!startInCalendar);
   const events = useTeamEvents(team);
   const [query, setQuery] = useState('');
   const [loadingOld, setLoadingOld] = useState(false);
@@ -381,13 +381,6 @@ export function ChatScreen({
     } finally {
       setLoadingOld(false);
     }
-  }
-
-  function showTab(cal: boolean) {
-    setSearching(false);
-    setMode(null);
-    setSelected(null);
-    setCalOpen(cal);
   }
 
   const canDelete = (owner: string) => owner === uid || isAdmin;
@@ -743,43 +736,19 @@ export function ChatScreen({
           <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
             Teamchat
           </Text>
-          {!calOpen && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={searching ? 'Lukk søket' : 'Søk i chatten'}
-              aria-expanded={searching}
-              onPress={() => {
-                setMode(null);
-                setSearching((v) => !v);
-              }}
-              style={({ pressed }) => [styles.headBtn, pressed && styles.pressed]}>
-              <View style={[styles.headCircle, searching && styles.headCircleOn]}>
-                <Icon name="search" color={searching ? colors.onPrimary : colors.link} size={20} />
-              </View>
-            </Pressable>
-          )}
-        </View>
-        <View style={styles.tabs} accessibilityRole="tablist">
-          {[
-            { cal: false, label: 'Meldinger' },
-            { cal: true, label: 'Kalender' },
-          ].map((t) => {
-            const on = calOpen === t.cal;
-            return (
-              <Pressable
-                key={t.label}
-                accessibilityRole="tab"
-                aria-selected={on}
-                onPress={() => showTab(t.cal)}
-                style={({ pressed }) => [
-                  styles.tab,
-                  on && styles.tabOn,
-                  pressed && styles.pressed,
-                ]}>
-                <Text style={[styles.tabText, on && styles.tabTextOn]}>{t.label}</Text>
-              </Pressable>
-            );
-          })}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={searching ? 'Lukk søket' : 'Søk i chatten'}
+            aria-expanded={searching}
+            onPress={() => {
+              setMode(null);
+              setSearching((v) => !v);
+            }}
+            style={({ pressed }) => [styles.headBtn, pressed && styles.pressed]}>
+            <View style={[styles.headCircle, searching && styles.headCircleOn]}>
+              <Icon name="search" color={searching ? colors.onPrimary : colors.link} size={20} />
+            </View>
+          </Pressable>
         </View>
       </View>
 
@@ -801,22 +770,6 @@ export function ChatScreen({
               }}
             />
           </Card>
-        </ScrollView>
-      ) : calOpen ? (
-        <ScrollView
-          contentContainerStyle={[styles.list, { paddingBottom: navSpace + 16 }]}
-          keyboardShouldPersistTaps="handled">
-          {info && <Text style={styles.info}>{info}</Text>}
-          <TeamCalendar
-            team={team}
-            uid={uid}
-            name={name}
-            isAdmin={isAdmin}
-            today={today}
-            events={events}
-            absences={current}
-            msgs={live}
-          />
         </ScrollView>
       ) : searching ? (
         <ScrollView
@@ -863,8 +816,8 @@ export function ChatScreen({
               {/* Samme kort som i kalenderen (skisse A, Rikard 11. des). Trykk åpner kalenderen. */}
               <Pressable
                 accessibilityRole="button"
-                accessibilityHint="Åpner kalenderen"
-                onPress={() => showTab(true)}
+                accessibilityHint="Åpner teamkalenderen i Plan"
+                onPress={onOpenCalendar}
                 style={({ pressed }) => [styles.weekWrap, pressed && styles.pressed]}>
                 {awayToday.length > 0 && (
                   <View style={styles.awayAvatars}>
@@ -1294,23 +1247,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headCircleOn: { backgroundColor: colors.primary },
-  tabs: {
-    flexDirection: 'row',
-    padding: 4,
-    borderRadius: radius.pill,
-    backgroundColor: colors.band,
-  },
-  tab: {
-    flex: 1,
-    minHeight: 40,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  // Valgt fane i lys blå med mørk tekst, så den synes også i mørk modus (Rikard 10. des).
-  tabOn: { backgroundColor: colors.navOn },
-  tabText: { ...font.small, fontWeight: '700', color: colors.muted },
-  tabTextOn: { color: colors.navOnText },
   weekOuter: {
     marginTop: 8,
     paddingHorizontal: 16,

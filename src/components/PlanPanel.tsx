@@ -1,6 +1,6 @@
-// «Min plan» (valgt 8. des), egen side fra bunnmenyen (10. des). Legg inn møter, poliklinikk,
+// «Min plan» (valgt 8. des), egen side fra bunnmenyen (10. des), nå fanen Plan › Meg (11. des). Legg inn møter, poliklinikk,
 // fleks og huskelapper med få trykk (bare en kort, frivillig tittel som fritekst). Påminnelsene vises på hovedskjermen (PlanPrompt).
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Dropdown } from '@/components/Dropdown';
@@ -53,7 +53,9 @@ type Props = {
   today: string;
   myPlace: string;
   onAddPlace: (name: string) => Promise<string>;
-  /** Åpner teamkalenderen (i chatten). Rikard 10. des: kalenderen hører hjemme begge steder. */
+  /** Fanene «Meg | Team» under tittelen (Plan, Rikard 11. des). */
+  tabs?: ReactNode;
+  /** Åpner teamkalenderen. Brukes ikke når fanene vises (Team er da én fane unna). */
   onOpenCalendar?: () => void;
   /** Kort tekst om teamet denne uka, f.eks. «Julelunsj i dag · 2 borte». */
   calendarSub?: string;
@@ -112,6 +114,7 @@ export function PlanPanel({
   onAddPlace,
   onOpenCalendar,
   calendarSub,
+  tabs,
   now,
 }: Props) {
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -717,7 +720,7 @@ export function PlanPanel({
       <View style={styles.head}>
         <View style={styles.flex}>
           <Text style={styles.pageTitle} accessibilityRole="header">
-            Min plan
+            {tabs ? 'Plan' : 'Min plan'}
           </Text>
           <Text style={styles.date}>{longDate(today)}</Text>
         </View>
@@ -734,6 +737,7 @@ export function PlanPanel({
           </Pressable>
         )}
       </View>
+      {tabs}
       {(items.length === 0 || showHelp) && (
         <Text style={styles.help}>
           Du får påminnelse 10 min før og når det starter, også på låst skjerm hvis du har slått på
@@ -855,7 +859,7 @@ const MONTHS = [
 ];
 
 /** «Torsdag 10. desember». */
-function longDate(day: string): string {
+export function longDate(day: string): string {
   const name = WEEKDAY_NAMES[weekdayOf(day) - 1];
   const [, m, d] = day.split('-');
   return `${name[0].toUpperCase()}${name.slice(1)} ${Number(d)}. ${MONTHS[Number(m) - 1]}`;
