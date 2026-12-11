@@ -1,5 +1,5 @@
-// Teamkalender (valgt 8. des): ligger inne i teamchatten (fanen «Kalender» i chatten), fordi
-// papirkalenderen bare har slike beskjeder. Faste avtaler er i «Min plan».
+// Teamkalender (valgt 8. des). Flyttet fra chatten til Plan › Team (Rikard 11. des), ved siden av
+// Min plan (Plan › Meg). Faste teammøter vises dempet; poliklinikker er personlige og står i Meg.
 // Viser én uke om gangen: felles arrangementer, hvem som er borte, kommer sent og vil bytte
 // vakt. «+ Legg til» på en dag legger inn et arrangement eller eget fravær med få trykk.
 import { useEffect, useRef, useState } from 'react';
@@ -22,6 +22,7 @@ import {
   type EntryTone,
   entryText,
   eventTime,
+  withTeamMeetings,
   expiredEvents,
   longDay,
   mondayOf,
@@ -103,7 +104,7 @@ export function TeamCalendar({
   // Valgt dag i ukestripa (skisse A, Rikard 11. des): i dag, eller mandag i en annen uke.
   const [pickedDay, setPickedDay] = useState(today);
   const day = week.includes(pickedDay) ? pickedDay : monday === thisMonday ? today : monday;
-  const entries = dayEntries(day, events, current, msgs);
+  const entries = withTeamMeetings(day, dayEntries(day, events, current, msgs));
   const away = entries.filter((e) => e.type === 'away');
   const past = day < today;
 
@@ -322,6 +323,9 @@ export function TeamCalendar({
                   {(e.type === 'late' || e.type === 'swap') && (
                     <Text style={styles.muted}>Fra teamchatten</Text>
                   )}
+                  {e.type === 'fixed' && (
+                    <Text style={styles.muted}>Fast møte for hele teamet hver uke</Text>
+                  )}
                   {canDelete && (
                     <Pressable
                       accessibilityRole="button"
@@ -372,7 +376,7 @@ export function TeamCalendar({
 
       <Text style={styles.footer}>
         Prikkene viser hva som skjer: blå arrangement, lilla borte, rød syk, oransje sent eller
-        bytte. Det som er over, slettes av seg selv.
+        bytte. Grå er faste møter for hele teamet. Det som er over, slettes av seg selv.
       </Text>
     </>
   );
@@ -384,6 +388,7 @@ const TONE: Record<EntryTone, string> = {
   away: colors.purple,
   sick: colors.burgundy,
   late: colors.urgent,
+  fixed: colors.muted,
 };
 
 function NavButton({
@@ -416,6 +421,8 @@ function NavButton({
 function EntryLine({ entry: e }: { entry: DayEntry }) {
   const p = entryParts(e);
   const allDay = p.time === 'Hele dagen';
+  // Faste teammøter er dempet, så det som er nytt denne uka (fravær, arrangementer) synes best.
+  const dim = e.type === 'fixed';
   return (
     <View style={styles.line}>
       <Text style={[styles.time, allDay && styles.timeSmall]}>
@@ -423,7 +430,7 @@ function EntryLine({ entry: e }: { entry: DayEntry }) {
       </Text>
       <View style={[styles.bar, { backgroundColor: TONE[entryTone(e)] }]} />
       <View style={{ flex: 1 }}>
-        <Text style={styles.lineText}>{p.title}</Text>
+        <Text style={[styles.lineText, dim && styles.lineTextDim]}>{p.title}</Text>
         {p.sub !== '' && <Text style={styles.lineSub}>{p.sub}</Text>}
       </View>
     </View>
@@ -813,6 +820,7 @@ const styles = StyleSheet.create({
   timeSmall: { ...font.label, lineHeight: 16 },
   bar: { width: 5, borderRadius: 3, minHeight: 36 },
   lineText: { ...font.body, fontWeight: '700', color: colors.text },
+  lineTextDim: { fontWeight: '600', color: colors.muted },
   lineSub: { ...font.small, color: colors.muted },
   entryMore: {
     flexDirection: 'row',
