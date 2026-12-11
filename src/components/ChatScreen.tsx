@@ -72,7 +72,7 @@ import {
 import { osloClock, osloMinutes, workDayFor, type Status } from '@/lib/workDay';
 import { useKeyboardOpen } from '@/lib/keyboard';
 import { personHex } from '@/lib/personColor';
-import { font } from '@/config/typography';
+import { font, textScale } from '@/config/typography';
 
 type Props = {
   team: string;
@@ -961,23 +961,26 @@ export function ChatScreen({
             {error && <Text style={styles.error}>{error}</Text>}
             {mode === null ? (
               <>
-                <View style={styles.quick}>
-                  {QUICK.map((q) => (
-                    <Pressable
-                      key={q.mode}
-                      accessibilityRole="button"
-                      onPress={() => {
-                        setError(null);
-                        setMode(q.mode);
-                      }}
-                      style={({ pressed }) => [styles.quickBtn, pressed && styles.pressed]}>
-                      <Icon name={q.icon} color={q.fg} size={20} />
-                      <Text style={styles.quickText} numberOfLines={2}>
-                        {q.label}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
+                {/* Skjult mens man skriver, så feltet får plass (gjennomgang 10. des, V9). */}
+                {text.length === 0 && (
+                  <View style={[styles.quick, textScale > 1 && styles.quickWrap]}>
+                    {QUICK.map((q) => (
+                      <Pressable
+                        key={q.mode}
+                        accessibilityRole="button"
+                        onPress={() => {
+                          setError(null);
+                          setMode(q.mode);
+                        }}
+                        style={({ pressed }) => [styles.quickBtn, pressed && styles.pressed]}>
+                        <Icon name={q.icon} color={q.fg} size={20} />
+                        <Text style={styles.quickText} numberOfLines={1}>
+                          {q.label}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                )}
                 {replyTo && (
                   <View style={styles.replyBar}>
                     <View style={{ flex: 1, minWidth: 0 }}>
@@ -1458,6 +1461,7 @@ const styles = StyleSheet.create({
   // Fire like brede knapper med ikon over teksten (Rikard 10. des).
   quickBtn: {
     flex: 1,
+    flexBasis: textScale > 1 ? '45%' : 0,
     minWidth: 0,
     minHeight: 52,
     paddingHorizontal: 4,
@@ -1470,6 +1474,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Stor tekst: to og to, så «Forsinket» ikke deles i to.
+  quickWrap: { flexWrap: 'wrap' },
   quickText: { ...font.small, fontWeight: '600', color: colors.heading, textAlign: 'center' },
   inputRow: { flexDirection: 'row', gap: 8, maxWidth: 560, width: '100%', alignSelf: 'center' },
   input: {

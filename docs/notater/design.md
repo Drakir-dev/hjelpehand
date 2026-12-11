@@ -115,3 +115,11 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 - **Roligere skrift (Rikard 10. des: «teksten er veldig stor»):** skalaen i `typography.ts` er tonet ned
   (display 24, title 20, heading 17, body 16, small 14, label 12). Tekstfelt bruker `body`, store knapper
   `heading`, chatmeldinger `body`. Telefonens egen skriftstørrelse virker som før.
+
+## Tekststørrelse (gjennomgang 10. des, V9)
+- iPhone bruker ikke telefonens tekststørrelse i nettapper. Under Meny → Utseende kan man
+  velge Normal / Stor (115 %) / Større (130 %). Valget huskes på enheten (`hh-text-size`), leses
+  én gang i `src/config/typography.ts` (`textScale`) og ganger alle seks nivåene. Bytte laster
+  appen på nytt. Bare på nett; Expo Go følger telefonen.
+- Chat: hurtigknappene (Syk, Fravær, Bytte vakt, Forsinket) skjules mens man skriver, og står to
+  og to ved Stor/Større, så «Forsinket» ikke deles.
