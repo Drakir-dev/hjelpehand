@@ -61,9 +61,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Appfiler med fast navn (endres aldri), skrift og ikoner: fra lageret først.
+  // Appfiler med fast navn (endres aldri), skrift, ikoner og påskeeggets lydklipp: fra lageret først.
+  // Et lydklipp som endres, må få nytt filnavn.
   const p = url.pathname;
-  if (p.startsWith('/_expo/static/') || p.startsWith('/fonts/') || /\.(png|ico|ttf|woff2?)$/.test(p)) {
+  if (p.startsWith('/_expo/static/') || p.startsWith('/fonts/') || /\.(png|ico|ttf|woff2?|mp3)$/.test(p)) {
     event.respondWith(
       (async () => {
         const hit = await caches.match(req);

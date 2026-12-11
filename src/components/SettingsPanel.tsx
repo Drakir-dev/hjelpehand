@@ -26,6 +26,7 @@ import {
 } from '@/lib/places';
 import type { PushState } from '@/lib/push';
 import { shareInvite } from '@/lib/invite';
+import { AUDIO_CREDITS } from '@/lib/easterEgg';
 import { openTestbank } from '@/lib/testbank';
 import { formatRecoveryCode } from '@/lib/recovery';
 import { ID_NUMBER_MESSAGE, looksLikeIdNumber, sameNameTaken } from '@/lib/privacy';
@@ -402,6 +403,9 @@ export function SettingsPanel(props: Props) {
 
       <Text style={styles.uid} selectable>
         Bruker-ID: {uid}
+      </Text>
+      <Text style={styles.uid}>
+        Musikk i påskeegget: {AUDIO_CREDITS.map((c) => c.text).join(' · ')}. Fra Wikimedia Commons.
       </Text>
     </View>
   );

@@ -71,11 +71,49 @@ function pulseWave(c: Ctx, duty: number): PeriodicWave {
   return c.createPeriodicWave(real, imag);
 }
 
+const clips = new Map<string, Promise<AudioBuffer>>();
+
+/** Henter og pakker ut en innspilling (lagres av service workeren etter første gang). */
+function loadClip(c: Ctx, src: string): Promise<AudioBuffer> {
+  let p = clips.get(src);
+  if (!p) {
+    p = fetch(src)
+      .then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.arrayBuffer();
+      })
+      .then((b) => c.decodeAudioData(b));
+    p.catch(() => clips.delete(src));
+    clips.set(src, p);
+  }
+  return p;
+}
+
 /** Spiller melodien én gang. Gir lengden i sekunder (0 hvis nettleseren ikke har lyd). */
 export function playJingle(jingle: Jingle): number {
   const c = getCtx();
   if (!c) return 0;
   unlock();
+  if (jingle.audio) {
+    const { src, seconds } = jingle.audio;
+    if (c.currentTime < playingUntil) return Math.max(0, playingUntil - c.currentTime);
+    playingUntil = c.currentTime + seconds;
+    loadClip(c, src)
+      .then((buf) => {
+        const node = c.createBufferSource();
+        node.buffer = buf;
+        const g = c.createGain();
+        g.gain.value = 0.9;
+        node.connect(g).connect(c.destination);
+        node.start();
+      })
+      .catch(() => {
+        // Uten nett eller fil: spill 8-bit-versjonen i stedet.
+        playingUntil = 0;
+        playJingle({ ...jingle, audio: undefined });
+      });
+    return seconds;
+  }
   const total = jingleSeconds(jingle);
   const SIXTEENTH = sixteenth(jingle.bpm);
   if (c.currentTime < playingUntil) return Math.max(0, playingUntil - c.currentTime);
