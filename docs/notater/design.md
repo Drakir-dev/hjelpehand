@@ -115,6 +115,10 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 - **Roligere skrift (Rikard 10. des: «teksten er veldig stor»):** skalaen i `typography.ts` er tonet ned
   (display 24, title 20, heading 17, body 16, small 14, label 12). Tekstfelt bruker `body`, store knapper
   `heading`, chatmeldinger `body`. Telefonens egen skriftstørrelse virker som før.
+- **Litt mindre skrift (Rikard 11. des, skisse A):** ett hakk til ned: display 22, title 18,
+  heading 16, body 15, small 13, label 12. Tekstfelt holdes på minst 16 px på nett (ellers zoomer
+  iPhone inn ved trykk i feltet). «Stor» under Meny er nå omtrent den gamle standarden. Bilder:
+  prosjektmappen `design/mindre-skrift/`.
 
 ## Tekststørrelse (gjennomgang 10. des, V9)
 - iPhone bruker ikke telefonens tekststørrelse i nettapper. Under Meny → Utseende kan man

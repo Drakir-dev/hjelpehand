@@ -4,6 +4,8 @@
 // Rikard 10. des («teksten er veldig stor»): skalaen tonet ned ett hakk (28/22/18 → 24/20/17),
 // tekstfelt bruker `body` og store knapper `heading`. Android følger telefonens skriftstørrelse;
 // i tillegg kan man velge Stor/Større i appen (se TEXT_SIZES).
+// Rikard 11. des (skisse A, «litt mindre skrift i hele appen»): ett hakk til ned,
+// 24/20/17/16/14/12 → 22/18/16/15/13/12. «Stor» (×1.15) er nå omtrent den gamle Normal.
 // Tykkelse: 800 bare for store titler, 700 for knapper og det som skal fremheves, 500 for vanlig
 // tekst (400 så tynn og «fremmed» ut ved siden av de fete knappene).
 import { Platform } from 'react-native';
@@ -44,17 +46,29 @@ const size = (n: number) => Math.round(n * textScale);
 
 export const font = {
   /** «Hei, Rikard», store tall. */
-  display: { ...f, fontSize: size(24), fontWeight: '800' },
+  display: { ...f, fontSize: size(22), fontWeight: '800' },
   /** Overskrifter: «Be om hjelp», «Kolleger», skjermtitler. */
-  title: { ...f, fontSize: size(20), fontWeight: '800' },
+  title: { ...f, fontSize: size(18), fontWeight: '800' },
   /** Kort-titler og store knapper. */
-  heading: { ...f, fontSize: size(17), fontWeight: '700' },
+  heading: { ...f, fontSize: size(16), fontWeight: '700' },
   /** Vanlig tekst og vanlige knapper. */
-  body: { ...f, fontSize: size(16), fontWeight: '500' },
+  body: { ...f, fontSize: size(15), fontWeight: '500' },
   /** Hjelpetekst, klokkeslett, små knapper. */
-  small: { ...f, fontSize: size(14), fontWeight: '500' },
+  small: { ...f, fontSize: size(13), fontWeight: '500' },
   /** Merkelapper og små overskrifter med store bokstaver. */
   label: { ...f, fontSize: size(12), fontWeight: '700' },
 } as const;
 
 export type FontLevel = keyof typeof font;
+
+/**
+ * Tekstfelt får aldri mindre enn 16 px på nett: iPhone zoomer inn hele siden når man trykker i
+ * et felt med mindre skrift. Gjelder alle felt uten å endre hver enkelt stil.
+ */
+export const INPUT_MIN_PX = 16;
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  const px = Math.max(INPUT_MIN_PX, font.body.fontSize);
+  const el = document.createElement('style');
+  el.textContent = `input, textarea { font-size: ${px}px !important; }`;
+  document.head.appendChild(el);
+}
