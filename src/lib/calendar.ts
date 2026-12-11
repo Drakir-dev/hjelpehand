@@ -207,3 +207,22 @@ export function eventAnnouncement(e: {
   const when = e.start === undefined ? days : `${days} kl. ${eventTime(e)}`;
   return `📌 ${e.title.trim()} · ${when}`;
 }
+
+type EventWhen = { title: string; day: string; start?: number; minutes?: number; to?: string };
+
+/**
+ * Beskjed i chatten når et arrangement endres: «✏️ Endret: Julelunsj · ons 16. des kl. 13:00».
+ * Null når bare skrivemåten av tittelen er endret (ikke verdt en melding).
+ */
+export function eventChangeAnnouncement(old: EventWhen, e: EventWhen): string | null {
+  const norm = (x: EventWhen) =>
+    eventAnnouncement({
+      title: x.title.trim().toLocaleLowerCase('nb'),
+      day: x.day,
+      start: x.start,
+      minutes: x.start !== undefined ? x.minutes : undefined,
+      to: x.start === undefined ? x.to : undefined,
+    });
+  if (norm(old) === norm(e)) return null;
+  return eventAnnouncement(e).replace(/^📌 /, '✏️ Endret: ');
+}

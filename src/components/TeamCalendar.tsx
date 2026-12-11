@@ -27,7 +27,7 @@ import {
   type DayEntry,
   type TeamEvent,
 } from '@/lib/calendar';
-import { addEventAndAnnounce, removeEvent } from '@/lib/calendarStore';
+import { addEventAndAnnounce, removeEvent, updateEventAndAnnounce } from '@/lib/calendarStore';
 import {
   ABSENCE_TYPES,
   absenceName,
@@ -38,7 +38,7 @@ import {
   type ChatMsg,
 } from '@/lib/chat';
 import { durationText } from '@/lib/plan';
-import { addAbsence, removeAbsence } from '@/lib/chatStore';
+import { addAbsence, removeAbsence, updateAbsence } from '@/lib/chatStore';
 import { font } from '@/config/typography';
 
 type Props = {
@@ -56,6 +56,9 @@ type Props = {
 
 type Adding = { day: string; mode: 'event' | 'away' } | null;
 
+/** Det som endres i skjemaet (samme skjema som da det ble laget). */
+export type Editing = { type: 'event'; event: TeamEvent } | { type: 'away'; abs: Absence };
+
 export function TeamCalendar({
   team,
   uid,
@@ -71,6 +74,8 @@ export function TeamCalendar({
   const week = weekOf(monday);
   const [adding, setAdding] = useState<Adding>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  /** Linja som endres nå (nøkkel fra `dayEntries`). */
+  const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const me = { team, uid, name };
@@ -166,6 +171,7 @@ export function TeamCalendar({
                   accessibilityLabel={`Legg til ${longDay(day)}`}
                   onPress={() => {
                     setError(null);
+                    setEditing(null);
                     setAdding({ day, mode: 'event' });
                   }}
                   style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
@@ -183,6 +189,40 @@ export function TeamCalendar({
               const canDelete =
                 (e.type === 'event' || e.type === 'away') && (owner === uid || isAdmin);
               const isSel = selected === e.key;
+              if (editing === `${day}:${e.key}` && (e.type === 'event' || e.type === 'away'))
+                return (
+                  <AddForm
+                    key={e.key}
+                    day={e.type === 'event' ? e.event.day : e.abs.from}
+                    today={today}
+                    mode={e.type}
+                    edit={
+                      e.type === 'event'
+                        ? { type: 'event', event: e.event }
+                        : { type: 'away', abs: e.abs }
+                    }
+                    onCancel={() => setEditing(null)}
+                    onEvent={async (v) => {
+                      if (e.type !== 'event') return;
+                      await updateEventAndAnnounce(me, e.event, v);
+                      setEditing(null);
+                      setSelected(null);
+                      setInfo('Endret.');
+                    }}
+                    onAway={async (sub, to, from) => {
+                      if (e.type !== 'away') return;
+                      await updateAbsence(team, e.abs.id, {
+                        kind: sub === 'syk' ? 'syk' : 'fravaer',
+                        sub: sub === 'syk' ? undefined : sub,
+                        from: from ?? e.abs.from,
+                        to,
+                      });
+                      setEditing(null);
+                      setSelected(null);
+                      setInfo('Endret.');
+                    }}
+                  />
+                );
               return (
                 <View key={e.key}>
                   <Pressable
@@ -200,6 +240,19 @@ export function TeamCalendar({
                       )}
                       {(e.type === 'late' || e.type === 'swap') && (
                         <Text style={styles.muted}>Fra teamchatten</Text>
+                      )}
+                      {canDelete && (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Endre ${entryText(e)}`}
+                          onPress={() => {
+                            setError(null);
+                            setAdding(null);
+                            setEditing(`${day}:${e.key}`);
+                          }}
+                          style={({ pressed }) => [styles.editBtn, pressed && styles.pressed]}>
+                          <Text style={styles.editText}>Endre</Text>
+                        </Pressable>
                       )}
                       {canDelete && (
                         <Pressable
@@ -335,6 +388,7 @@ export function AddForm({
   mode,
   onMode,
   chooseDay,
+  edit,
   onCancel,
   onEvent,
   onAway,
@@ -344,6 +398,8 @@ export function AddForm({
   mode: 'event' | 'away';
   onMode?: (m: 'event' | 'away') => void;
   chooseDay?: boolean;
+  /** Endre noe som finnes: skjemaet fylles ut og får «Lagre endring». */
+  edit?: Editing;
   onCancel: () => void;
   onEvent: (e: {
     title: string;
@@ -352,20 +408,38 @@ export function AddForm({
     minutes?: number;
     to?: string;
   }) => Promise<void>;
-  onAway?: (sub: string, to: string) => Promise<void>;
+  /** `sub` er fraværstypen, eller 'syk'. `from` er med når man endrer. */
+  onAway?: (sub: string, to: string, from?: string) => Promise<void>;
 }) {
+  const ev = edit?.type === 'event' ? edit.event : undefined;
+  const abs = edit?.type === 'away' ? edit.abs : undefined;
   const [day, setDay] = useState(startDay);
-  const [title, setTitle] = useState('');
-  const [hour, setHour] = useState<number | null>(null);
-  const [quarter, setQuarter] = useState(0);
-  const [minutes, setMinutes] = useState(60);
-  const [lastDay, setLastDay] = useState(startDay);
-  const [sub, setSub] = useState<string>('ferie');
-  const [to, setTo] = useState(day);
+  const [title, setTitle] = useState(ev?.title ?? '');
+  const [hour, setHour] = useState<number | null>(
+    ev?.start !== undefined ? Math.floor(ev.start / 60) : null,
+  );
+  const [quarter, setQuarter] = useState(ev?.start !== undefined ? ev.start % 60 : 0);
+  const [minutes, setMinutes] = useState(ev?.minutes ?? 60);
+  const [lastDay, setLastDay] = useState(ev?.to ?? startDay);
+  const [sub, setSub] = useState<string>(
+    abs ? (abs.kind === 'syk' ? 'syk' : (abs.sub ?? 'annet')) : 'ferie',
+  );
+  const [to, setTo] = useState(abs?.to ?? day);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  /** Arrangement i to steg: 1 Hva skjer, 2 Når (Rikard 10. des). */
-  const [step, setStep] = useState<1 | 2>(1);
+  /** Arrangement i to steg: 1 Hva skjer, 2 Når (Rikard 10. des). Ved endring vises alt med en gang. */
+  const [step, setStep] = useState<1 | 2>(ev ? 2 : 1);
+  /** Dager å velge mellom når man endrer dag: fra i dag (og dagen det står på nå, om den er passert). */
+  const dayOptions = (current: string) =>
+    [...(current < today ? [current] : []), ...nextDays(today, 60)].map((d) => ({
+      value: d,
+      label: short(d),
+    }));
+  // Fravær kan vare inntil 21 dager fra første dag; ved endring kan det allerede vare lenger.
+  const toDays = (() => {
+    const list = nextDays(day, 21);
+    return abs && abs.to > list[list.length - 1] ? [...list, abs.to] : list;
+  })();
   const short = (d: string) =>
     dayLabel(d, today).replace(/\. (jan|feb|mar|apr|mai|jun|jul|aug|sep|okt|nov|des)$/, '.');
 
@@ -395,7 +469,7 @@ export function AddForm({
             ? { title, day, to: lastDay > day ? lastDay : undefined }
             : { title, day, start: hour * 60 + quarter, minutes },
         );
-      else await onAway?.(sub, to);
+      else await onAway?.(sub, to < day ? day : to, edit ? day : undefined);
     } catch {
       setProblem('Kunne ikke lagre. Sjekk at du er på nett og prøv igjen.');
       setBusy(false);
@@ -404,7 +478,9 @@ export function AddForm({
 
   return (
     <View style={[styles.form, chooseDay && styles.formPlain]}>
-      {onMode ? (
+      {edit ? (
+        <Text style={styles.formTitle}>{ev ? 'Endre arrangement' : 'Endre fravær'}</Text>
+      ) : onMode ? (
         <View style={styles.chips} accessibilityRole="radiogroup">
           <Chip label="Arrangement" selected={mode === 'event'} onPress={() => onMode('event')} />
           <Chip label="Jeg er borte" selected={mode === 'away'} onPress={() => onMode('away')} />
@@ -467,11 +543,15 @@ export function AddForm({
           </Pressable>
 
           <Text style={styles.formLabel}>Når?</Text>
-          {chooseDay && (
+          {(chooseDay || edit) && (
             <Dropdown
               label="Dag"
               value={day}
-              options={nextDays(today, 60).map((d) => ({ value: d, label: short(d) }))}
+              options={
+                edit
+                  ? dayOptions(ev?.day ?? day)
+                  : nextDays(today, 60).map((d) => ({ value: d, label: short(d) }))
+              }
               onChange={(d) => {
                 setDay(d);
                 if (lastDay < d) setLastDay(d);
@@ -535,6 +615,8 @@ export function AddForm({
       {mode === 'away' && (
         <>
           <View style={styles.chips} accessibilityRole="radiogroup">
+            {/* «Syk» legges inn fra chatten; ved endring kan man bytte mellom Syk og fravær. */}
+            {abs && <Chip label="Syk" selected={sub === 'syk'} onPress={() => setSub('syk')} />}
             {ABSENCE_TYPES.map((t) => (
               <Chip
                 key={t.id}
@@ -544,12 +626,26 @@ export function AddForm({
               />
             ))}
           </View>
+          {abs && (
+            <>
+              <Text style={styles.formLabel}>Fra</Text>
+              <Dropdown
+                label="Fra"
+                value={day}
+                options={dayOptions(abs.from)}
+                onChange={(d) => {
+                  setDay(d);
+                  if (to < d) setTo(d);
+                }}
+              />
+            </>
+          )}
           <Text style={styles.formLabel}>Til og med</Text>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.chipRow}>
-            {nextDays(day, 21).map((d) => (
+            {toDays.map((d) => (
               <Chip
                 key={d}
                 label={d === day ? 'Bare denne dagen' : short(d)}
@@ -558,12 +654,14 @@ export function AddForm({
               />
             ))}
           </ScrollView>
-          <Text style={styles.muted}>Teamet får også beskjed i chatten.</Text>
+          {!edit && <Text style={styles.muted}>Teamet får også beskjed i chatten.</Text>}
         </>
       )}
 
       {problem && <Text style={styles.error}>{problem}</Text>}
-      {(mode === 'away' || step === 2) && <BigButton title="Lagre" busy={busy} onPress={save} />}
+      {(mode === 'away' || step === 2) && (
+        <BigButton title={edit ? 'Lagre endring' : 'Lagre'} busy={busy} onPress={save} />
+      )}
       <BigButton title="Avbryt" variant="secondary" onPress={onCancel} />
     </View>
   );
@@ -631,6 +729,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   deleteText: { ...font.body, fontWeight: '700', color: colors.danger },
+  editBtn: {
+    minHeight: 44,
+    paddingHorizontal: 16,
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  editText: { ...font.body, fontWeight: '700', color: colors.link },
   form: { gap: 10, paddingTop: 6, borderTopWidth: 1, borderTopColor: colors.border },
   formPlain: { borderTopWidth: 0, paddingTop: 0 },
   formTitle: { ...font.title, color: colors.text },

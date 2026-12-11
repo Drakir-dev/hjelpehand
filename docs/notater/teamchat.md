@@ -85,7 +85,14 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   (`TeamCalendar.tsx`), kan blas 52 uker frem. Per dag: arrangementer (hele dagen først, så
   klokkeslett), hvem som er borte (`absences`), kommer sent og vil bytte vakt (fra chatten).
   Fravær som dekker man–fre står én gang øverst som «Borte hele uka». Helg og passerte dager
-  vises bare når noe skjer. Trykk på en linje: hvem som la inn + Slett (eier eller admin).
+  vises bare når noe skjer. Trykk på en linje: hvem som la inn + Endre og Slett (eier eller admin).
+- **Endre (Rikard 11. des: «redigere i stedet for å slette og lage nytt»):** «Endre» åpner samme
+  skjema som da det ble laget, ferdig utfylt, med «Lagre endring». Arrangement: tittel, dag, tid,
+  varighet og til og med (`updateEventAndAnnounce`); endres dag eller tid, kommer «✏️ Endret:
+  Julelunsj · …» i chatten (`eventChangeAnnouncement`). Fravær: type (også Syk), fra og til og med
+  (`updateAbsence`), uten ny chatmelding (fraværskortet i chatten viser de nye datoene).
+  Reglene krever samme felt og krav som ved ny (`validEvent`/`validAbsence`), at hvem og
+  `createdAt` ikke endres, og `editedAt` = servertid.
 - «+ Legg til» på en dag: «📌 Arrangement» (hurtigvalg Julelunsj, Fagdag, Internundervisning,
   Teammøte, Samarbeidsmøte, Sosialt, eller kort tekst; klokkeslett time + kvarter eller Hele dagen)
   eller «🌴 Jeg er borte» (samme fravær som i chatten). Hurtigknappen «📌 Arrangement» i chatten
@@ -106,7 +113,7 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   i `push/src/eventReminders.ts` (med tester). Uten nøkkelen `FIRESTORE_LESER`: ingen påminnelse.
 - Data: `teams/{team}/events/{id}` = `{ uid, name, title, day, start?, minutes?, to?, createdAt }`. title 2–40 tegn
   (fritekst med «Ikke skriv pasientinformasjon», stopper fødselsnummer), start = minutter etter
-  midnatt, minutes 15–720 (bare med start), to = siste dag (bare uten start, etter day). Alle medlemmer lager; ingen endring; eier eller admin sletter. Passerte slettes når
+  midnatt, minutes 15–720 (bare med start), to = siste dag (bare uten start, etter day). Alle medlemmer lager; eier eller admin endrer (`editedAt`) og sletter. Passerte slettes når
   kalenderen åpnes (av eier/admin). Logikk i `src/lib/calendar.ts` (med tester), Firestore i
   `src/lib/calendarStore.ts`.
 - **10. des (Rikard: «knotete»):** «Nytt arrangement» i to steg: 1 Hva skjer (forslag går rett videre, eller skriv selv + «Neste»), 2 Når (Hele dagen → «Til og med» i nedtrekk, eller Klokkeslett → «Fra kl.» og «Varighet» i nedtrekk), så Lagre. Dager som er over i inneværende uke skjules helt; eldre uker vises som før.

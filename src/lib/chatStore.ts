@@ -179,6 +179,24 @@ export async function addAbsence(
   notifyChat(team, { type: 'abs', id: ref.id });
 }
 
+/**
+ * Endrer type og datoer på eget fravær (eller som admin). Rikard 11. des: redigere i stedet
+ * for å slette og lage nytt. Meldingen i chatten viser de nye datoene av seg selv.
+ */
+export function updateAbsence(
+  team: string,
+  id: string,
+  a: { kind: AbsenceKind; sub?: string; from: string; to: string },
+) {
+  return updateDoc(doc(db, 'teams', team, 'absences', id), {
+    kind: a.kind,
+    sub: a.kind === 'fravaer' ? (a.sub ?? 'annet') : deleteField(),
+    from: a.from,
+    to: a.to < a.from ? a.from : a.to,
+    editedAt: serverTimestamp(),
+  });
+}
+
 export function removeAbsence(team: string, id: string) {
   return deleteDoc(doc(db, 'teams', team, 'absences', id));
 }
