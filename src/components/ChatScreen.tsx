@@ -804,13 +804,6 @@ export function ChatScreen({
           contentContainerStyle={[styles.list, { paddingBottom: navSpace + 16 }]}
           keyboardShouldPersistTaps="handled">
           {info && <Text style={styles.info}>{info}</Text>}
-          <BigButton
-            title="+ Arrangement"
-            onPress={() => {
-              setInfo(null);
-              setMode('event');
-            }}
-          />
           <TeamCalendar
             team={team}
             uid={uid}

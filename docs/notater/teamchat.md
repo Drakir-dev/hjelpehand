@@ -127,3 +127,12 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   endres ikke. `editChat` skriver hele månedslisten i en transaksjon med `editAt` = plassen;
   reglene (`validChatEdit`) krever eget svar, bare ny tekst (1–200, uten fødselsnummer) og at
   resten av listen er lik.
+
+## Ny kalendervisning: ukestripe (Rikard 11. des, skisse A)
+- Tre skisser (prosjektfilene `design/kalender-skisser/`), Rikard valgte A: kort med ukestripe
+  (M–S, «Uke 50 / 7.–13. des», piler) og prikker under hver dag (blå arrangement, lilla borte,
+  burgunder syk, oransje kommer sent/bytte; høyst tre, `dayDots`). Trykk på en dag viser bare
+  den dagen. Under: «N borte i dag» med rundinger (initialer) når noen er borte, så dagens
+  tittel med «+ Legg til», og en tidslinje (tid · fargestrek · tittel og undertekst, `entryParts`).
+  Erstatter «Borte hele uka» og ett kort per dag. «+ Arrangement» øverst er fjernet: «+ Legg til»
+  ved den valgte dagen gjør det samme.
