@@ -31,7 +31,13 @@ export type Note = {
   midi: number;
 };
 
-export type Jingle = { id: string; bpm: number; notes: Note[] };
+export type Jingle = {
+  id: string;
+  bpm: number;
+  notes: Note[];
+  /** Tekst som leses opp (talesyntese) og vises stort, fra sekstendel `at`. */
+  speech?: { text: string; shown: string; at: number };
+};
 
 /** Sekunder per sekstendelsnote. */
 export function sixteenth(bpm: number): number {
@@ -508,6 +514,38 @@ function buildBee(): Note[] {
   return notes;
 }
 
+// «Den mørke herskeren» (Rikard 11. des): egen tung 8-bit-fanfare i c-moll, og så sier en dyp
+// stemme at du er utvalgt til å bake kake. Melodi og stemme er laget for appen (ingen filmlyd).
+const RULER_FANFARE: Line = [
+  [48, 6],
+  [51, 2],
+  [55, 8],
+  [56, 4],
+  [55, 2],
+  [53, 2],
+  [51, 4],
+  [47, 4],
+  [48, 16],
+];
+const RULER_SPEAK = 48;
+const RULER_TALK = 40;
+function buildRuler(): Note[] {
+  const notes: Note[] = [];
+  const end = seq(notes, 'lead', RULER_FANFARE, 0, 12);
+  // Tung bass i åttendeler, som en mørk marsj inn mot beskjeden.
+  [36, 32, 36].forEach((r, i) => pump(notes, i * 16, i * 16 + 16, r, r + 7, 2));
+  drums(notes, 0, end, 8);
+  // Mens stemmen snakker: lang, lav dur i bassen og noen tunge slag.
+  for (let t = RULER_SPEAK; t < RULER_SPEAK + RULER_TALK; t += 8) {
+    notes.push({ voice: 'bass', at: t, len: 8, midi: 36 });
+    notes.push({ voice: 'snare', at: t, len: 1, midi: 0 });
+  }
+  const last = RULER_SPEAK + RULER_TALK;
+  notes.push({ voice: 'lead', at: last, len: 4, midi: 48 });
+  notes.push({ voice: 'bass', at: last, len: 4, midi: 36 });
+  return notes;
+}
+
 export const JINGLES: Jingle[] = [
   { id: 'natt', bpm: 140, notes: buildNight() },
   { id: 'marsj', bpm: 176, notes: buildMarch() },
@@ -515,6 +553,16 @@ export const JINGLES: Jingle[] = [
   { id: 'wilhelm-tell', bpm: 170, notes: buildTell() },
   { id: 'cancan', bpm: 165, notes: buildCancan() },
   { id: 'humlebien', bpm: 160, notes: buildBee() },
+  {
+    id: 'hersker',
+    bpm: 132,
+    notes: buildRuler(),
+    speech: {
+      text: 'Du … er utvalgt … til å bake kake!',
+      shown: 'Du er utvalgt til å bake kake!',
+      at: RULER_SPEAK,
+    },
+  },
 ];
 
 /** Velger en av melodiene tilfeldig («enten eller», Rikard 11. des). */

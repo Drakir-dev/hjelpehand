@@ -8,3 +8,8 @@ export function playAlertSound() {}
 export function playJingle(_jingle: Jingle): number {
   return 0;
 }
+export function primeSpeech() {}
+/** Ingen talesyntese i Expo Go: teksten vises bare på skjermen. */
+export function speakDark(_text: string): boolean {
+  return false;
+}

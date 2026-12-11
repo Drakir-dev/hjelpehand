@@ -135,3 +135,36 @@ export function playJingle(jingle: Jingle): number {
   }
   return total + 0.1;
 }
+
+// ---- Talesyntese for påskeegget (nettleserens egen stemme, ingen lydfil) ----
+function synth(): SpeechSynthesis | null {
+  const w = globalThis as unknown as { speechSynthesis?: SpeechSynthesis };
+  return w.speechSynthesis ?? null;
+}
+
+/** Kalles i selve trykket: iPhone tillater bare tale som er «låst opp» av et trykk. */
+export function primeSpeech() {
+  const s = synth();
+  if (!s || typeof SpeechSynthesisUtterance === 'undefined') return;
+  const u = new SpeechSynthesisUtterance(' ');
+  u.volume = 0;
+  s.speak(u);
+}
+
+/** Leser teksten med dyp og langsom stemme (norsk hvis den finnes). Gir false uten tale. */
+export function speakDark(text: string): boolean {
+  const s = synth();
+  if (!s || typeof SpeechSynthesisUtterance === 'undefined') return false;
+  const voices = s.getVoices();
+  const voice =
+    voices.find((v) => /^(nb|no|nn)/i.test(v.lang)) ?? voices.find((v) => /^(sv|da)/i.test(v.lang));
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = voice?.lang ?? 'nb-NO';
+  if (voice) u.voice = voice;
+  u.pitch = 0.1;
+  u.rate = 0.7;
+  u.volume = 1;
+  s.cancel();
+  s.speak(u);
+  return true;
+}
