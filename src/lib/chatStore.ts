@@ -22,6 +22,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import {
   monthOf,
+  prevMonth,
   newMsgId,
   toAbsence,
   toChatMsg,
@@ -156,6 +157,43 @@ export async function editChat(team: string, msg: ChatMsg, text: string) {
     next[i] = { ...list[i], text: text.trim(), edited: true };
     tx.update(ref, { msgs: next, editAt: i });
   });
+}
+
+/**
+ * Bytter teksten i en egen melding som har nøyaktig `oldText` (denne og forrige måned), og
+ * merker den «endret». Brukes når et arrangement endres: den opprinnelige «📌 …»-meldingen
+ * oppdateres i stedet for at det kommer en ny melding (Rikard 11. des: «for mye info»).
+ * Gir `false` når meldingen ikke finnes (f.eks. eldre, slettet eller lagt inn av en annen).
+ */
+export async function replaceOwnChatText(
+  team: string,
+  uid: string,
+  oldText: string,
+  text: string,
+): Promise<boolean> {
+  const month = monthOf(workDayFor());
+  for (const m of [month, prevMonth(month)]) {
+    const ref = monthRef(team, m);
+    const found = await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      const list = (snap.data()?.msgs ?? []) as Record<string, unknown>[];
+      let i = -1;
+      for (let k = list.length - 1; k >= 0; k--) {
+        const x = list[k];
+        if (x && x.uid === uid && !x.kind && x.text === oldText) {
+          i = k;
+          break;
+        }
+      }
+      if (i < 0) return false;
+      const next = list.slice();
+      next[i] = { ...list[i], text: text.trim(), edited: true };
+      tx.update(ref, { msgs: next, editAt: i });
+      return true;
+    });
+    if (found) return true;
+  }
+  return false;
 }
 
 export function deleteChat(team: string, msg: ChatMsg) {

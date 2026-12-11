@@ -88,8 +88,10 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   vises bare når noe skjer. Trykk på en linje: hvem som la inn + Endre og Slett (eier eller admin).
 - **Endre (Rikard 11. des: «redigere i stedet for å slette og lage nytt»):** «Endre» åpner samme
   skjema som da det ble laget, ferdig utfylt, med «Lagre endring». Arrangement: tittel, dag, tid,
-  varighet og til og med (`updateEventAndAnnounce`); endres dag eller tid, kommer «✏️ Endret:
-  Julelunsj · …» i chatten (`eventChangeAnnouncement`). Fravær: type (også Syk), fra og til og med
+  varighet og til og med (`updateEventAndAnnounce`). Ingen ny chatmelding (Rikard 11. des: «for mye
+  info» med «✏️ Endret» for hver endring): den opprinnelige «📌 …»-meldingen får ny tekst og «endret»
+  (`replaceOwnChatText`, denne og forrige måned), hvis den finnes og er min. Ellers viser bare
+  kalenderen endringen. Fravær: type (også Syk), fra og til og med
   (`updateAbsence`), uten ny chatmelding (fraværskortet i chatten viser de nye datoene).
   Reglene krever samme felt og krav som ved ny (`validEvent`/`validAbsence`), at hvem og
   `createdAt` ikke endres, og `editedAt` = servertid.
