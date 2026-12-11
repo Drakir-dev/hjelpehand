@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { darkPalette, isDark, lightPalette, themeCss, type Palette } from '../src/config/theme';
+import {
+  brandGradient,
+  darkPalette,
+  isDark,
+  lightPalette,
+  themeCss,
+  type Palette,
+} from '../src/config/theme';
 
 function lum(hex: string): number {
   const n = parseInt(hex.slice(1), 16);
@@ -71,6 +78,13 @@ describe('fargetema', () => {
       expect(contrast('#FFFFFF', p.greenSolid)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(p.onPrimary, p.primary)).toBeGreaterThanOrEqual(4.5);
     });
+    it(`${name}: teksten i toppen holder 4,5:1 over hele fargeovergangen`, () => {
+      for (const bg of [p.brand, p.brandGlow, p.brandEdge]) {
+        expect(contrast('#FFFFFF', bg), `hvit på ${bg}`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast('#D5EEF6', bg), `lys blå på ${bg}`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast('#FECF8D', bg), `«Bytt» på ${bg}`).toBeGreaterThanOrEqual(4.5);
+      }
+    });
   }
 
   it('CSS har lyse farger, mørke for telefonen og for valget Mørk', () => {
@@ -79,6 +93,12 @@ describe('fargetema', () => {
     expect(css).toContain('prefers-color-scheme: dark');
     expect(css).toContain(':root[data-theme="dark"]');
     expect(css).toContain(':root:not([data-theme="light"])');
+  });
+
+  it('fargeovergangen i toppen bruker Ahus-blått', () => {
+    const g = brandGradient(lightPalette);
+    expect(g).toContain('radial-gradient');
+    expect(g).toContain('#002042');
   });
 
   it('isDark', () => {

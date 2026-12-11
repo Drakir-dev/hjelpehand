@@ -408,7 +408,6 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
         ) : (
           <>
             <View style={styles.top}>
-              <View style={{ paddingTop: insets.top, backgroundColor: colors.brand }} />
               <TopBar
                 name={me.displayName}
                 teamName={membership.teamName}
@@ -416,7 +415,8 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
                 placeOpen={showPlace}
                 shown={myShown}
                 onPlace={() => setShowPlace((v) => !v)}
-                onStatus={(st) => write(() => setMyStatus(team, uid, st))}>
+                onStatus={(st) => write(() => setMyStatus(team, uid, st))}
+                topInset={insets.top}>
                 {myShown === 'usikker' && (
                   <View style={styles.staleRow}>
                     <Text style={styles.stale}>

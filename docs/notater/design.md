@@ -17,6 +17,10 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   ved «mindre bevegelse»; «DIPS: ingen nye» til høyre) og mørkeblå flytende bunnmeny. «N ledige» i
   toppen, «I dag»-linja og DIPS-raden under hjelpen er fjernet (båndet tar over). Del 2: forespørsler,
   fliser, Tilby hjelp, «Ledige nå» og «Alle kolleger».
+- **Myk fargeovergang i toppen (Rikard 11. des):** toppen på Hjem har en svak radial overgang i
+  Ahus-blått (`brandGlow` midt bak ringen → `brand` → `brandEdge` i kantene, `brandGradient()` i
+  theme.ts, ren CSS). Går helt opp under klokka på iPhone (`topInset`). Teksten i toppen holder
+  4,5:1 over hele overgangen (test i theme.test.ts). Bunnmenyen er fortsatt ensfarget.
 - **Del 2 (10. des):** rekkefølge på hjem: Forespørsler (overskrift med antall; «Trenger hjelp nå»
   helt oransje `urgent` #FBB04C med mørk blå tekst i lys modus, oransje topp på mørkt kort i mørk) →
   Tilby hjelp (grønn pille «Jeg kan hjelpe», `greenSolid`) → Be om hjelp (hvitt kort med seks fliser,
