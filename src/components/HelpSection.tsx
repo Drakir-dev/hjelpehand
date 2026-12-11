@@ -575,20 +575,23 @@ export function HelpSection({
       );
     }
     if (!me.canTake && !me.canHelp) {
+      // Samme hvite ramme som «Be om hjelp»-flisene, så Hjem ser helhetlig ut (Rikard 11. des).
       return (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setOfferForm({ note: '' })}
-          style={({ pressed }) => [styles.offerButton, pressed && styles.kindPressed]}>
-          <View style={styles.offerIcon}>
-            <Icon name="hand" color={colors.greenSolid} size={22} />
-          </View>
-          <View style={styles.flex}>
-            <Text style={styles.offerText}>Jeg kan hjelpe</Text>
-            <Text style={styles.offerSub}>Vis kollegene at du har tid</Text>
-          </View>
-          <Text style={styles.offerArrow}>›</Text>
-        </Pressable>
+        <View style={styles.tileCard}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setOfferForm({ note: '' })}
+            style={({ pressed }) => [styles.offerButton, pressed && styles.kindPressed]}>
+            <View style={styles.offerIcon}>
+              <Icon name="hand" color={colors.greenSolid} size={22} />
+            </View>
+            <View style={styles.flex}>
+              <Text style={styles.offerText}>Jeg kan hjelpe</Text>
+              <Text style={styles.offerSub}>Vis kollegene at du har tid</Text>
+            </View>
+            <Text style={styles.offerArrow}>›</Text>
+          </Pressable>
+        </View>
       );
     }
     return (
