@@ -76,3 +76,9 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   (`src/lib/testbank.ts`) åpner den adressen, så teamet alltid får nyeste versjon.
   `public/testbank.html` sender bare videre dit (for gamle lenker).
 - Testbanken skal **aldri** kobles til Hjelpe(h)ånd sin Firebase eller sende pasientdata.
+
+## Småting fra gjennomgangen 10. des
+- Fødselsnummer-sperren tar nå også 010190-12345, 01.01.90 12345 og 01/01/90 12345 (app og
+  regler), og gjelder også visningsnavn og navn på nytt sted.
+- Man kan ikke bytte til et navn en annen i teamet har (sjekkes i appen under Meny → Profil).
+- Admin kan fortsatt lese gjenopprettingskodene (bevisst: reserve når noen har mistet koden).

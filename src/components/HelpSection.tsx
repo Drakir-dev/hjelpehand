@@ -712,7 +712,7 @@ export function HelpSection({
           ]}>
           <Text style={styles.sendText} numberOfLines={2}>
             {busy === 'send'
-              ? 'Sender …'
+              ? 'Sender…'
               : !ready
                 ? noteProblem
                   ? 'Ta bort tallet først'
@@ -1415,17 +1415,17 @@ const styles = StyleSheet.create({
   hiddenRow: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   hiddenText: { ...font.body, color: colors.muted },
   hiddenLink: { fontWeight: '800', color: colors.link },
-  startCard: { borderWidth: 2, borderColor: '#15803D' },
+  startCard: { borderWidth: 2, borderColor: colors.greenSolid },
   startButton: {
     minHeight: 72,
     borderRadius: radius.lg,
-    backgroundColor: '#15803D',
+    backgroundColor: colors.greenSolid,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 16,
     ...shadow,
   },
-  startText: { color: '#FFFFFF', ...font.heading, textAlign: 'center' },
+  startText: { color: colors.onSolid, ...font.heading, textAlign: 'center' },
   sendButton: {
     minHeight: 64,
     borderRadius: radius.md,

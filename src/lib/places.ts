@@ -10,6 +10,8 @@ import {
 } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
+import { looksLikeIdNumber } from './privacy';
+
 import { PLACES, roomText, specialPlaceName, splitRoom } from '@/config/places';
 
 import { reportListenError } from './connection';
@@ -36,7 +38,7 @@ export function placeIdFromName(name: string): string {
 
 /** Tillatte tegn: bokstaver (også æøå), tall, mellomrom, punktum og bindestrek. 2–20 tegn. */
 export function isValidPlaceName(name: string): boolean {
-  return /^[A-Za-zÆØÅæøåÉéÜüÖöÄä0-9 .-]{2,20}$/.test(name.trim());
+  return /^[A-Za-zÆØÅæøåÉéÜüÖöÄä0-9 .-]{2,20}$/.test(name.trim()) && !looksLikeIdNumber(name);
 }
 
 /** Faste steder først, så teamets egne i alfabetisk rekkefølge. Live. */

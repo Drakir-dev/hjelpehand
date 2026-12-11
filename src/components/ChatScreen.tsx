@@ -1305,7 +1305,7 @@ const styles = StyleSheet.create({
     minHeight: 22,
   },
   dot: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  dotText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
+  dotText: { color: '#FFFFFF', ...font.label, fontWeight: '800' },
   weekToday2: { ...font.small, color: colors.text },
   list: { padding: 16, gap: 10, maxWidth: 560, width: '100%', alignSelf: 'center' },
   day: { textAlign: 'center', ...font.small, fontWeight: '700', color: colors.muted, marginTop: 6 },

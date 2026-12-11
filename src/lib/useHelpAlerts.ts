@@ -90,7 +90,7 @@ export function useHelpAlerts(
       show({
         tone: 'test',
         title: '🔔 Test av varsel',
-        detail: 'Hørte du lyden? (iPhone-nettlesere kan ikke vibrere.)',
+        detail: 'Hørte du lyden? (Mens appen er åpen, vibrerer bare Android.)',
       }),
     [show],
   );

@@ -16,6 +16,7 @@ import { RecoverForm } from '@/components/RecoverForm';
 import { BigButton, colors, radius } from '@/components/ui';
 import { RecoverError, recoverAccount } from '@/lib/recoveryStore';
 import { homeScreenHint, shouldHoldBackJoin } from '@/lib/homeScreen';
+import { ID_NUMBER_MESSAGE, looksLikeIdNumber } from '@/lib/privacy';
 import {
   MAX_NAME_LENGTH,
   fetchTeamName,
@@ -85,6 +86,10 @@ export function WelcomeScreen({ uid, inviteCode, onJoined }: Props) {
 
   async function handleJoin() {
     setError(null);
+    if (looksLikeIdNumber(name)) {
+      setError(ID_NUMBER_MESSAGE);
+      return;
+    }
     const normalized = normalizeTeamCode(code);
     if (!isValidTeamCodeFormat(normalized)) {
       setError('Sjekk teamkoden. Den består av små bokstaver, tall og bindestrek.');

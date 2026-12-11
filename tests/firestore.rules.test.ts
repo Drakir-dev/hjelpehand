@@ -384,6 +384,22 @@ describe('hjelpeforespørsler', () => {
     await assertFails(
       setDoc(reqRef('anna', 'r7'), request('anna', { kind: 'annet', note: 'hei\n010199 12345' })),
     );
+    // Med bindestrek, punktum eller som dato (gjennomgang 10. des).
+    for (const note of ['010199-12345', '01.01.99 12345', '01/01/99-12345']) {
+      await assertFails(setDoc(reqRef('anna', 'r8'), request('anna', { kind: 'annet', note })));
+    }
+    await assertSucceeds(
+      setDoc(reqRef('anna', 'r9'), request('anna', { kind: 'annet', note: 'Møte 10.12.2026 kl 14' })),
+    );
+  });
+
+  it('visningsnavn og nytt sted kan ikke ligne et fødselsnummer (gjennomgang 10. des)', async () => {
+    await assertFails(
+      setDoc(doc(db('ny'), 'teams', TEAM, 'members', 'ny'), member('010199 12345')),
+    );
+    const sted = (name: string) => ({ name, createdByUid: 'anna', createdAt: serverTimestamp() });
+    await assertFails(setDoc(doc(db('anna'), 'teams', TEAM, 'places', 'x'), sted('01.01.99 12345')));
+    await assertSucceeds(setDoc(doc(db('anna'), 'teams', TEAM, 'places', 'y'), sted('Rom 12')));
   });
 
   it('tilbudet «Kan ta X pasienter» har et antall, og kan gis til én bestemt', async () => {
