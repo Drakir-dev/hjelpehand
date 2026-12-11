@@ -10,7 +10,7 @@ describe('oppsummering under «Alle kolleger»', () => {
   it('bruker entall der det trengs', () => {
     expect(colleagueSummary(['ledig', 'usikker']).map((p) => p.text)).toEqual([
       '1 ledig',
-      '1 usikker',
+      '1 ukjent',
     ]);
     expect(colleagueSummary([])).toEqual([]);
   });

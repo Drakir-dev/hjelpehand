@@ -14,5 +14,5 @@ export const STATUS_INFO: Record<
   opptatt: { label: 'Opptatt', color: '#AF2C2C', tint: colors.redBg, textOn: '#FFFFFF' },
   pause: { label: 'Pause', color: '#FBB04C', tint: colors.pauseTint, textOn: '#002042' },
   ikke_pa_jobb: { label: 'Borte', color: '#5F6B78', tint: colors.neutralBg, textOn: '#FFFFFF' },
-  usikker: { label: 'Usikker', color: '#78716C', tint: colors.neutralBg, textOn: '#FFFFFF' },
+  usikker: { label: 'Ukjent', color: '#78716C', tint: colors.neutralBg, textOn: '#FFFFFF' },
 };

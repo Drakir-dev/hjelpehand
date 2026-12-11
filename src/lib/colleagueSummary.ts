@@ -9,7 +9,7 @@ const WORD: Record<ShownStatus, string> = {
   ledig: 'ledige',
   opptatt: 'opptatt',
   pause: 'pause',
-  usikker: 'usikre',
+  usikker: 'ukjent',
   ikke_pa_jobb: 'borte',
 };
 
@@ -18,8 +18,7 @@ export function colleagueSummary(statuses: ShownStatus[]): SummaryPart[] {
   return ORDER.flatMap((st) => {
     const n = statuses.filter((x) => x === st).length;
     if (n === 0) return [];
-    const word =
-      st === 'ledig' && n === 1 ? 'ledig' : st === 'usikker' && n === 1 ? 'usikker' : WORD[st];
+    const word = st === 'ledig' && n === 1 ? 'ledig' : WORD[st];
     return [{ status: st, text: `${n} ${word}` }];
   });
 }

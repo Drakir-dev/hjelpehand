@@ -351,7 +351,8 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
                 {myShown === 'usikker' && (
                   <View style={styles.staleRow}>
                     <Text style={styles.stale}>
-                      Er du fortsatt {STATUS_INFO[me.status].label}? Ellers trykk riktig over.
+                      Velg status over, eller trykk Ja hvis du fortsatt er{' '}
+                      {STATUS_INFO[me.status].label}.
                     </Text>
                     <Pressable
                       accessibilityRole="button"
