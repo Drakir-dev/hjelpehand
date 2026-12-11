@@ -7,7 +7,5 @@ export type StatusGlowProps = {
   seconds?: number;
 };
 
-export type ScannerProps = {
-  /** Størrelsen på statusringen, i px. */
-  size: number;
-};
+// Lysstripa går i full bredde nederst i toppen og trenger ingen innstillinger.
+export type ScannerProps = Record<string, never>;
