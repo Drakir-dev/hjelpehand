@@ -21,6 +21,9 @@ export const lightPalette = {
   primaryDark: '#002042',
   /** Den mørkeblå toppen og overskriftene. */
   brand: '#002042',
+  /** Myk fargeovergang i toppen (Rikard 11. des): lysere midt bak ringen, mørkere i kantene. */
+  brandGlow: '#0A3A7A',
+  brandEdge: '#00172F',
   /** Lyse knapper oppå toppfeltet. */
   onBrand: '#FFFFFF',
   /** Overskrifter (mørk blå i lys modus). */
@@ -95,6 +98,8 @@ export const darkPalette: Palette = {
   primarySoft: '#1E3A66',
   primaryDark: '#D5EEF6',
   brand: '#143462',
+  brandGlow: '#1F4985',
+  brandEdge: '#0D2549',
   onBrand: '#D5EEF6',
   heading: '#D5EEF6',
   help: '#1F56C2',
@@ -171,6 +176,15 @@ export function themeCss(): string {
     // virker uten nett og ingen andre tjenester ser hvem som bruker appen.
     `@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:200 800;font-display:swap;src:url('/fonts/plus-jakarta-sans.woff2') format('woff2');}`,
   ].join('\n');
+}
+
+/**
+ * Bakgrunnen i toppen på Hjem: en svak radial overgang i Ahus-blått (Rikard 11. des, «litt spill
+ * i fargen»). Bare CSS, ingen bilder, så den koster ingenting å tegne. `backgroundColor: brand`
+ * ligger under som reserve.
+ */
+export function brandGradient(p: Pick<Palette, 'brand' | 'brandGlow' | 'brandEdge'>): string {
+  return `radial-gradient(ellipse 85% 75% at 50% 40%, ${p.brandGlow} 0%, ${p.brand} 55%, ${p.brandEdge} 100%)`;
 }
 
 /** Er mørk modus i bruk, gitt valget og telefonens innstilling? */

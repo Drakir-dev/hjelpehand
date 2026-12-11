@@ -7,6 +7,7 @@ import { Icon } from '@/components/icons';
 import { colors } from '@/components/ui';
 import { STATUS_INFO, STATUS_ORDER } from '@/config/statuses';
 import type { ShownStatus, Status } from '@/lib/workDay';
+import { brandGradient } from '@/config/theme';
 import { font } from '@/config/typography';
 
 /** Kort tekst under knappene, så alle fire får plass på smale telefoner. */
@@ -36,6 +37,8 @@ type Props = {
   shown: ShownStatus;
   onPlace: () => void;
   onStatus: (s: Status) => void;
+  /** Plass til klokka/statuslinja øverst (iPhone), så fargeovergangen går helt opp. */
+  topInset?: number;
   /** Vises under statusknappene (f.eks. «Er du fortsatt Ledig?»). */
   children?: ReactNode;
 };
@@ -48,6 +51,7 @@ export function TopBar({
   shown,
   onPlace,
   onStatus,
+  topInset = 0,
   children,
 }: Props) {
   const info = STATUS_INFO[shown];
@@ -56,7 +60,7 @@ export function TopBar({
   const ringSmall = unknown ? 'Status' : 'Du er';
   const ringWord = info.label;
   return (
-    <View style={styles.bar}>
+    <View style={[styles.bar, { paddingTop: 14 + topInset }]}>
       <View style={styles.row}>
         <Text style={styles.hello} numberOfLines={1} accessibilityRole="header">
           Hei, {name}
@@ -124,6 +128,7 @@ export function TopBar({
 const styles = StyleSheet.create({
   bar: {
     backgroundColor: colors.brand,
+    backgroundImage: brandGradient(colors),
     paddingHorizontal: 20,
     paddingTop: 14,
     paddingBottom: 18,
