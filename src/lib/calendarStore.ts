@@ -12,8 +12,8 @@ import {
 } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
-import { eventAnnouncement, eventChangeAnnouncement, toEvent, type TeamEvent } from './calendar';
-import { sendChat } from './chatStore';
+import { eventAnnouncement, toEvent, type TeamEvent } from './calendar';
+import { replaceOwnChatText, sendChat } from './chatStore';
 import { reportListenError } from './connection';
 import { db } from './firebaseApp';
 
@@ -70,7 +70,8 @@ export function removeEvent(team: string, id: string) {
 /**
  * Endrer et arrangement (Rikard 11. des: «redigere i stedet for å slette og lage nytt»).
  * Felt som ikke lenger gjelder (f.eks. klokkeslett når man bytter til «Hele dagen»), fjernes.
- * Når dag eller tid endres, får teamet beskjed i chatten («✏️ Endret: …»).
+ * Ingen ny melding i chatten (Rikard 11. des: «for mye info»): den opprinnelige «📌 …»-meldingen
+ * får ny tekst og «endret», hvis den finnes og er min. Ellers viser bare kalenderen endringen.
  */
 export async function updateEventAndAnnounce(
   who: { team: string; uid: string; name: string },
@@ -86,6 +87,8 @@ export async function updateEventAndAnnounce(
     editedAt: serverTimestamp(),
   };
   await updateDoc(doc(db, 'teams', who.team, 'events', old.id), data);
-  const text = eventChangeAnnouncement(old, e);
-  if (text) await sendChat(who, { text }).catch(() => {});
+  const before = eventAnnouncement(old);
+  const after = eventAnnouncement(e);
+  if (before !== after)
+    await replaceOwnChatText(who.team, who.uid, before, after).catch(() => false);
 }

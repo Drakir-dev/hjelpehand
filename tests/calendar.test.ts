@@ -5,7 +5,6 @@ import {
   dayEntries,
   daySummary,
   eventAnnouncement,
-  eventChangeAnnouncement,
   eventOn,
   eventTime,
   expiredEvents,
@@ -181,22 +180,5 @@ describe('arrangement', () => {
       toEvent('x', { uid: 'k', name: 'K', title: 'T', day: '2026-12-08', start: 60 })?.start,
     ).toBe(60);
     expect(toEvent('x', { uid: 'k', name: 'K', day: '2026-12-08' })).toBeNull();
-  });
-});
-
-describe('eventChangeAnnouncement', () => {
-  const old = { title: 'Julelunsj', day: '2026-12-16', start: 720, minutes: 60 };
-  it('sier fra når tid eller dag endres', () => {
-    expect(eventChangeAnnouncement(old, { ...old, start: 780 })).toMatch(
-      /^✏️ Endret: Julelunsj · .*kl\. 13:00–14:00$/,
-    );
-    expect(eventChangeAnnouncement(old, { ...old, day: '2026-12-17' })).toMatch(/^✏️ Endret/);
-    expect(eventChangeAnnouncement(old, { title: 'Julelunsj', day: '2026-12-16' })).toMatch(
-      /^✏️ Endret/,
-    );
-  });
-  it('ingen melding når ingenting (eller bare store/små bokstaver) er endret', () => {
-    expect(eventChangeAnnouncement(old, { ...old })).toBeNull();
-    expect(eventChangeAnnouncement(old, { ...old, title: 'julelunsj ' })).toBeNull();
   });
 });
