@@ -30,6 +30,13 @@ export type PlanItem = {
   title?: string;
   /** Påminnelse så mange minutter før start (REMIND_CHOICES). Mangler = 10 min. */
   remind?: number;
+  /**
+   * Fast teammøte (Rikard 11. des): satt på møter appen legger inn fra teamets liste
+   * (`meetings.ts`). Lagres aldri; id-en er `m_<møte-id>`.
+   */
+  meeting?: string;
+  /** Dager (YYYY-MM-DD) avtalen ikke gjelder, f.eks. når man har endret teammøtet bare den dagen. */
+  except?: string[];
 };
 
 /** Lengste tittel på en avtale. */
@@ -146,6 +153,7 @@ export function dateText(workDay: string, today: string): string {
 }
 
 export function occursOn(item: PlanItem, workDay: string): boolean {
+  if (item.except?.includes(workDay)) return false;
   if (item.repeat === 'once') return item.date === workDay;
   const wd = weekdayOf(workDay);
   if (item.repeat === 'weekly') return item.weekday === wd;

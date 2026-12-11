@@ -6,6 +6,8 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AdminMembers } from '@/components/AdminMembers';
+import { MeetingsAdmin } from '@/components/MeetingsAdmin';
+import type { Meeting } from '@/lib/meetings';
 import { AdminFeedback, FeedbackSection } from '@/components/FeedbackSection';
 import { ChevronLeft, Icon, type IconName } from '@/components/icons';
 import { ChatPrefControl } from '@/components/ChatPrefControl';
@@ -52,6 +54,9 @@ type Props = {
   onLeft: () => void;
   /** Kalles når en underside åpnes eller lukkes (HomeScreen ruller til toppen). */
   onPageChange?: () => void;
+  /** Teamets faste møter (admin styrer dem under «Faste møter»). */
+  meetings?: Meeting[];
+  onAddPlace?: (name: string) => Promise<string>;
 };
 
 type Page =
@@ -63,6 +68,7 @@ type Page =
   | 'inviter'
   | 'steder'
   | 'kolleger'
+  | 'moter'
   | 'innboks'
   | 'tilbakemelding';
 
@@ -225,6 +231,19 @@ export function SettingsPanel(props: Props) {
       </SubPage>
     );
   }
+  if (page === 'moter' && isAdmin) {
+    return (
+      <SubPage title="Faste møter" onBack={back}>
+        <MeetingsAdmin
+          team={team}
+          uid={uid}
+          meetings={props.meetings ?? []}
+          places={places}
+          onAddPlace={props.onAddPlace ?? (async () => 'annet')}
+        />
+      </SubPage>
+    );
+  }
   if (page === 'innboks' && isAdmin) {
     return (
       <SubPage title="Tilbakemeldinger" onBack={back}>
@@ -334,6 +353,16 @@ export function SettingsPanel(props: Props) {
             sub="Bare admin"
             value={String(Math.max(0, members.length - 1))}
             onPress={() => setPage('kolleger')}
+          />
+        )}
+        {isAdmin && (
+          <Row
+            icon="calendar"
+            color={GROUP.team}
+            label="Faste møter"
+            sub="Bare admin. Kommer i planen til alle."
+            value={String(props.meetings?.length ?? 0)}
+            onPress={() => setPage('moter')}
           />
         )}
         {isAdmin && (

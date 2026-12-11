@@ -43,6 +43,7 @@ import {
   type ChatMsg,
 } from '@/lib/chat';
 import { durationText } from '@/lib/plan';
+import type { Meeting } from '@/lib/meetings';
 import { addAbsence, removeAbsence, updateAbsence } from '@/lib/chatStore';
 import { font } from '@/config/typography';
 
@@ -57,6 +58,12 @@ type Props = {
   absences: Absence[];
   /** Chatmeldinger (kommer sent, bytter vakt). */
   msgs: ChatMsg[];
+  /** Teamets faste møter (Rikard 11. des), vises dempet. */
+  meetings?: Meeting[];
+  /** Møtene jeg har sagt «Jeg deltar ikke» til. */
+  skipped?: ReadonlySet<string>;
+  /** «Jeg deltar ikke» (true) eller «Delta likevel» (false). */
+  onSkip?: (meetingId: string, skip: boolean) => Promise<void>;
 };
 
 type Adding = { day: string; mode: 'event' | 'away' } | null;
@@ -73,6 +80,9 @@ export function TeamCalendar({
   events,
   absences: current,
   msgs,
+  meetings = [],
+  skipped,
+  onSkip,
 }: Props) {
   const thisMonday = mondayOf(today);
   const [monday, setMonday] = useState(thisMonday);
@@ -104,7 +114,7 @@ export function TeamCalendar({
   // Valgt dag i ukestripa (skisse A, Rikard 11. des): i dag, eller mandag i en annen uke.
   const [pickedDay, setPickedDay] = useState(today);
   const day = week.includes(pickedDay) ? pickedDay : monday === thisMonday ? today : monday;
-  const entries = withTeamMeetings(day, dayEntries(day, events, current, msgs));
+  const entries = withTeamMeetings(day, dayEntries(day, events, current, msgs), meetings, skipped);
   const away = entries.filter((e) => e.type === 'away');
   const past = day < today;
 
@@ -324,7 +334,35 @@ export function TeamCalendar({
                     <Text style={styles.muted}>Fra teamchatten</Text>
                   )}
                   {e.type === 'fixed' && (
-                    <Text style={styles.muted}>Fast møte for hele teamet hver uke</Text>
+                    <Text style={[styles.muted, { flex: 1 }]}>
+                      {e.skipped
+                        ? 'Du deltar ikke. Det står ikke i planen din.'
+                        : 'Fast møte for hele teamet hver uke. Står i planen din.'}
+                    </Text>
+                  )}
+                  {e.type === 'fixed' && onSkip && (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`${e.skipped ? 'Delta likevel på' : 'Jeg deltar ikke på'} ${e.meeting.name}`}
+                      onPress={async () => {
+                        setError(null);
+                        try {
+                          await onSkip(e.meeting.id, !e.skipped);
+                          setSelected(null);
+                          setInfo(
+                            e.skipped
+                              ? `${e.meeting.name} er tilbake i planen din.`
+                              : `${e.meeting.name} er fjernet fra planen din. Bare for deg.`,
+                          );
+                        } catch {
+                          setError('Kunne ikke lagre. Sjekk at du er på nett.');
+                        }
+                      }}
+                      style={({ pressed }) => [styles.editBtn, pressed && styles.pressed]}>
+                      <Text style={styles.editText}>
+                        {e.skipped ? 'Delta likevel' : 'Jeg deltar ikke'}
+                      </Text>
+                    </Pressable>
                   )}
                   {canDelete && (
                     <Pressable

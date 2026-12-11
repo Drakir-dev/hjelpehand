@@ -77,25 +77,38 @@ describe('ukestripa (skisse A)', () => {
 });
 
 describe('faste teammøter i teamkalenderen (Plan › Team)', () => {
-  it('viser Fagmøte mandag og ingen poliklinikker', async () => {
+  const MEETINGS = [
+    { id: 'fagmote', name: 'Fagmøte', weekday: 1, start: 840, minutes: 60, place: 'moterom' },
+    { id: 'seksjonsmote', name: 'Seksjonsmøte', weekday: 3, start: 750, minutes: 45 },
+  ];
+
+  it('viser teamets møter på riktig ukedag', async () => {
     const {
       teamMeetingsOn,
       withTeamMeetings,
       entryParts: parts,
     } = await import('../src/lib/calendar');
-    const mandag = teamMeetingsOn('2026-12-14');
-    expect(mandag.map((e) => (e.type === 'fixed' ? e.clinic.id : ''))).toEqual(['fagmote']);
+    const mandag = teamMeetingsOn('2026-12-14', MEETINGS);
+    expect(mandag.map((e) => (e.type === 'fixed' ? e.meeting.id : ''))).toEqual(['fagmote']);
     expect(parts(mandag[0])).toEqual({
       time: '14:00',
       title: 'Fagmøte',
       sub: '14:00–15:00 · fast hver uke',
     });
-    expect(teamMeetingsOn('2026-12-11')).toEqual([]);
-    expect(withTeamMeetings('2026-12-16', []).map((e) => e.key)).toEqual(['f-seksjonsmote']);
+    expect(teamMeetingsOn('2026-12-11', MEETINGS)).toEqual([]);
+    expect(withTeamMeetings('2026-12-16', [], MEETINGS).map((e) => e.key)).toEqual([
+      'f-seksjonsmote',
+    ]);
+  });
+
+  it('viser «du deltar ikke» på møter jeg har valgt bort', async () => {
+    const { teamMeetingsOn, entryParts: parts } = await import('../src/lib/calendar');
+    const [e] = teamMeetingsOn('2026-12-14', MEETINGS, new Set(['fagmote']));
+    expect(parts(e).sub).toBe('14:00–15:00 · du deltar ikke');
   });
 
   it('faste møter gir ingen prikk i ukestripa', async () => {
     const { teamMeetingsOn } = await import('../src/lib/calendar');
-    expect(dayDots(teamMeetingsOn('2026-12-15'))).toEqual([]);
+    expect(dayDots(teamMeetingsOn('2026-12-14', MEETINGS))).toEqual([]);
   });
 });

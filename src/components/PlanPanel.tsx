@@ -1,6 +1,6 @@
 // «Min plan» (valgt 8. des), egen side fra bunnmenyen (10. des), nå fanen Plan › Meg (11. des). Legg inn møter, poliklinikk,
 // fleks og huskelapper med få trykk (bare en kort, frivillig tittel som fritekst). Påminnelsene vises på hovedskjermen (PlanPrompt).
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Dropdown } from '@/components/Dropdown';
@@ -47,6 +47,7 @@ import {
 } from '@/lib/plan';
 import { CLINICS, toMinutes, type Clinic } from '@/config/clinics';
 import { addPlanItem, removePlanItem, updatePlanItem } from '@/lib/planStore';
+import { replacesMeeting, sameAsMeetingCopies, type Meeting } from '@/lib/meetings';
 import { placeNameFrom, type Place } from '@/lib/places';
 import { splitRoom, withRoom } from '@/config/places';
 import { privacyProblem } from '@/lib/privacy';
@@ -57,8 +58,12 @@ import { splitPlaces, useRecentPlaces } from '@/lib/recentPlaces';
 type Props = {
   team: string;
   uid: string;
-  /** Mine avtaler (alle dager). */
+  /** Mine avtaler (alle dager), med teamets faste møter lagt inn (`withMeetings`). */
   items: PlanItem[];
+  /** Teamets faste møter (Rikard 11. des). */
+  meetings?: Meeting[];
+  /** «Jeg deltar ikke» på et fast teammøte. */
+  onSkipMeeting?: (meetingId: string, skip: boolean) => Promise<void>;
   places: Place[];
   /** Dagens arbeidsdag (YYYY-MM-DD). */
   today: string;
@@ -103,6 +108,8 @@ type Draft = {
   editId?: string;
   /** Poliklinikk fra arbeidsplanen beholdes når den endres. */
   clinic?: string;
+  /** «Endre for meg» på et fast teammøte: lagres som ny egen avtale med møtets id. */
+  fromMeeting?: boolean;
 };
 
 /** Legg til verdien som finnes fra før, hvis den ikke er blant valgene (f.eks. 08:45). */
@@ -127,6 +134,8 @@ export function PlanPanel({
   team,
   uid,
   items,
+  meetings = [],
+  onSkipMeeting,
   places,
   today,
   myPlace,
@@ -178,6 +187,17 @@ export function PlanPanel({
     // Bare når panelet åpnes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Gamle egne kopier av teammøtene (lagt inn før 11. des) som er helt like møtet, slettes: møtet
+  // kommer nå av seg selv og følger med når admin endrer det. Én gang, når møtene er lest.
+  const meetingsCleaned = useRef(false);
+  useEffect(() => {
+    if (meetingsCleaned.current || meetings.length === 0) return;
+    meetingsCleaned.current = true;
+    const mine = items.filter((i) => i.uid === uid);
+    for (const old of sameAsMeetingCopies(mine, meetings))
+      removePlanItem(team, old.id).catch(() => {});
+  }, [meetings, items, uid, team]);
 
   // Avtaler kan legges inn de neste 14 dagene, så stripa går ikke lenger frem enn det.
   const lastMonday = mondayOf(addDays(today, 13));
@@ -296,16 +316,57 @@ export function PlanPanel({
                 <Text style={styles.itemSub}>Huskelapp</Text>
               </View>
             ) : (
-              place && (
+              (place || i.meeting) && (
                 <View style={styles.subRow}>
-                  <Icon name="pin" color={colors.muted} size={14} />
-                  <Text style={styles.itemSub}>{place}</Text>
+                  {/* Faste teammøter (Rikard 11. des) merkes «Team», som i fanen Begge. */}
+                  {i.meeting && <Text style={styles.teamTag}>Team</Text>}
+                  {place && <Icon name="pin" color={colors.muted} size={14} />}
+                  {place && <Text style={styles.itemSub}>{place}</Text>}
                 </View>
               )
             )}
           </View>
         </Pressable>
-        {open && (
+        {open && i.meeting && (
+          <Text style={[styles.itemSub, styles.meetingHint]}>
+            Fast teammøte {repeatText(i).toLowerCase()}, lagt inn av admin for hele teamet. Det du
+            velger her, gjelder bare deg. Angre «Jeg deltar ikke» i fanen Team.
+          </Text>
+        )}
+        {open && i.meeting && (
+          <View style={[styles.itemActions, styles.wrap]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Endre tid eller sted på ${itemName(i)} bare for meg`}
+              onPress={() => {
+                setError(null);
+                setPicked(null);
+                setDraft({ ...editDraft(i), fromMeeting: true, clinic: i.meeting });
+              }}
+              style={({ pressed }) => [styles.editBtn, pressed && styles.pressed]}>
+              <Text style={styles.editText}>Endre for meg</Text>
+            </Pressable>
+            {onSkipMeeting && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Jeg deltar ikke på ${itemName(i)}`}
+                disabled={busy === i.id}
+                onPress={async () => {
+                  if (await run(i.id, () => onSkipMeeting(i.meeting!, true))) setPicked(null);
+                }}
+                style={({ pressed }) => [styles.removeBtn, pressed && styles.pressed]}>
+                <Text style={styles.removeText}>{busy === i.id ? '…' : 'Jeg deltar ikke'}</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+        {open && !i.meeting && replacesMeeting(i, meetings) && (
+          <Text style={[styles.itemSub, styles.meetingHint]}>
+            Din egen tid for teammøtet. «Teamets tid» tar deg tilbake til møtet slik admin har lagt
+            det inn.
+          </Text>
+        )}
+        {open && !i.meeting && (
           <View style={styles.itemActions}>
             <Text style={[styles.itemSub, styles.flex]}>
               {i.repeat === 'once'
@@ -331,7 +392,9 @@ export function PlanPanel({
                 if (await run(i.id, () => removePlanItem(team, i.id))) setPicked(null);
               }}
               style={({ pressed }) => [styles.removeBtn, pressed && styles.pressed]}>
-              <Text style={styles.removeText}>{busy === i.id ? '…' : 'Fjern'}</Text>
+              <Text style={styles.removeText}>
+                {busy === i.id ? '…' : replacesMeeting(i, meetings) ? 'Teamets tid' : 'Fjern'}
+              </Text>
             </Pressable>
           </View>
         )}
@@ -519,7 +582,9 @@ export function PlanPanel({
         clinic: d.clinic,
       };
       const ok = await run('lagre', () =>
-        d.editId ? updatePlanItem(team, d.editId, item) : addPlanItem(team, uid, item),
+        d.editId && !d.fromMeeting
+          ? updatePlanItem(team, d.editId, item)
+          : addPlanItem(team, uid, item),
       );
       if (ok) {
         if (d.place) rememberPlace(d.place);
@@ -556,7 +621,9 @@ export function PlanPanel({
     return (
       <View style={styles.form}>
         <View style={styles.stepHead}>
-          <Text style={[styles.step, styles.flex]}>{d.editId ? 'Endre avtale' : 'Ny avtale'}</Text>
+          <Text style={[styles.step, styles.flex]}>
+            {d.fromMeeting ? 'Endre for meg' : d.editId ? 'Endre avtale' : 'Ny avtale'}
+          </Text>
           <Text style={styles.small}>Steg {d.step} av 3</Text>
         </View>
 
@@ -739,7 +806,7 @@ export function PlanPanel({
               <Text style={styles.saveText}>
                 {busy === 'lagre'
                   ? 'Lagrer …'
-                  : d.editId
+                  : d.editId && !d.fromMeeting
                     ? 'Lagre endring'
                     : husk
                       ? `Lagre huskelapp kl. ${clock(d.start)}`
@@ -750,6 +817,12 @@ export function PlanPanel({
           </>
         )}
 
+        {d.fromMeeting && (
+          <Text style={styles.itemSub}>
+            Gjelder bare deg. «Én gang» endrer bare den dagen; resten av ukene står teammøtet som
+            før.
+          </Text>
+        )}
         <Pressable
           accessibilityRole="button"
           onPress={() => setDraft(null)}
@@ -1203,6 +1276,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   awayInitials: { ...font.label, fontWeight: '700' },
+  meetingHint: { paddingHorizontal: 12, paddingBottom: 10 },
+  wrap: { flexWrap: 'wrap' },
   itemActions: {
     flexDirection: 'row',
     alignItems: 'center',

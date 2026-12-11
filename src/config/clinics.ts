@@ -1,7 +1,9 @@
-// Poliklinikker og faste møter fra arbeidsplanen (Rikard, 8. des). Lett å endre: rett tid eller
+// Poliklinikker og noen møter fra arbeidsplanen (Rikard, 8. des). Lett å endre: rett tid eller
 // dager her. Bare navn på poliklinikken, tid og ukedager, aldri hvem som jobber der.
 // days: 1 = mandag … 5 = fredag. place: sted fra src/config/places.ts.
 import type { PlanType } from '../lib/plan';
+
+import { DEFAULT_MEETINGS } from './meetings';
 
 export type Clinic = {
   id: string;
@@ -12,45 +14,10 @@ export type Clinic = {
   end: string;
   days: number[];
   place: string;
-  /**
-   * Gjelder hele teamet (Rikard 11. des): vises dempet i teamkalenderen (Plan › Team). Når
-   * appen får flere sektorer, kan dette bli en liste med team/sektorer i stedet for `true`.
-   */
-  team?: boolean;
 };
 
 export const CLINICS: Clinic[] = [
-  // Faste møter for hele teamet (Rikard, 8. des). Sted er gjettet: Møterom.
-  {
-    id: 'fagmote',
-    team: true,
-    navn: 'Fagmøte',
-    type: 'mote',
-    start: '14:00',
-    end: '15:00',
-    days: [1],
-    place: 'moterom',
-  },
-  {
-    id: 'sektormote',
-    team: true,
-    navn: 'Sektormøte',
-    type: 'mote',
-    start: '12:30',
-    end: '13:15',
-    days: [2],
-    place: 'moterom',
-  },
-  {
-    id: 'seksjonsmote',
-    team: true,
-    navn: 'Seksjonsmøte',
-    type: 'mote',
-    start: '12:30',
-    end: '13:15',
-    days: [3],
-    place: 'moterom',
-  },
+  // Faste møter for hele teamet ligger nå i databasen per team (src/config/meetings.ts).
   {
     id: 'ortfys',
     navn: 'ORTFYS',
@@ -148,4 +115,6 @@ export const toMinutes = (hhmm: string) => {
   return h * 60 + m;
 };
 
-export const clinicName = (id: string | undefined) => CLINICS.find((c) => c.id === id)?.navn;
+/** Navnet på en poliklinikk, eller et gammelt fast teammøte som noen la inn selv før 11. des. */
+export const clinicName = (id: string | undefined) =>
+  CLINICS.find((c) => c.id === id)?.navn ?? DEFAULT_MEETINGS.find((m) => m.id === id)?.name;

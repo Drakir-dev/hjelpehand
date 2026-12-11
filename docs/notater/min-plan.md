@@ -83,3 +83,25 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   Ferdige avtaler skjules fortsatt fra i dag 30 min etter slutt.
 - 11. des (PR 124): Min plan er nå fanen **Plan › Meg**; **Plan › Team** er teamkalenderen. Raden
   «Teamkalender» i Min plan er fjernet. Se `teamchat.md`.
+
+## Faste teammøter styrt av admin (Rikard 11. des)
+- Rikard: «Kan jeg som admin legge til faste møter på alle i teamet? Men at de fortsatt kan endre
+  og legge til selv?» Valgt forslag: møtene ligger per team i databasen (`meetings`), ikke i
+  koden. Fagmøte, Sektormøte og Seksjonsmøte er tatt ut av `clinics.ts`.
+- **Admin:** Meny › Teamet › «Faste møter» (`MeetingsAdmin.tsx`). Tom liste: én knapp legger inn
+  de tre gamle møtene. «+ Nytt fast møte» går ett steg om gangen: Navn → Dag (man–fre) → Tid
+  (Fra kl. + varighet) → Sted. Trykk på et møte: Endre / Fjern («Ja, fjern for alle»).
+- **Alle:** møtene står av seg selv i Plan › Meg og Begge med et grønt «Team»-merke, gir
+  påminnelse 10 min før og ved start (åpen app og låst skjerm), og «Fagmøte til 15:00» ved navnet.
+  Trykk på møtet: «Endre for meg» (samme skjema; lagres som egen avtale med `clinic` = møtets id;
+  «Hver uke» erstatter møtet, «Én gang» bare den dagen) og «Jeg deltar ikke» (`meetingSkips`).
+  Egen versjon: «Teamets tid» sletter den. «Delta likevel» i Plan › Team.
+- Plan › Team viser møtene dempet som før; i Begge vises bare de jeg har valgt bort («du deltar
+  ikke»), siden resten står i min plan.
+- Påminnelse på låst skjerm: varseltjenesten spør `meetings` med `start IN …` hvert 5. min; ved
+  treff leses medlemmer, `meetingSkips` og egne versjoner, og bare de på jobb i dag får varsel
+  (`push/src/meetingReminders.ts`). Egne versjoner varsles som vanlige avtaler.
+- Gamle egne kopier (lagt inn fra «Faste møter og poliklinikker» før 11. des) som er helt like
+  møtet, slettes når Plan åpnes. Endrede kopier blir stående som egen versjon.
+- Ikke bygget (kan foreslås): varsel i chatten når admin endrer et møte, møter flere dager i uka
+  (lag ett møte per dag), «ikke denne gangen» uten å endre tid.
