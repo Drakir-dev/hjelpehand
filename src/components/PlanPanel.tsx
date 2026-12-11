@@ -8,6 +8,9 @@ import { PlaceButtons, RoomRow } from '@/components/PlaceButtons';
 import { ChevronDown, Icon } from '@/components/icons';
 import { BigButton, SectionLabel, colors, radius } from '@/components/ui';
 import { WeekStrip } from '@/components/WeekStrip';
+import { AddForm } from '@/components/TeamCalendar';
+import { addEventAndAnnounce } from '@/lib/calendarStore';
+import { addAbsence } from '@/lib/chatStore';
 import {
   entryParts,
   entryTone,
@@ -69,6 +72,8 @@ type Props = {
    */
   teamDay?: (day: string) => DayEntry[];
   onOpenTeam?: () => void;
+  /** Mitt navn, for det jeg legger inn for teamet fra fanen Begge. */
+  myName?: string;
   /** Åpner teamkalenderen. Brukes ikke når fanene vises (Team er da én fane unna). */
   onOpenCalendar?: () => void;
   /** Kort tekst om teamet denne uka, f.eks. «Julelunsj i dag · 2 borte». */
@@ -131,9 +136,21 @@ export function PlanPanel({
   tabs,
   teamDay,
   onOpenTeam,
+  myName,
   now,
 }: Props) {
   const [draft, setDraft] = useState<Draft | null>(null);
+  /**
+   * «+ Legg til» i fanen Begge (Rikard 11. des): spør først om det er for meg eller for teamet,
+   * så personlige avtaler ikke havner hos alle ved en feil.
+   */
+  const [addFor, setAddFor] = useState<null | 'velg' | 'event' | 'away'>(null);
+  const [teamInfo, setTeamInfo] = useState<string | null>(null);
+  useEffect(() => {
+    if (!teamInfo) return;
+    const t = setTimeout(() => setTeamInfo(null), 6000);
+    return () => clearTimeout(t);
+  }, [teamInfo]);
   const [recentPlaces, rememberPlace] = useRecentPlaces(team, uid);
   /** «+ Legg til aktivitet» er åpnet (maler og egen avtale vises). */
   const [adding, setAdding] = useState(false);
@@ -788,6 +805,9 @@ export function PlanPanel({
     };
   }
 
+  /** Valget «For meg / For teamet» gjelder bare i fanen Begge. */
+  const addMode = teamDay ? addFor : null;
+
   // Egen side (Rikard 10. des): bare planene, i samme stil som Meny. Ingen «Lukk»; bunnmenyen
   // tar deg tilbake til Hjem.
   return (
@@ -842,11 +862,15 @@ export function PlanPanel({
           {longDate(day)}
           {day === today ? ' · I dag' : ''}
         </Text>
-        {canAdd && !draft && (
+        {canAdd && !draft && !addMode && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Legg til ${longDate(day)}`}
-            onPress={() => setDraft(newDraft())}
+            onPress={() => {
+              setTeamInfo(null);
+              if (teamDay) setAddFor('velg');
+              else setDraft(newDraft());
+            }}
             style={({ pressed }) => [styles.addBtn, pressed && styles.pressed]}>
             <Text style={styles.addText}>+ Legg til</Text>
           </Pressable>
@@ -900,7 +924,73 @@ export function PlanPanel({
       )}
 
       <View style={[styles.card, styles.dayCard]}>
-        {shown.length === 0 && teamTimed.length === 0 && !(draft && !draft.editId) && (
+        {addMode === 'velg' && (
+          <View style={styles.choose}>
+            <Text style={styles.rowLabel} accessibilityRole="header">
+              Hvem er det for?
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setAddFor(null);
+                setDraft(newDraft());
+              }}
+              style={({ pressed }) => [styles.forBtn, pressed && styles.pressed]}>
+              <View style={[styles.iconCircle, { backgroundColor: colors.primarySoft }]}>
+                <Icon name="plan" color={colors.link} size={20} />
+              </View>
+              <View style={styles.flex}>
+                <Text style={styles.rowLabel}>For meg</Text>
+                <Text style={styles.itemSub}>
+                  Møte, poliklinikk eller huskelapp i din plan. Gir deg påminnelse.
+                </Text>
+              </View>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setAddFor('event')}
+              style={({ pressed }) => [styles.forBtn, pressed && styles.pressed]}>
+              <View style={[styles.iconCircle, { backgroundColor: colors.greenTint }]}>
+                <Icon name="people" color={colors.green} size={20} />
+              </View>
+              <View style={styles.flex}>
+                <Text style={styles.rowLabel}>For teamet</Text>
+                <Text style={styles.itemSub}>
+                  Arrangement eller fravær. Alle i teamet ser det, og det kommer en melding i
+                  chatten.
+                </Text>
+              </View>
+            </Pressable>
+            <BigButton title="Avbryt" variant="secondary" onPress={() => setAddFor(null)} />
+          </View>
+        )}
+        {(addMode === 'event' || addMode === 'away') && (
+          <View style={styles.formPad}>
+            <Text style={styles.teamNote}>For teamet: alle ser dette.</Text>
+            <AddForm
+              day={day}
+              today={today}
+              mode={addMode}
+              onMode={setAddFor}
+              onCancel={() => setAddFor(null)}
+              onEvent={async (e) => {
+                await addEventAndAnnounce({ team, uid, name: myName ?? '' }, e);
+                setAddFor(null);
+                setTeamInfo('Lagt inn for teamet. De får beskjed i chatten.');
+              }}
+              onAway={async (sub, to) => {
+                await addAbsence(
+                  { team, uid, name: myName ?? '' },
+                  { kind: 'fravaer', sub, from: day, to },
+                );
+                setAddFor(null);
+                setTeamInfo('Lagt inn for teamet. De får beskjed i chatten.');
+              }}
+            />
+          </View>
+        )}
+        {teamInfo && <Text style={[styles.teamNote, styles.formPad]}>{teamInfo}</Text>}
+        {shown.length === 0 && teamTimed.length === 0 && !addMode && !(draft && !draft.editId) && (
           <Text style={[styles.empty, styles.emptyPad]}>
             {allDay.length > 0
               ? 'Ingen flere avtaler i dag.'
@@ -1075,12 +1165,24 @@ const styles = StyleSheet.create({
   dayList: { marginTop: -1, overflow: 'hidden' },
   emptyPad: { paddingVertical: 12 },
   formPad: { paddingVertical: 12 },
+  choose: { paddingVertical: 12, gap: 10 },
   timeStart: { ...font.heading, color: colors.text },
   timeEnd: { ...font.small, color: colors.muted },
   itemName: { ...font.heading, color: colors.text },
   itemTime: { ...font.heading, color: colors.text },
   itemSub: { ...font.small, color: colors.muted },
   dimText: { color: colors.muted },
+  forBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 64,
+    padding: 12,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  teamNote: { ...font.small, fontWeight: '700', color: colors.green },
   teamTag: {
     ...font.label,
     color: colors.green,
