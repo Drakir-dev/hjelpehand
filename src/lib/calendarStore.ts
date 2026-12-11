@@ -4,13 +4,15 @@ import {
   addDoc,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   onSnapshot,
   serverTimestamp,
+  updateDoc,
 } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
-import { eventAnnouncement, toEvent, type TeamEvent } from './calendar';
+import { eventAnnouncement, eventChangeAnnouncement, toEvent, type TeamEvent } from './calendar';
 import { sendChat } from './chatStore';
 import { reportListenError } from './connection';
 import { db } from './firebaseApp';
@@ -63,4 +65,27 @@ export async function addEventAndAnnounce(
 
 export function removeEvent(team: string, id: string) {
   return deleteDoc(doc(db, 'teams', team, 'events', id));
+}
+
+/**
+ * Endrer et arrangement (Rikard 11. des: «redigere i stedet for å slette og lage nytt»).
+ * Felt som ikke lenger gjelder (f.eks. klokkeslett når man bytter til «Hele dagen»), fjernes.
+ * Når dag eller tid endres, får teamet beskjed i chatten («✏️ Endret: …»).
+ */
+export async function updateEventAndAnnounce(
+  who: { team: string; uid: string; name: string },
+  old: TeamEvent,
+  e: { title: string; day: string; start?: number; minutes?: number; to?: string },
+) {
+  const data: Record<string, unknown> = {
+    title: e.title.trim(),
+    day: e.day,
+    start: e.start ?? deleteField(),
+    minutes: e.start !== undefined && e.minutes ? e.minutes : deleteField(),
+    to: e.start === undefined && e.to && e.to > e.day ? e.to : deleteField(),
+    editedAt: serverTimestamp(),
+  };
+  await updateDoc(doc(db, 'teams', who.team, 'events', old.id), data);
+  const text = eventChangeAnnouncement(old, e);
+  if (text) await sendChat(who, { text }).catch(() => {});
 }

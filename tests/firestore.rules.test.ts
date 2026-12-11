@@ -389,7 +389,10 @@ describe('hjelpeforespørsler', () => {
       await assertFails(setDoc(reqRef('anna', 'r8'), request('anna', { kind: 'annet', note })));
     }
     await assertSucceeds(
-      setDoc(reqRef('anna', 'r9'), request('anna', { kind: 'annet', note: 'Møte 10.12.2026 kl 14' })),
+      setDoc(
+        reqRef('anna', 'r9'),
+        request('anna', { kind: 'annet', note: 'Møte 10.12.2026 kl 14' }),
+      ),
     );
   });
 
@@ -398,7 +401,9 @@ describe('hjelpeforespørsler', () => {
       setDoc(doc(db('ny'), 'teams', TEAM, 'members', 'ny'), member('010199 12345')),
     );
     const sted = (name: string) => ({ name, createdByUid: 'anna', createdAt: serverTimestamp() });
-    await assertFails(setDoc(doc(db('anna'), 'teams', TEAM, 'places', 'x'), sted('01.01.99 12345')));
+    await assertFails(
+      setDoc(doc(db('anna'), 'teams', TEAM, 'places', 'x'), sted('01.01.99 12345')),
+    );
     await assertSucceeds(setDoc(doc(db('anna'), 'teams', TEAM, 'places', 'y'), sted('Rom 12')));
   });
 
@@ -1404,13 +1409,45 @@ describe('fravær', () => {
     await assertFails(setDoc(absRef('kari'), abs('kari', 'Kari', { note: 'x' })));
   });
 
-  it('bare eier eller admin kan slette, ingen kan endre', async () => {
+  it('bare eier eller admin kan slette', async () => {
     await join('kari');
     await join('ola', 'Ola');
     await setDoc(absRef('kari'), abs('kari', 'Kari'));
-    await assertFails(updateDoc(absRef('kari'), { to: '2026-12-20' }));
     await assertFails(deleteDoc(absRef('ola')));
     await assertSucceeds(deleteDoc(absRef('kari')));
+  });
+
+  it('eier og admin kan endre type og datoer, ingen andre', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'teams', TEAM), { name: 'Fysio Ahus', admins: ['admin'] });
+    });
+    await join('kari');
+    await join('ola', 'Ola');
+    await join('admin', 'Rikard');
+    await setDoc(absRef('kari'), abs('kari', 'Kari'));
+    const t = serverTimestamp();
+    await assertSucceeds(updateDoc(absRef('kari'), { to: '2026-12-20', editedAt: t }));
+    await assertSucceeds(
+      updateDoc(absRef('kari'), { sub: 'ferie', from: '2026-12-11', editedAt: t }),
+    );
+    // Fra fravær til syk (uten type) og tilbake.
+    await assertSucceeds(
+      updateDoc(absRef('kari'), { kind: 'syk', sub: deleteField(), editedAt: t }),
+    );
+    await assertSucceeds(updateDoc(absRef('kari'), { kind: 'fravaer', sub: 'kurs', editedAt: t }));
+    await assertSucceeds(updateDoc(absRef('admin'), { to: '2026-12-21', editedAt: t }));
+    // Ikke andres, ikke uten editedAt, ikke ugyldig, ikke hvem eller fritekst.
+    await assertFails(updateDoc(absRef('ola'), { to: '2026-12-22', editedAt: t }));
+    await assertFails(updateDoc(absRef('kari'), { to: '2026-12-22' }));
+    await assertFails(updateDoc(absRef('kari'), { to: '2026-12-22', editedAt: Timestamp.now() }));
+    await assertFails(updateDoc(absRef('kari'), { to: '2026-12-01', editedAt: t }));
+    await assertFails(updateDoc(absRef('kari'), { sub: 'lungebetennelse', editedAt: t }));
+    await assertFails(updateDoc(absRef('kari'), { kind: 'syk', editedAt: t }));
+    await assertFails(updateDoc(absRef('kari'), { name: 'Ola', editedAt: t }));
+    await assertFails(updateDoc(absRef('kari'), { uid: 'ola', editedAt: t }));
+    await assertFails(updateDoc(absRef('kari'), { note: 'x', editedAt: t }));
+    await assertFails(updateDoc(absRef('kari'), { 'reacts.ola': 'ok', editedAt: t }));
+    await assertFails(updateDoc(absRef('fremmed'), { to: '2026-12-22', editedAt: t }));
   });
 
   it('reaksjon på fravær: bare min egen', async () => {
@@ -1482,7 +1519,46 @@ describe('teamkalender', () => {
     await assertFails(setDoc(evRef('kari', 'e4'), { ...flere, minutes: 60 }));
   });
 
-  it('bare eier eller admin kan slette, ingen kan endre', async () => {
+  it('eier og admin kan endre tittel, dag og tid, med samme krav som ny', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'teams', TEAM), { name: 'Fysio Ahus', admins: ['admin'] });
+    });
+    await join('kari');
+    await join('ola', 'Ola');
+    await join('admin', 'Rikard');
+    await setDoc(evRef('kari'), ev('kari', 'Kari', { minutes: 60 }));
+    const t = serverTimestamp();
+    await assertSucceeds(
+      updateDoc(evRef('kari'), { title: 'Juleavslutning', start: 780, minutes: 90, editedAt: t }),
+    );
+    await assertSucceeds(updateDoc(evRef('admin'), { day: '2026-12-17', editedAt: t }));
+    // Til «Hele dagen» over to dager: klokkeslett og varighet fjernes.
+    await assertSucceeds(
+      updateDoc(evRef('kari'), {
+        start: deleteField(),
+        minutes: deleteField(),
+        to: '2026-12-18',
+        editedAt: t,
+      }),
+    );
+    // Ikke andres, ikke uten editedAt, samme krav som ny (fødselsnummer, lengde, felt).
+    await assertFails(updateDoc(evRef('ola'), { title: 'Annet', editedAt: t }));
+    await assertFails(updateDoc(evRef('kari'), { title: 'Annet' }));
+    await assertFails(updateDoc(evRef('kari'), { title: 'Møte 010190 12345', editedAt: t }));
+    await assertFails(updateDoc(evRef('kari'), { title: 'x', editedAt: t }));
+    await assertFails(updateDoc(evRef('kari'), { title: 'a'.repeat(41), editedAt: t }));
+    await assertFails(updateDoc(evRef('kari'), { start: 720, editedAt: t })); // med «to»
+    await assertFails(
+      updateDoc(evRef('kari'), { to: '2026-12-16', day: '2026-12-16', editedAt: t }),
+    );
+    await assertFails(updateDoc(evRef('kari'), { name: 'Ola', editedAt: t }));
+    await assertFails(updateDoc(evRef('kari'), { uid: 'ola', editedAt: t }));
+    await assertFails(updateDoc(evRef('kari'), { createdAt: t, editedAt: t }));
+    await assertFails(updateDoc(evRef('kari'), { note: 'x', editedAt: t }));
+    await assertFails(updateDoc(evRef('fremmed'), { title: 'Annet', editedAt: t }));
+  });
+
+  it('bare eier eller admin kan slette', async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), 'teams', TEAM), { name: 'Fysio Ahus', admins: ['admin'] });
     });
@@ -1491,7 +1567,6 @@ describe('teamkalender', () => {
     await join('admin', 'Rikard');
     await setDoc(evRef('kari'), ev('kari', 'Kari'));
     await setDoc(evRef('kari', 'e2'), ev('kari', 'Kari'));
-    await assertFails(updateDoc(evRef('kari'), { title: 'Annet' }));
     await assertFails(deleteDoc(evRef('ola')));
     await assertSucceeds(deleteDoc(evRef('kari')));
     await assertSucceeds(deleteDoc(evRef('admin', 'e2')));
