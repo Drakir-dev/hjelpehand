@@ -583,7 +583,7 @@ export function HelpSection({
             onPress={() => setOfferForm({ note: '' })}
             style={({ pressed }) => [styles.offerButton, pressed && styles.kindPressed]}>
             <View style={styles.offerIcon}>
-              <Icon name="hand" color={colors.greenSolid} size={22} />
+              <Icon name="hand" color={colors.greenSolid} size={20} />
             </View>
             <View style={styles.flex}>
               <Text style={styles.offerText}>Jeg kan hjelpe</Text>
@@ -1500,21 +1500,22 @@ const styles = StyleSheet.create({
     backgroundColor: colors.greenSoft,
   },
   offerLabel: { color: colors.green },
+  // Samme form som hjelpeflisene (hjørner, høyde, ikon), Rikard 11. des.
   offerButton: {
-    minHeight: 64,
-    borderRadius: radius.pill,
+    minHeight: 72,
+    borderRadius: radius.md,
     backgroundColor: colors.greenSolid,
     paddingLeft: 10,
-    paddingRight: 20,
-    paddingVertical: 8,
+    paddingRight: 16,
+    paddingVertical: 12,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
   offerIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
