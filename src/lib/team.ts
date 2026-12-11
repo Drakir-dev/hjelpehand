@@ -63,6 +63,8 @@ export type Membership = {
   displayName: string;
   /** Står i `admins` i team-dokumentet: kan fjerne kolleger under ⚙. */
   isAdmin: boolean;
+  /** Ny som venter på at admin godtar (gjennomgang 10. des). */
+  pending?: boolean;
 };
 
 /** Oppretter (eller fornyer) mitt medlemsdokument og husker teamet på denne enheten. */
@@ -74,7 +76,13 @@ export async function joinTeam(uid: string, code: string, rawName: string): Prom
     // Samme bruker som har vært med før: behold «ble med»-tidspunktet.
     await updateDoc(ref, { displayName, updatedAt: serverTimestamp() });
   } else {
+    // Nye venter på godkjenning fra admin (gjennomgang 10. des). Admin selv, og team uten
+    // admin, slipper.
+    const info = await fetchTeam(code);
+    const admins = info?.admins ?? [];
+    const pending = admins.length > 0 && !admins.includes(uid);
     await setDoc(ref, {
+      ...(pending ? { pending: true } : {}),
       displayName,
       status: 'ikke_pa_jobb',
       place: 'annet',
@@ -110,6 +118,7 @@ export async function loadMembership(uid: string): Promise<Membership | null> {
       teamName: teamInfo.name,
       displayName: String(displayName ?? ''),
       isAdmin: teamInfo.admins.includes(uid),
+      pending: memberSnap.data().pending === true,
     };
   } catch {
     // Uten nett: la brukeren være i teamet, så vi ikke kaster dem ut ved et uhell.

@@ -62,7 +62,18 @@ beforeEach(async () => {
 });
 
 async function join(uid: string, name = 'Kari') {
-  await setDoc(doc(db(uid), 'teams', TEAM, 'members', uid), member(name));
+  const ref = doc(db(uid), 'teams', TEAM, 'members', uid);
+  try {
+    await setDoc(ref, member(name));
+  } catch {
+    // Teamet har admin: bli med som «venter», og la admin godta (her uten regler).
+    await setDoc(ref, { ...member(name), pending: true });
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), 'teams', TEAM, 'members', uid), {
+        pending: deleteField(),
+      });
+    });
+  }
 }
 
 describe('team', () => {
@@ -1553,5 +1564,89 @@ describe('sett av (chatSeen)', () => {
     await assertFails(setDoc(ref('anna'), { at: new Date(0) }));
     await assertFails(setDoc(ref('anna'), { at: serverTimestamp(), msg: 'a1' }));
     await assertFails(setDoc(ref('ola'), { at: serverTimestamp() }));
+  });
+});
+
+describe('godkjenning av nye og sperring (gjennomgang 10. des)', () => {
+  const TEAM2 = 'admin-elg-trapp-48';
+  const ref = (uid: string, as = uid) => doc(db(as), 'teams', TEAM2, 'members', uid);
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'teams', TEAM2), { name: 'Med admin', admins: ['rikard'] });
+      await setDoc(doc(ctx.firestore(), 'teams', TEAM2, 'members', 'rikard'), {
+        ...member('Rikard'),
+        updatedAt: Timestamp.now(),
+        joinedAt: Timestamp.now(),
+      });
+      await setDoc(doc(ctx.firestore(), 'teams', TEAM2, 'members', 'kari'), {
+        ...member('Kari'),
+        updatedAt: Timestamp.now(),
+        joinedAt: Timestamp.now(),
+      });
+    });
+  });
+
+  it('ny må bli med som «venter på godkjenning» når teamet har admin', async () => {
+    await assertFails(setDoc(ref('ola'), member('Ola')));
+    await assertSucceeds(setDoc(ref('ola'), { ...member('Ola'), pending: true }));
+  });
+
+  it('pending kan bare være true', async () => {
+    await assertFails(setDoc(ref('ola'), { ...member('Ola'), pending: false }));
+  });
+
+  it('den som venter ser ikke teamet, men kan lese seg selv', async () => {
+    await setDoc(ref('ola'), { ...member('Ola'), pending: true });
+    await assertSucceeds(getDoc(ref('ola')));
+    await assertFails(getDoc(ref('kari', 'ola')));
+    await assertFails(getDocs(collection(db('ola'), 'teams', TEAM2, 'members')));
+    await assertFails(getDocs(collection(db('ola'), 'teams', TEAM2, 'chat')));
+  });
+
+  it('kan ikke godkjenne seg selv', async () => {
+    await setDoc(ref('ola'), { ...member('Ola'), pending: true });
+    await assertFails(updateDoc(ref('ola'), { pending: deleteField() }));
+    await assertFails(setDoc(ref('ola'), member('Ola')));
+    // Vanlig endring (status) går fint, så lenge pending står.
+    await assertSucceeds(updateDoc(ref('ola'), { status: 'ledig', updatedAt: serverTimestamp() }));
+  });
+
+  it('admin godtar; vanlig medlem kan ikke', async () => {
+    await setDoc(ref('ola'), { ...member('Ola'), pending: true });
+    await assertFails(updateDoc(ref('ola', 'kari'), { pending: deleteField() }));
+    await assertFails(
+      updateDoc(ref('ola', 'rikard'), { pending: deleteField(), displayName: 'Ole' }),
+    );
+    await assertSucceeds(updateDoc(ref('ola', 'rikard'), { pending: deleteField() }));
+    await assertSucceeds(getDocs(collection(db('ola'), 'teams', TEAM2, 'members')));
+  });
+
+  it('admin kan bli med uten å vente', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await deleteDoc(doc(ctx.firestore(), 'teams', TEAM2, 'members', 'rikard'));
+    });
+    await assertSucceeds(setDoc(ref('rikard'), member('Rikard')));
+  });
+
+  it('sperret kan ikke bli med igjen; bare admin sperrer og opphever', async () => {
+    const blocked = (as: string) => doc(db(as), 'teams', TEAM2, 'blocked', 'ola');
+    await assertFails(setDoc(blocked('kari'), { name: 'Ola', at: serverTimestamp() }));
+    await assertFails(setDoc(blocked('rikard'), { name: 'Ola', at: serverTimestamp(), why: 'x' }));
+    await assertSucceeds(setDoc(blocked('rikard'), { name: 'Ola', at: serverTimestamp() }));
+    await assertFails(setDoc(ref('ola'), { ...member('Ola'), pending: true }));
+    await assertFails(getDoc(blocked('kari')));
+    await assertSucceeds(getDocs(collection(db('rikard'), 'teams', TEAM2, 'blocked')));
+    await assertSucceeds(deleteDoc(blocked('rikard')));
+    await assertSucceeds(setDoc(ref('ola'), { ...member('Ola'), pending: true }));
+  });
+
+  it('admin kan ikke sperre seg selv', async () => {
+    await assertFails(
+      setDoc(doc(db('rikard'), 'teams', TEAM2, 'blocked', 'rikard'), {
+        name: 'Rikard',
+        at: serverTimestamp(),
+      }),
+    );
   });
 });

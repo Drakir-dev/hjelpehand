@@ -6,7 +6,7 @@ import { hasTwin } from '@/lib/duplicates';
 import { isInactive } from '@/lib/inactive';
 import { formatRecoveryCode } from '@/lib/recovery';
 import { colleagueRecoveryCode } from '@/lib/recoveryStore';
-import type { Member } from '@/lib/members';
+import { blockMember, unblockMember, useBlocked, type Member } from '@/lib/members';
 import { removeMember } from '@/lib/team';
 import { ago } from '@/lib/time';
 import { font } from '@/config/typography';
@@ -23,6 +23,7 @@ export function AdminMembers({ team, myUid, members, now }: Props) {
   const [error, setError] = useState<string | null>(null);
   // Reserve når en kollega har mistet koden sin: admin kan se den (Rikard 9. des).
   const [codes, setCodes] = useState<Record<string, string>>({});
+  const blocked = useBlocked(team, true);
 
   async function showCode(uid: string) {
     setError(null);
@@ -50,11 +51,25 @@ export function AdminMembers({ team, myUid, members, now }: Props) {
     }
   }
 
+  async function block(uid: string, name: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      await blockMember(team, uid, name);
+      setConfirmUid(null);
+    } catch {
+      setError('Kunne ikke sperre. Sjekk at du er på nett.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <View style={styles.box}>
       <Text style={styles.hint}>
-        For gamle brukere eller noen som ikke hører til. De kan bli med igjen med lenken. «Kode»
-        viser gjenopprettingskoden, hvis en kollega har mistet sin.
+        For gamle brukere eller noen som ikke hører til. Vil de bli med igjen, må du godta dem på
+        nytt. «Sperr» stopper dem helt. «Kode» viser gjenopprettingskoden, hvis en kollega har
+        mistet sin.
       </Text>
       {others.length === 0 && <Text style={styles.hint}>Ingen andre i teamet.</Text>}
       {others.map((m) => (
@@ -86,6 +101,14 @@ export function AdminMembers({ team, myUid, members, now }: Props) {
               </Pressable>
               <Pressable
                 accessibilityRole="button"
+                accessibilityLabel={`Fjern og sperr ${m.displayName}`}
+                disabled={busy}
+                onPress={() => block(m.uid, m.displayName)}
+                style={({ pressed }) => [styles.yes, pressed && { opacity: 0.8 }]}>
+                <Text style={styles.yesText}>Sperr</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
                 onPress={() => setConfirmUid(null)}
                 style={styles.button}>
                 <Text style={styles.noText}>Avbryt</Text>
@@ -111,6 +134,24 @@ export function AdminMembers({ team, myUid, members, now }: Props) {
               </Pressable>
             </View>
           )}
+        </View>
+      ))}
+      {blocked.length > 0 && <Text style={styles.label}>Sperret</Text>}
+      {blocked.map((b) => (
+        <View key={b.uid} style={styles.row}>
+          <View style={styles.body}>
+            <Text style={styles.name} numberOfLines={1}>
+              {b.name || 'Uten navn'}
+            </Text>
+            <Text style={styles.detail}>Kan ikke bli med fra samme telefon</Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Opphev sperren for ${b.name}`}
+            onPress={() => unblockMember(team, b.uid).catch(() => setError('Kunne ikke oppheve.'))}
+            style={({ pressed }) => [styles.button, pressed && { opacity: 0.6 }]}>
+            <Text style={styles.codeText}>Opphev</Text>
+          </Pressable>
         </View>
       ))}
       {error && <Text style={styles.error}>{error}</Text>}

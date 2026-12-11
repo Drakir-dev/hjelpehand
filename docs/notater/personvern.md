@@ -16,7 +16,14 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   (`updatedAt`, `src/lib/inactive.ts`) skjules fra kollegalisten. Admin (`admins` i team-dokumentet)
   får «Fjern kolleger» under ⚙ (`AdminMembers.tsx`), som sletter medlemsdokumentet og
   varselabonnementet. Reglene: `isAdmin(team)` gir lov til å slette andres `members` og `pushSubs`.
-  Den som fjernes kan bli med igjen med lenken.
+  Den som fjernes kan be om å bli med igjen med lenken, men må da godtas på nytt.
+- **Godkjenning av nye og sperring (gjennomgang 10. des, Rikard: «rett opp alt»):** i et team med
+  admin blir nye med som `pending: true` og ser ingenting av teamet (`isMember` i reglene krever
+  godkjent) før admin trykker «Godta» på kortet «Vil bli med i teamet» på Hjem
+  (`WaitingMembers.tsx`). Den nye ser «Venter på godkjenning» (`PendingScreen.tsx`), og admin får
+  varsel på låst skjerm (`event: 'medlem'` i varseltjenesten, leser abonnementet med lesenøkkelen).
+  «Avvis» og «Sperr» lager `blocked/{uid}`, som reglene sjekker ved «Bli med». Admin opphever under
+  Fjern kolleger. Admin selv, og team uten admin, slipper å vente.
 - **Gjenopprettingskode (Rikard 9. des, «kombinasjon»):** hver bruker får automatisk en kode på 8 tegn
   (`K7QM-4XTB`, uten I/O/0/1, `src/lib/recovery.ts`), lagret i `teams/{team}/recovery/{uid}` =
   `{ code, createdAt }` og vist under ⚙ «🔑 Din gjenopprettingskode» (ta skjermbilde). Reglene: bare

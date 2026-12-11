@@ -133,6 +133,7 @@ async function notify(req: Request, env: Env, headers: Record<string, string>) {
   const team = String(input.team ?? '');
   const id = String(input.id ?? '');
   if (input.event === 'chat') return notifyChat(env, headers, token, team, id, input);
+  if (input.event === 'medlem') return notifyNewMember(env, headers, token, team);
   const event = input.event as PushEvent;
   if (!TEAM_RE.test(team) || !ID_RE.test(id) || !['ny', 'kommer', 'svar'].includes(event)) {
     return json({ error: 'ugyldig' }, 400, headers);
@@ -171,6 +172,45 @@ async function notify(req: Request, env: Env, headers: Record<string, string>) {
   });
   const sent = results.filter((s) => s >= 200 && s < 300).length;
   return json({ sent, of: plan.recipients.length, withPush: subs.length }, 200, headers);
+}
+
+// ---------- Ny kollega venter på godkjenning (gjennomgang 10. des) ----------
+
+async function notifyNewMember(
+  env: Env,
+  headers: Record<string, string>,
+  token: string,
+  team: string,
+) {
+  if (!TEAM_RE.test(team)) return json({ error: 'ugyldig' }, 400, headers);
+  const uid = uidFromToken(token);
+  if (!uid || !ID_RE.test(uid)) return json({ error: 'ugyldig innlogging' }, 401, headers);
+  // Eget medlemsdokument, lest med egen innlogging (reglene sjekker at beviset er ekte).
+  const meRes = await fsGet(env, `teams/${team}/members/${uid}`, token);
+  if (!meRes.ok) return json({ error: 'ingen tilgang' }, 403, headers);
+  const me = fsFields(((await meRes.json()) as FsDoc).fields);
+  if (me.pending !== true) return json({ error: 'ikke ny' }, 409, headers);
+  const teamRes = await fsGet(env, `teams/${team}`, token);
+  if (!teamRes.ok) return json({ error: 'ingen tilgang' }, 403, headers);
+  const admins = fsFields(((await teamRes.json()) as FsDoc).fields).admins;
+  // Den nye kan ikke lese abonnementene, så de leses med lesenøkkelen.
+  const reader = await readerToken(env);
+  if (!reader || !Array.isArray(admins)) return json({ sent: 0 }, 200, headers);
+  const subs: PushSub[] = [];
+  for (const a of admins) {
+    if (typeof a !== 'string' || !ID_RE.test(a)) continue;
+    const r = await fsGet(env, `teams/${team}/pushSubs/${a}`, reader);
+    const sub = r.ok ? toSub((await r.json()) as FsDoc) : null;
+    if (sub) subs.push(sub);
+  }
+  const name = String(me.displayName ?? '').slice(0, 30) || 'En ny';
+  const results = await sendAll(env, subs, {
+    title: `👋 ${name} vil bli med i teamet`,
+    body: 'Åpne appen og trykk «Godta» eller «Avvis».',
+    tag: `medlem-${uid}`,
+    ttl: 86400,
+  });
+  return json({ sent: results.filter((x) => x >= 200 && x < 300).length }, 200, headers);
 }
 
 // ---------- Teamchat: ny melding eller nytt fravær ----------
