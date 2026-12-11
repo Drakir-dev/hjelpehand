@@ -71,9 +71,12 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   (plan, chat, menu, home, calendar, search, bell, hand, phone, sick, away, swap, clock, pin). Brukes i
   knapper og merkelapper (toppen, chatten, «I dag», «Jeg kan hjelpe», Ring, Svar). Emoji står fortsatt i
   varseltekster og chatmeldinger. Nytt ikon: legg en sti i `PATHS`.
-- **Sterk farge der det haster:** «Trenger hjelp nå»-kort (ikke dempet, ikke tilbud eller DIPS) har en
-  oransje topp (`colors.urgent` #C2410C, hvit tekst, lik i lys og mørk) med type, navn og sted; resten
-  av kortet er hvitt. Oransje er ledig fordi grønt, rødt og gult er statusfarger.
+- **Sterk farge der det haster (11. des):** «Trenger hjelp nå»-kort (ikke dempet, ikke tilbud eller DIPS)
+  er delt i to: oransje topp (`urgent` #FBB04C, mørk blå tekst) med type, navn og sted, og lys gul
+  kropp (`urgentCard` #FFF4E0 i lys, #2B220C i mørk) med knappene. Rikard valgte oppsettet («C»), men er
+  ikke helt fornøyd med selve oransjen; gul, korall, logoblå og lilla er vist
+  (project-files design/foresporsel-farge/runde2/), oransje beholdt foreløpig. «Svar» står på linje
+  med «Ta 1 · Ta 2» (begge 56 px høye).
 - Tilgjengelighet: bruk `aria-checked`/`aria-selected`/`aria-expanded`, ikke `accessibilityState`
   (react-native-web viser ikke `accessibilityState` til skjermlesere).
 - Store trykkflater (minst 48 px), tydelige farger: Ledig grønn, Opptatt rød, Pause gul,

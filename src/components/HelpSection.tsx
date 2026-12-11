@@ -1578,7 +1578,8 @@ const styles = StyleSheet.create({
   take: {
     flexGrow: 1,
     minWidth: 64,
-    minHeight: 48,
+    // Like høy som «Svar» ved siden av (Rikard 11. des).
+    minHeight: 56,
     paddingHorizontal: 10,
     borderRadius: radius.md,
     backgroundColor: HELP_BLUE,
