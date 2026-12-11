@@ -55,7 +55,7 @@ med byggesteg ligger i `docs/plan.md`.
 ## Kort om delene (detaljer i notatene)
 - **Hovedskjermen** (`HomeScreen.tsx`): blå topp med status (Ledig/Opptatt/Pause/Borte) og sted,
   «Trenger hjelp nå», «Be om hjelp» (seks hjelpetyper), «Jeg kan hjelpe», DIPS-linja og
-  kollegalisten. Bunnmeny Hjem · Plan (Meg | Team) · Chat · Meny.
+  kollegalisten. Bunnmeny Hjem · Plan (Begge | Meg | Team) · Chat · Meny.
 - **Hjelpeforespørsler:** én forespørsel, de som svarer «Jeg kommer» (transaksjon), varsel til de
   ledige eller alle på jobb, Angre, skjul, svar med kort tekst, ta noen av pasientene.
 - **Min plan:** egne møter, poliklinikker og huskelapper med påminnelse; synlig for teamet.

@@ -156,3 +156,7 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   Poliklinikker er personlige og står bare i Meg.
 - Sektorer senere: «Team» er teamet man er med i; `team` kan bli en liste med sektorer.
 - Linjene over om fanene Meldinger | Kalender og raden «Teamkalender» i Min plan gjelder ikke lenger.
+- 11. des (PR 126, Rikard): tredje fane **Begge**, som er standard i Plan. Én ukestripe og én
+  tidslinje med mine avtaler og teamets (grønt «Team»-merke, faste møter dempet), fravær i ett
+  «N borte»-kort øverst. Trykk på en teamlinje åpner Team. Teamets dag regnes i HomeScreen
+  (lytter allerede på arrangementer, fravær og chat) og sendes til PlanPanel som `teamDay`.
