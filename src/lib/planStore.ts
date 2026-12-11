@@ -4,10 +4,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   onSnapshot,
   serverTimestamp,
   setDoc,
+  updateDoc,
 } from 'firebase/firestore';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -55,6 +57,28 @@ export async function addPlanItem(team: string, uid: string, item: NewPlanItem) 
   const title = item.title?.trim();
   if (title) data.title = title;
   await setDoc(ref, data);
+}
+
+/**
+ * Endrer en avtale (Rikard 11. des: «redigere i stedet for å slette og lage nytt»).
+ * Felt som ikke lenger gjelder (f.eks. dato når den blir «Hver tirsdag»), fjernes.
+ */
+export async function updatePlanItem(team: string, id: string, item: NewPlanItem) {
+  const title = item.title?.trim();
+  await updateDoc(doc(db, 'teams', team, 'plan', id), {
+    type: item.type,
+    start: item.start,
+    minutes: item.minutes,
+    repeat: item.repeat,
+    place: item.place && hasPlace(item.type) ? item.place : deleteField(),
+    remind:
+      item.remind !== undefined && item.remind !== REMIND_BEFORE ? item.remind : deleteField(),
+    date: item.repeat === 'once' ? item.date : deleteField(),
+    weekday: item.repeat === 'weekly' ? item.weekday : deleteField(),
+    clinic: item.clinic ? item.clinic : deleteField(),
+    title: title ? title : deleteField(),
+    editedAt: serverTimestamp(),
+  });
 }
 
 export function removePlanItem(team: string, id: string) {

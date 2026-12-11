@@ -34,6 +34,7 @@ import {
   splitRequests,
   type HelpRequest,
   deleteReply,
+  editReply,
   deleteRequest,
 } from '@/lib/requests';
 import { canTakeNow, shownCount, takersText, tookAt } from '@/lib/requestTypes';
@@ -383,6 +384,12 @@ export function HelpSection({
         onDelete={(reply) => {
           deleteReply(team, r.id, reply).catch(() => {});
         }}
+        onEdit={(reply, text) =>
+          editReply(team, r.id, reply, text).then(
+            () => true,
+            () => false,
+          )
+        }
       />
     );
   }
@@ -1024,7 +1031,11 @@ export function HelpSection({
                   pressed && styles.kindPressed,
                 ]}>
                 <View
-                  style={[styles.kindIcon, compact && styles.kindIconCompact, { backgroundColor: c.fg }]}>
+                  style={[
+                    styles.kindIcon,
+                    compact && styles.kindIconCompact,
+                    { backgroundColor: c.fg },
+                  ]}>
                   <HelpIcon kind={k.id} color={colors.onSolid} size={compact ? 18 : undefined} />
                 </View>
                 <Text
@@ -1320,7 +1331,10 @@ export function HelpSection({
                         deleteRequest(team, r.id).catch(() => {});
                       }}
                       style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
-                      <Text style={[styles.hideText, strong ? styles.hideOnStrong : styles.deleteText]}>Ja, slett for alle</Text>
+                      <Text
+                        style={[styles.hideText, strong ? styles.hideOnStrong : styles.deleteText]}>
+                        Ja, slett for alle
+                      </Text>
                     </Pressable>
                     <Pressable
                       accessibilityRole="button"

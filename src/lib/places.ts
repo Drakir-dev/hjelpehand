@@ -7,6 +7,7 @@ import {
   onSnapshot,
   serverTimestamp,
   setDoc,
+  updateDoc,
 } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
@@ -84,6 +85,16 @@ export async function addPlace(
     createdAt: serverTimestamp(),
   });
   return id;
+}
+
+/**
+ * Gir et eget sted nytt navn (Rikard 11. des: rette skrivefeil). Id-en er den samme, så
+ * kolleger som står der nå og avtaler i Min plan følger med.
+ */
+export function renamePlace(team: string, id: string, rawName: string) {
+  return updateDoc(doc(db, 'teams', team, 'places', id), {
+    name: rawName.trim().replace(/\s+/g, ' '),
+  });
 }
 
 export function removePlace(team: string, id: string) {

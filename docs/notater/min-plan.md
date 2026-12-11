@@ -67,3 +67,9 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 ## Rom (10. des)
 - Egen avtale og poliklinikk kan ha «Rom (frivillig)» når stedet er en post. Når avtalen starter
   og man trykker «Sett meg …», settes også rommet. Dette er eneste sted rom settes på statusen.
+
+## Endre avtale (Rikard 11. des)
+- Trykk på en avtale → **Endre** (ved siden av Fjern). Samme skjema som ny, ferdig utfylt og på
+  steg 3, der «Hva» og «Når» kan trykkes for å endres. «Lagre endring» (`updatePlanItem`).
+  Felt som ikke lenger gjelder fjernes (`deleteField`). Bare eieren kan endre (planen er
+  personlig); admin kan fortsatt fjerne. Regler: `validPlan` (samme krav som ny) + `editedAt`.

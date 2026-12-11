@@ -15,6 +15,7 @@ import {
   onSnapshot,
   serverTimestamp,
   setDoc,
+  runTransaction,
   updateDoc,
 } from 'firebase/firestore';
 import { useCallback, useEffect, useState } from 'react';
@@ -139,6 +140,24 @@ export function reactToAbsence(team: string, uid: string, abs: Absence, r: React
 }
 
 /** Sletter én melding (egen, eller alle hvis admin). */
+/**
+ * Endrer teksten i en egen melding (Rikard 11. des). Hele månedslisten skrives tilbake med
+ * meldingen byttet ut på samme plass; `editAt` sier hvilken plass, så reglene kan sjekke den.
+ * Gjøres i en transaksjon, så meldinger som kommer samtidig ikke går tapt.
+ */
+export async function editChat(team: string, msg: ChatMsg, text: string) {
+  const ref = monthRef(team, msg.month);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    const list = (snap.data()?.msgs ?? []) as Record<string, unknown>[];
+    const i = list.findIndex((m) => m && m.id === msg.id);
+    if (i < 0) throw new Error('Meldingen finnes ikke lenger.');
+    const next = list.slice();
+    next[i] = { ...list[i], text: text.trim(), edited: true };
+    tx.update(ref, { msgs: next, editAt: i });
+  });
+}
+
 export function deleteChat(team: string, msg: ChatMsg) {
   return updateDoc(monthRef(team, msg.month), { msgs: arrayRemove(msg.raw) });
 }

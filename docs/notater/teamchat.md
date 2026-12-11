@@ -117,3 +117,11 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   kalenderen åpnes (av eier/admin). Logikk i `src/lib/calendar.ts` (med tester), Firestore i
   `src/lib/calendarStore.ts`.
 - **10. des (Rikard: «knotete»):** «Nytt arrangement» i to steg: 1 Hva skjer (forslag går rett videre, eller skriv selv + «Neste»), 2 Når (Hele dagen → «Til og med» i nedtrekk, eller Klokkeslett → «Fra kl.» og «Varighet» i nedtrekk), så Lagre. Dager som er over i inneværende uke skjules helt; eldre uker vises som før.
+
+## Endre egen melding (Rikard 11. des)
+- Trykk på egen tekstmelding → «Endre meldingen» under reaksjonslinja. Teksten legges i
+  skrivefeltet med linja «Endrer meldingen din ✕», og send-knappen blir en hake. Meldingen får
+  `edited: true` og viser «endret» ved klokkeslettet. Hurtigknapp-meldinger (bytte, forsinket)
+  endres ikke. `editChat` skriver hele månedslisten i en transaksjon med `editAt` = plassen;
+  reglene (`validChatEdit`) krever eget svar, bare ny tekst (1–200, uten fødselsnummer) og at
+  resten av listen er lik.

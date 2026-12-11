@@ -25,6 +25,8 @@ type Props = {
   leading?: ReactNode;
   /** Sletter et svar (gjennomgang 10. des). Egne svar, eller alle for admin. */
   onDelete?: (reply: Reply) => void;
+  /** Endrer teksten i et eget svar (Rikard 11. des). Gir `true` når det er lagret. */
+  onEdit?: (reply: Reply, text: string) => Promise<boolean>;
   isAdmin?: boolean;
 };
 
@@ -36,8 +38,22 @@ export function Replies({
   quick = [],
   leading,
   onDelete,
+  onEdit,
   isAdmin = false,
 }: Props) {
+  /** Eget svar som endres: plassen i listen og teksten i feltet. */
+  const [editing, setEditing] = useState<{ i: number; text: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const editProblem = editing ? privacyProblem(editing.text) : null;
+  const editReady = !!editing && editing.text.trim().length > 0 && !editProblem && !saving;
+  async function saveEdit(r: Reply) {
+    if (!editing || !editReady || !onEdit) return;
+    if (editing.text.trim() === r.text.trim()) return setEditing(null);
+    setSaving(true);
+    const ok = await onEdit(r, editing.text);
+    setSaving(false);
+    if (ok) setEditing(null);
+  }
   const [writing, setWriting] = useState(false);
   /** Svaret som er trykket på, så «Slett svaret» vises under det. */
   const [picked, setPicked] = useState<number | null>(null);
@@ -75,12 +91,54 @@ export function Replies({
                 {r.text}
               </Text>
             );
+            if (editing?.i === i)
+              return (
+                <View key={i} style={styles.box}>
+                  <View style={styles.row}>
+                    <TextInput
+                      style={[styles.input, styles.flex]}
+                      value={editing.text}
+                      onChangeText={(t) => setEditing({ i, text: t })}
+                      accessibilityLabel="Endre svaret. Ikke skriv pasientinformasjon."
+                      maxLength={MAX_REPLY_LENGTH}
+                      autoFocus
+                      returnKeyType="done"
+                      onSubmitEditing={() => saveEdit(r)}
+                    />
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Lagre endring"
+                      disabled={!editReady}
+                      onPress={() => saveEdit(r)}
+                      style={({ pressed }) => [
+                        styles.send,
+                        !editReady && styles.disabled,
+                        pressed && { opacity: 0.85 },
+                      ]}>
+                      <Text style={styles.sendText}>{saving ? '…' : 'Lagre'}</Text>
+                    </Pressable>
+                  </View>
+                  <View style={styles.row}>
+                    <Text
+                      style={[styles.hint, editProblem ? styles.hintProblem : null, styles.flex]}
+                      aria-live="polite">
+                      {editProblem ?? 'Ikke skriv pasientinformasjon'}
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => setEditing(null)}
+                      style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}>
+                      <Text style={styles.linkText}>Avbryt</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              );
             if (!onDelete || (r.uid !== myUid && !isAdmin)) return <View key={i}>{line}</View>;
             return (
               <View key={i}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Svar fra ${r.uid === myUid ? 'deg' : r.name}: ${r.text}. Trykk for å slette.`}
+                  accessibilityLabel={`Svar fra ${r.uid === myUid ? 'deg' : r.name}: ${r.text}. Trykk for å ${r.uid === myUid && onEdit ? 'endre eller ' : ''}slette.`}
                   aria-expanded={picked === i}
                   onPress={() => setPicked(picked === i ? null : i)}
                   style={({ pressed }) => [styles.replyTap, pressed && { opacity: 0.6 }]}>
@@ -88,6 +146,17 @@ export function Replies({
                 </Pressable>
                 {picked === i && (
                   <View style={styles.row}>
+                    {r.uid === myUid && onEdit && (
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => {
+                          setPicked(null);
+                          setEditing({ i, text: r.text });
+                        }}
+                        style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}>
+                        <Text style={styles.linkText}>Endre svaret</Text>
+                      </Pressable>
+                    )}
                     <Pressable
                       accessibilityRole="button"
                       onPress={() => {

@@ -279,6 +279,26 @@ export async function deleteReply(team: string, id: string, reply: Reply) {
   });
 }
 
+/**
+ * Endrer teksten i et eget svar (Rikard 11. des). Transaksjon; `replyAt` sier hvilken plass i
+ * listen, så reglene kan sjekke at det er mitt svar og at ingenting annet endres.
+ */
+export async function editReply(team: string, id: string, reply: Reply, text: string) {
+  const ref = doc(db, 'teams', team, 'requests', id);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) throw new Error('Forespørselen finnes ikke lenger.');
+    const old: Record<string, unknown>[] = Array.isArray(snap.data().replies)
+      ? snap.data().replies
+      : [];
+    const at = toReplies(old).findIndex((r) => sameReply(r, reply));
+    if (at < 0) throw new Error('Svaret finnes ikke lenger.');
+    const next = old.slice();
+    next[at] = { ...old[at], text: text.trim() };
+    tx.update(ref, { replies: next, replyAt: at });
+  });
+}
+
 /** Forespørsler eldre enn dette slettes (i går får stå, i tilfelle nattevakt). */
 export function requestCutoff(today: string): string {
   return addDays(today, -1);
@@ -288,7 +308,12 @@ export function requestCutoff(today: string): string {
  * Sletter gamle forespørsler (gjennomgang 10. des): egne for alle, hele teamets for admin.
  * Én gang per døgn per enhet, maks 50 lest og slettet om gangen, aldri for hvert trykk.
  */
-export async function cleanupOldRequests(team: string, uid: string, isAdmin: boolean, today: string) {
+export async function cleanupOldRequests(
+  team: string,
+  uid: string,
+  isAdmin: boolean,
+  today: string,
+) {
   const key = `hjelpehand.cleanup.${team}.${uid}`;
   if ((await AsyncStorage.getItem(key).catch(() => null)) === today) return;
   await AsyncStorage.setItem(key, today).catch(() => {});

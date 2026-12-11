@@ -154,3 +154,10 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   Trykk ruller til toppen, der forespørslene står.
 - Står man på «Annet» (f.eks. ny i appen), er «Hvor?» åpen i Send-trinnet. «Annet» kan
   fortsatt velges.
+
+## Endre eget svar (Rikard 11. des)
+- Trykk på eget svar → «Endre svaret» (ved siden av «Slett svaret»): feltet med Lagre/Avbryt.
+  `editReply` (transaksjon, `replyAt` = plassen); reglene (`validReplyEdit`) krever eget svar,
+  samme navn og 1–80 tegn uten fødselsnummer. Selve forespørselen endres ikke: den lever kort,
+  og hjelpere kan allerede ha svart «Jeg kommer». Slett og send på nytt i stedet.
+- Egne steder kan få nytt navn under Meny → Steder (`renamePlace`, samme id, bare `name`).
