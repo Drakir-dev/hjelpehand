@@ -303,9 +303,218 @@ function buildMarch(): Note[] {
   return notes;
 }
 
+// ---- Klassiske melodier (fri bruk: komponistene døde for over 70 år siden) ----
+// Skrevet ut for hånd fra originalene, forenklet til én melodistemme og bass (Rikard 11. des).
+type Line = [number, number][];
+
+/** Legger en rekke toner etter hverandre fra `start`, og gir tidspunktet der rekka slutter. */
+function seq(notes: Note[], voice: Voice, line: Line, start = 0, shift = 0, scale = 1): number {
+  let at = start;
+  for (const [midi, len] of line) {
+    notes.push({ voice, at, len: len * scale, midi: midi + shift });
+    at += len * scale;
+  }
+  return at;
+}
+
+/** Bass som veksler mellom to toner, én per `step` sekstendel, fra `start` til `end`. */
+function pump(notes: Note[], start: number, end: number, a: number, b: number, step = 2) {
+  for (let t = start, i = 0; t < end; t += step, i++) {
+    notes.push({ voice: 'bass', at: t, len: step, midi: i % 2 ? b : a });
+  }
+}
+
+function drums(notes: Note[], start: number, end: number, every: number, voice: Voice = 'snare') {
+  for (let t = start; t < end; t += every) notes.push({ voice, at: t, len: 1, midi: 0 });
+}
+
+// Grieg (1843–1907): «I Dovregubbens hall», h-moll. Andre gang dobbelt så fort og en oktav opp.
+const DOVRE: Line = [
+  [59, 2],
+  [61, 2],
+  [62, 2],
+  [64, 2],
+  [66, 2],
+  [62, 2],
+  [66, 4],
+  [65, 2],
+  [61, 2],
+  [65, 4],
+  [64, 2],
+  [60, 2],
+  [64, 4],
+  [59, 2],
+  [61, 2],
+  [62, 2],
+  [64, 2],
+  [66, 2],
+  [62, 2],
+  [66, 2],
+  [71, 2],
+  [69, 2],
+  [66, 2],
+  [62, 2],
+  [66, 2],
+  [69, 8],
+];
+function buildDovre(): Note[] {
+  const notes: Note[] = [];
+  const mid = seq(notes, 'lead', DOVRE, 0);
+  pump(notes, 0, mid, 47, 42, 2);
+  const end = seq(notes, 'lead', DOVRE, mid, 12, 0.5);
+  pump(notes, mid, end, 47, 42, 1);
+  drums(notes, mid, end, 2);
+  notes.push({ voice: 'lead', at: end, len: 4, midi: 71 });
+  notes.push({ voice: 'bass', at: end, len: 4, midi: 35 });
+  notes.push({ voice: 'snare', at: end, len: 1, midi: 0 });
+  return notes;
+}
+
+// Rossini (1792–1868): «Wilhelm Tell»-ouverturen, galoppen i finalen (E-dur).
+const E = 4; // skrevet i C, flyttet til E
+const TELL_A: Line = [
+  [67, 1],
+  [67, 1],
+  [67, 2],
+  [67, 1],
+  [67, 1],
+  [67, 2],
+  [67, 1],
+  [67, 1],
+  [72, 2],
+  [74, 2],
+  [76, 2],
+  [67, 1],
+  [67, 1],
+  [67, 2],
+  [67, 1],
+  [67, 1],
+  [67, 2],
+  [67, 1],
+  [67, 1],
+  [74, 2],
+  [76, 2],
+  [77, 2],
+];
+const TELL_B: Line = [
+  [76, 1],
+  [76, 1],
+  [76, 2],
+  [72, 1],
+  [72, 1],
+  [72, 2],
+  [74, 1],
+  [74, 1],
+  [74, 2],
+  [71, 1],
+  [71, 1],
+  [71, 2],
+  [72, 1],
+  [72, 1],
+  [76, 2],
+  [74, 1],
+  [74, 1],
+  [71, 2],
+  [72, 4],
+  [67, 4],
+];
+function buildTell(): Note[] {
+  const notes: Note[] = [];
+  let at = 0;
+  // Bass i galopp: grunntone og kvint, akkord per takt (C G C G | C G G C).
+  const roots = [48, 43, 48, 43, 48, 43, 43, 48];
+  for (let pass = 0; pass < 2; pass++) {
+    const start = at;
+    at = seq(notes, 'lead', TELL_A, at, E);
+    at = seq(notes, 'lead', TELL_B, at, E);
+    roots.forEach((r, i) => pump(notes, start + i * 8, start + i * 8 + 8, r + E, r + E + 7, 2));
+    drums(notes, start + 2, at, 4);
+  }
+  notes.push({ voice: 'lead', at, len: 4, midi: 72 + E });
+  notes.push({ voice: 'bass', at, len: 4, midi: 36 + E });
+  return notes;
+}
+
+// Offenbach (1819–1880): «Galop infernal» (cancan) fra «Orfeus i underverdenen».
+const CANCAN: Line = [
+  [60, 4],
+  [62, 1],
+  [65, 1],
+  [64, 1],
+  [62, 1],
+  [67, 4],
+  [67, 4],
+  [67, 4],
+  [69, 1],
+  [64, 1],
+  [65, 1],
+  [62, 1],
+  [62, 4],
+  [62, 4],
+  [62, 4],
+  [65, 1],
+  [64, 1],
+  [62, 1],
+  [60, 1],
+  [72, 2],
+  [71, 2],
+  [69, 2],
+  [67, 2],
+  [65, 2],
+  [64, 2],
+  [62, 2],
+  [67, 2],
+  [60, 4],
+  [60, 4],
+];
+function buildCancan(): Note[] {
+  const notes: Note[] = [];
+  let at = 0;
+  const roots = [48, 43, 43, 43, 43, 48, 43, 48];
+  for (let pass = 0; pass < 2; pass++) {
+    const start = at;
+    at = seq(notes, 'lead', CANCAN, at, pass * 12);
+    roots.forEach((r, i) => pump(notes, start + i * 8, start + i * 8 + 8, r, r + 7, 2));
+    drums(notes, start + 2, at, 4);
+  }
+  notes.push({ voice: 'lead', at, len: 4, midi: 84 });
+  notes.push({ voice: 'bass', at, len: 4, midi: 36 });
+  return notes;
+}
+
+// Rimskij-Korsakov (1844–1908): «Humlebiens flukt», a-moll. Kromatiske 16-deler som surrer.
+const BEE: number[] = [
+  // ned fra E6 med små vendinger
+  88, 87, 86, 85, 86, 85, 84, 83, 84, 83, 82, 81, 80, 79, 78, 77, 76, 75, 74, 73, 74, 73, 72, 71,
+  72, 71, 70, 69, 68, 67, 66, 65,
+  // surrer rundt A
+  64, 65, 64, 63, 64, 69, 68, 67, 66, 67, 66, 65, 64, 65, 64, 63, 64, 65, 64, 63, 64, 69, 68, 67,
+  66, 67, 66, 65, 64, 69, 70, 71,
+  // opp igjen
+  72, 71, 72, 73, 74, 73, 74, 75, 76, 75, 76, 77, 78, 77, 78, 79, 80, 79, 80, 81, 82, 81, 80, 79,
+  80, 81, 82, 83, 84, 85, 86, 87,
+];
+function buildBee(): Note[] {
+  const notes: Note[] = [];
+  BEE.forEach((midi, i) => notes.push({ voice: 'lead', at: i, len: 1, midi }));
+  const end = BEE.length;
+  // Bass: A og E i fjerdedeler, så E (dominant) før slutten.
+  for (let t = 0; t < end; t += 4) {
+    const bar = Math.floor(t / 16);
+    notes.push({ voice: 'bass', at: t, len: 2, midi: bar === 5 ? 40 : t % 8 ? 52 : 45 });
+  }
+  notes.push({ voice: 'lead', at: end, len: 8, midi: 81 });
+  notes.push({ voice: 'bass', at: end, len: 8, midi: 45 });
+  return notes;
+}
+
 export const JINGLES: Jingle[] = [
   { id: 'natt', bpm: 140, notes: buildNight() },
   { id: 'marsj', bpm: 176, notes: buildMarch() },
+  { id: 'dovregubben', bpm: 130, notes: buildDovre() },
+  { id: 'wilhelm-tell', bpm: 170, notes: buildTell() },
+  { id: 'cancan', bpm: 165, notes: buildCancan() },
+  { id: 'humlebien', bpm: 160, notes: buildBee() },
 ];
 
 /** Velger en av melodiene tilfeldig («enten eller», Rikard 11. des). */
