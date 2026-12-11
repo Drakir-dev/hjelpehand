@@ -11,8 +11,10 @@ Flyttet fra CLAUDE.md 9. des.
   - **Teamet bruker nettversjonen** (Firebase Hosting) og legger den på hjemskjermen
     («Legg til på Hjem-skjerm»). Den må virke godt som hjemskjerm-app (manifest, ikon, fullskjerm).
     Adresse: https://hjelphand.web.app. Publiseres **automatisk** av GitHub Actions
-    (`.github/workflows/publiser.yml`) når noe slås sammen til main: typesjekk, tester, bygg,
-    deretter hosting + firestore.rules. Hemmeligheter i GitHub: `FIREBASE_SERVICE_ACCOUNT`
+    (`.github/workflows/publiser.yml`) når noe slås sammen til main: først `sjekk.yml`
+    (typesjekk, tester, regeltester i emulator, typesjekk av push/), så varseltjenesten, bygg,
+    hosting + firestore.rules. Feiler sjekken, publiseres ingenting (gjennomgang 10. des).
+    `sjekk.yml` kjøres også på hver PR, så Rikard ser grønn hake eller rødt kryss før han slår sammen. Hemmeligheter i GitHub: `FIREBASE_SERVICE_ACCOUNT`
     (tjenestekonto `github-publiser`) og `FIREBASE_WEB_CONFIG` (firebaseConfig-kodebiten,
     gjøres om til `.env` av `scripts/write-env.mjs`). `npm run deploy` virker fortsatt for hånd.
     Rikard trenger altså ikke hjemme-PC-en for å publisere (valgt 8. des).

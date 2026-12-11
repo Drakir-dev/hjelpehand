@@ -21,7 +21,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Alt sjekkes først (også sikkerhetsreglene). Feiler noe, publiseres ingenting.
+  sjekk:
+    uses: ./.github/workflows/sjekk.yml
+
   varsler:
+    needs: sjekk
     runs-on: ubuntu-latest
     outputs:
       url: ${{ steps.deploy.outputs.url }}
@@ -75,9 +80,10 @@ jobs:
         run: printf '%s' "$FIRESTORE_LESER" | npx wrangler secret put FIRESTORE_READER
 
   publiser:
-    needs: varsler
-    # Appen publiseres selv om varseltjenesten feilet (da bare uten varsler på låst skjerm).
-    if: ${{ !cancelled() }}
+    needs: [sjekk, varsler]
+    # Appen publiseres selv om varseltjenesten feilet (da bare uten varsler på låst skjerm),
+    # men aldri hvis sjekken feilet.
+    if: ${{ !cancelled() && needs.sjekk.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -88,11 +94,6 @@ jobs:
           cache: npm
 
       - run: npm ci
-
-      - name: Typesjekk og tester
-        run: |
-          npm run typecheck
-          npm test
 
       - name: Lag .env fra hemmeligheten
         env:

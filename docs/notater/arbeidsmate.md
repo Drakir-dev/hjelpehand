@@ -16,6 +16,8 @@ description: Les når du skal sjekke, teste, ta skjermbilder eller lage PR-er.
   hvilken rekkefølge de skal slås sammen i.
 - Når PR-en er slått sammen, publiseres appen automatisk (GitHub Actions). Status:
   `gh api repos/Drakir-dev/hjelpehand/commits/main/check-runs`.
+- Hver PR får sjekken «Sjekk» (`.github/workflows/sjekk.yml`, med regeltester). Se på PR-en:
+  `gh api repos/Drakir-dev/hjelpehand/commits/<sha>/check-runs`.
 
 ## Se appen i skyen (skjermbilder)
 1. Start emulatorene: `npx firebase emulators:start --only firestore,auth --project demo-hjelpehand`.
