@@ -88,6 +88,15 @@ lese** databasen. Den kan ikke endre eller slette noe.
 8. Gå til **Actions** → «Publiser appen» → **Run workflow**. Når den er grønn, er påminnelsene på.
 
 Uten denne nøkkelen virker alt annet som før; påminnelsene kommer da bare mens appen er åpen.
+
+> **Viktig om denne nøkkelen (gjennomgang 10. des):** nøkkelen kan bare *lese* databasen, men
+> den brukes også til gjenopprettingskoden, og da kan den lage en innlogging for hvem som helst i
+> teamet. Den er derfor like verdifull som et hovedpassord:
+> - Ha **totrinnsbekreftelse** på Google-kontoen og GitHub-kontoen din.
+> - Del aldri filen, og slett den etter at den er limt inn (trinn 7).
+> - Tror du den er lekket: slett nøkkelen under `plan-leser` → **Nøkler**, lag en ny og lim den
+>   inn i `FIRESTORE_LESER` på nytt (trinn 4–8). Den gamle slutter da å virke med en gang.
+> - Bytt den gjerne én gang i året uansett.
 Den samme nøkkelen brukes også til **gjenopprettingskoden** (⚙ «🔑 Din gjenopprettingskode»): uten
 den sier appen «Gjenoppretting er ikke slått på ennå» når noen prøver en kode.
 

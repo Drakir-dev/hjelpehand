@@ -33,6 +33,11 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   (`FIRESTORE_LESER`) og gir tilbake en Firebase custom token for den gamle brukeren
   (`customToken` i `push/src/google.ts`). Da er man samme bruker igjen, så alt følger med (Min plan,
   chat, fravær, varselvalg, admin). Uten nøkkelen virker ikke koden.
+- **Vern av varseltjenesten (gjennomgang 10. des):** `/gjenopprett` har fartsgrense (5 forsøk per
+  minutt per adresse, 10 totalt per minutt), og `/notify` 30 per minutt per bruker og 120 per
+  adresse (Cloudflare `[[ratelimits]]` i `push/wrangler.toml`, gratis). Over grensen svarer den 429,
+  og appen sier «For mange forsøk». Lesenøkkelen kan lage innlogging for alle, så den behandles som
+  et hovedpassord (råd i `OPPDATERING.md`).
 - **«Er du Kari fra før?» (`duplicates.ts`, `OldMeCard.tsx`):** når en ny bruker har samme navn som en
   eldre som ikke er brukt siden, vises kortet øverst med kodefeltet. Uten kode skjer ingenting, så
   ingen kan ta over en annens navn. «Nei, vi er to» huskes på enheten. Ved gjenoppretting slettes den

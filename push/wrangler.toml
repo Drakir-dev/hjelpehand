@@ -16,3 +16,26 @@ VAPID_SUBJECT = "https://hjelphand.web.app"
 # Leser med tjenestekontoen i hemmeligheten FIRESTORE_READER (bare lesetilgang).
 [triggers]
 crons = ["*/5 * * * *"]
+
+# Fartsgrenser (gjennomgang 10. des), gratis i Workers. Stopper at noen prøver mange
+# gjenopprettingskoder eller sender mange varsler, så lesekvoten i Firestore ikke tømmes.
+# period må være 10 eller 60 sekunder. namespace_id er bare et unikt tall i kontoen.
+[[ratelimits]]
+name = "RECOVER_IP"
+namespace_id = "7101"
+simple = { limit = 5, period = 60 }
+
+[[ratelimits]]
+name = "RECOVER_ALL"
+namespace_id = "7102"
+simple = { limit = 10, period = 60 }
+
+[[ratelimits]]
+name = "NOTIFY_IP"
+namespace_id = "7103"
+simple = { limit = 120, period = 60 }
+
+[[ratelimits]]
+name = "NOTIFY_UID"
+namespace_id = "7104"
+simple = { limit = 30, period = 60 }
