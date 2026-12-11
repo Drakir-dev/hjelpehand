@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icons';
+import { StatusGlow } from '@/components/StatusGlow';
 import { colors } from '@/components/ui';
 import { STATUS_INFO, STATUS_ORDER } from '@/config/statuses';
 import type { ShownStatus, Status } from '@/lib/workDay';
@@ -70,13 +71,16 @@ export function TopBar({
         </Text>
       </View>
 
-      <View
-        style={[styles.ring, { backgroundColor: info.color, borderColor: RING[shown] }]}
-        accessibilityLabel={unknown ? 'Status ukjent' : `Du er ${ringWord}`}>
-        <Text style={[styles.ringSmall, { color: info.textOn }]}>{ringSmall}</Text>
-        <Text style={[styles.ringWord, { color: info.textOn }]} numberOfLines={1}>
-          {ringWord}
-        </Text>
+      <View style={styles.ringWrap}>
+        <StatusGlow color={RING[shown]} size={100} />
+        <View
+          style={[styles.ring, { backgroundColor: info.color, borderColor: RING[shown] }]}
+          accessibilityLabel={unknown ? 'Status ukjent' : `Du er ${ringWord}`}>
+          <Text style={[styles.ringSmall, { color: info.textOn }]}>{ringSmall}</Text>
+          <Text style={[styles.ringWord, { color: info.textOn }]} numberOfLines={1}>
+            {ringWord}
+          </Text>
+        </View>
       </View>
 
       <Pressable
@@ -144,6 +148,8 @@ const styles = StyleSheet.create({
   },
   hello: { color: '#FFFFFF', ...font.heading, flexShrink: 1 },
   team: { color: LIGHT_TEXT, ...font.small, fontWeight: '600', flexShrink: 1 },
+  // Litt luft over og under, så lysringen utenpå ikke treffer teksten.
+  ringWrap: { width: 100, height: 100, marginVertical: 5 },
   ring: {
     width: 100,
     height: 100,
