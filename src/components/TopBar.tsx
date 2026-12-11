@@ -108,7 +108,6 @@ export function TopBar({
           <Text style={[styles.ringWord, { color: info.textOn }]} numberOfLines={1}>
             {ringWord}
           </Text>
-          {party && <Scanner size={88} />}
         </Pressable>
       </View>
 
@@ -154,6 +153,7 @@ export function TopBar({
         })}
       </View>
       {children}
+      {party && <Scanner />}
     </View>
   );
 }
