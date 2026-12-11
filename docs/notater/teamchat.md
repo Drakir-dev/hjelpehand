@@ -136,3 +136,13 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   tittel med «+ Legg til», og en tidslinje (tid · fargestrek · tittel og undertekst, `entryParts`).
   Erstatter «Borte hele uka» og ett kort per dag. «+ Arrangement» øverst er fjernet: «+ Legg til»
   ved den valgte dagen gjør det samme.
+
+## Meldinger i samme stil som kalenderen (Rikard 11. des)
+- Skisse `design/kalender-skisser/meldinger-for-etter.png` (prosjektfilene), Rikard sa ja.
+- Ukelinja «N borte denne uka» (som kunne åpnes) er byttet med kortet fra kalenderen: rundinger med
+  initialer (lilla borte, burgunder syk), «N borte i dag», navnene og dagens arrangementer. Trykk
+  åpner Kalender-fanen. Vises bare når noen er borte eller noe skjer i dag.
+- Dagsoverskrift «I dag · fredag 11. des» (ellers «Torsdag 10. des»).
+- Fravær, syk, bytte og forsinket: hele bredden, uten runding (plass holdes), fargestrek i samme
+  farger som prikkene i kalenderen (forsinket er nå oransje, ikke blå), tittel «Kari – ferie».
+- Hurtigknappene er lave piller (48 px) med fargeprikk i stedet for ikon: Syk · Fravær · Bytte · Sent.
