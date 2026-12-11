@@ -163,3 +163,9 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 - 11. des (Rikard): «+ Legg til» i Begge spør først **Hvem er det for?** «For meg» åpner Min plan-
   skjemaet, «For teamet» arrangement/fravær-skjemaet (med «For teamet: alle ser dette»), så
   personlige avtaler ikke havner hos alle ved en feil. Meg og Team legger til som før.
+- 11. des (Rikard: «Team har lite innhold»): Plan har bare to valg, **Team | Mine**. Team
+  (standard) = det som het Begge: min plan + teamets ting. Mine = bare min plan. Den egne
+  teamkalender-visningen (TeamCalendar) er fjernet; `TeamCalendar.tsx` har nå bare skjemaet
+  (AddForm). Trykk på en teamlinje viser «Lagt inn av …», Endre og Slett (eier/admin), og
+  «Delta likevel» på faste møter jeg har valgt bort. «N borte»-kortet åpner lista over fravær.
+  Sletting av gamle arrangementer er flyttet til HomeScreen.

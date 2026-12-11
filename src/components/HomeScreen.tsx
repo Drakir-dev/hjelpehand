@@ -22,7 +22,7 @@ import { WaitingMembers } from '@/components/WaitingMembers';
 import { OldMeCard } from '@/components/OldMeCard';
 import { PlaceButtons } from '@/components/PlaceButtons';
 import { PlanPanel } from '@/components/PlanPanel';
-import { PlanTabs, PlanTeam, type PlanTab } from '@/components/PlanTeam';
+import { PlanTabs, type PlanTab } from '@/components/PlanTeam';
 import { PlanPrompt } from '@/components/PlanPrompt';
 import { NewsBand } from '@/components/NewsBand';
 import { PushControl } from '@/components/PushControl';
@@ -31,10 +31,10 @@ import { BottomNav, NAV_GAP, NAV_HEIGHT, type NavTab } from '@/components/Bottom
 import { TopBar } from '@/components/TopBar';
 import { BigButton, Card, SectionLabel, colors, radius, shadow } from '@/components/ui';
 import { ChatScreen } from '@/components/ChatScreen';
-import { dayEntries, withTeamMeetings } from '@/lib/calendar';
+import { dayEntries, expiredEvents, withTeamMeetings } from '@/lib/calendar';
 import { newsItems } from '@/lib/newsBand';
 import { markDipsChecked, useDipsCheck } from '@/lib/dipsStore';
-import { useTeamEvents } from '@/lib/calendarStore';
+import { removeEvent, useTeamEvents } from '@/lib/calendarStore';
 import { monthOf, timeline, unreadCount } from '@/lib/chat';
 import { useAbsences, useChatMonths, useChatSeen } from '@/lib/chatStore';
 import {
@@ -111,8 +111,17 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   const [showPlan, setShowPlan] = useState(false);
   const [showChat, setShowChat] = useState<false | 'chat'>(false);
   /** Fanen i Plan: Begge (standard), Meg (Min plan) eller Team (teamkalenderen). Rikard 11. des. */
-  const [planTab, setPlanTab] = useState<PlanTab>('begge');
+  const [planTab, setPlanTab] = useState<PlanTab>('team');
   const events = useTeamEvents(team);
+  // Arrangementer som er over, slettes av den som la dem inn (og av admin). Én gang per åpning;
+  // flyttet hit fra teamkalender-fanen (fjernet 11. des).
+  const eventsCleaned = useRef(false);
+  useEffect(() => {
+    if (eventsCleaned.current || events.length === 0) return;
+    eventsCleaned.current = true;
+    for (const e of expiredEvents(events, today))
+      if (e.uid === uid || membership.isAdmin) removeEvent(team, e.id).catch(() => {});
+  }, [events, today, uid, membership.isAdmin, team]);
   // Teamchat: lytter bare på denne måneden (én lesing per ny melding) for tallet på 💬.
   const chatMsgs = useChatMonths(team, [monthOf(today)]);
   const absences = useAbsences(team);
@@ -244,7 +253,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
     }
     setShowChat(false);
     // Plan åpner alltid på Begge fra bunnmenyen; «borte i dag» o.l. åpner Team.
-    if (t === 'plan' && !showPlan) setPlanTab('begge');
+    if (t === 'plan' && !showPlan) setPlanTab('team');
     // Min plan og Meny er egne sider (10. des); trykk på samme fane igjen blir stående.
     setShowPlan(t === 'plan');
     // Meny er en egen side (10. des). Trykk på Meny igjen går tilbake til Meny-forsiden.
@@ -253,7 +262,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
     scrollRef.current?.scrollTo({ y: 0, animated: true });
   };
 
-  /** Teamkalenderen ligger i Plan › Team (flyttet fra chatten 11. des). */
+  /** Teamets kalender ligger i Plan › Team (sammen med min plan, 11. des). */
   const openTeamPlan = () => {
     setShowChat(false);
     setShowSettings(false);
@@ -356,54 +365,39 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
           <View style={[styles.column, { paddingTop: insets.top + 20 }]}>
             <ConnectionBanner problem={problem} onReload={onLeft} />
             {planPrompt}
-            {planTab === 'team' ? (
-              <PlanTeam
-                team={team}
-                uid={uid}
-                name={me.displayName}
-                isAdmin={membership.isAdmin}
-                today={today}
-                events={events}
-                onTab={setPlanTab}
-                meetings={meetings}
-                skipped={mySkipped}
-                onSkip={onSkipMeeting}
-              />
-            ) : (
-              <PlanPanel
-                team={team}
-                uid={uid}
-                items={myPlan}
-                meetings={meetings}
-                onSkipMeeting={onSkipMeeting}
-                places={places}
-                today={today}
-                myPlace={me.place}
-                onAddPlace={(name) => addPlace(team, uid, name, places)}
-                tabs={<PlanTabs tab={planTab} onTab={setPlanTab} />}
-                teamDay={
-                  planTab === 'begge'
-                    ? (d) =>
-                        withTeamMeetings(
+            <PlanPanel
+              team={team}
+              uid={uid}
+              items={myPlan}
+              meetings={meetings}
+              onSkipMeeting={onSkipMeeting}
+              places={places}
+              today={today}
+              myPlace={me.place}
+              onAddPlace={(name) => addPlace(team, uid, name, places)}
+              tabs={<PlanTabs tab={planTab} onTab={setPlanTab} />}
+              teamDay={
+                planTab === 'team'
+                  ? (d) =>
+                      withTeamMeetings(
+                        d,
+                        dayEntries(
                           d,
-                          dayEntries(
-                            d,
-                            events,
-                            absences.filter((a) => a.to >= today),
-                            chatMsgs,
-                          ),
-                          // Møtene jeg deltar på står allerede i planen min; bare de jeg har
-                          // valgt bort vises som teamlinje («du deltar ikke»).
-                          meetings.filter((m) => mySkipped.has(m.id)),
-                          mySkipped,
-                        )
-                    : undefined
-                }
-                onOpenTeam={openTeamPlan}
-                myName={me.displayName}
-                now={now}
-              />
-            )}
+                          events,
+                          absences.filter((a) => a.to >= today),
+                          chatMsgs,
+                        ),
+                        // Møtene jeg deltar på står allerede i planen min; bare de jeg har
+                        // valgt bort vises som teamlinje («du deltar ikke»).
+                        meetings.filter((m) => mySkipped.has(m.id)),
+                        mySkipped,
+                      )
+                  : undefined
+              }
+              isAdmin={membership.isAdmin}
+              myName={me.displayName}
+              now={now}
+            />
           </View>
         ) : (
           <>
