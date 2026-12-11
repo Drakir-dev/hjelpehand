@@ -1,15 +1,17 @@
 // Den mørkeblå toppen i Ahus-profilen (skisse F, valgt 10. des): «Hei, navn», en stor ring som
 // viser statusen min, stedslinja med «Bytt» og fire runde statusknapper (ett trykk).
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icons';
-import { StatusGlow } from '@/components/StatusGlow';
+import { Scanner, StatusGlow } from '@/components/StatusGlow';
 import { colors } from '@/components/ui';
 import { STATUS_INFO, STATUS_ORDER } from '@/config/statuses';
 import type { ShownStatus, Status } from '@/lib/workDay';
 import { brandGradient } from '@/config/theme';
 import { font } from '@/config/typography';
+import { pickJingle, registerTap } from '@/lib/easterEgg';
+import { playJingle } from '@/lib/sound';
 
 /** Kort tekst under knappene, så alle fire får plass på smale telefoner. */
 const SHORT: Record<Status, string> = {
@@ -60,6 +62,27 @@ export function TopBar({
   const unknown = shown === 'usikker';
   const ringSmall = unknown ? 'Status' : 'Du er';
   const ringWord = info.label;
+
+  // Påskeegg (Rikard 11. des): fem raske trykk på ringen spiller en av to 8-bit-melodier, og lyset
+  // farer rundt mens den spiller. Ringen er ingen knapp, så trykkene bytter aldri status.
+  const taps = useRef<number[]>([]);
+  const [party, setParty] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  const onRingTap = () => {
+    const r = registerTap(taps.current, Date.now());
+    taps.current = r.taps;
+    if (!r.fire || party) return;
+    const seconds = playJingle(pickJingle()) || 7;
+    setParty(true);
+    timer.current = setTimeout(() => setParty(false), seconds * 1000);
+  };
+
   return (
     <View style={[styles.bar, { paddingTop: 14 + topInset }]}>
       <View style={styles.row}>
@@ -72,15 +95,21 @@ export function TopBar({
       </View>
 
       <View style={styles.ringWrap}>
-        <StatusGlow color={RING[shown]} size={100} />
-        <View
-          style={[styles.ring, { backgroundColor: info.color, borderColor: RING[shown] }]}
+        <StatusGlow color={party ? '#FF2A1A' : RING[shown]} size={100} seconds={party ? 0.45 : 6} />
+        <Pressable
+          onPress={onRingTap}
+          style={[
+            styles.ring,
+            styles.noSelect,
+            { backgroundColor: info.color, borderColor: RING[shown] },
+          ]}
           accessibilityLabel={unknown ? 'Status ukjent' : `Du er ${ringWord}`}>
           <Text style={[styles.ringSmall, { color: info.textOn }]}>{ringSmall}</Text>
           <Text style={[styles.ringWord, { color: info.textOn }]} numberOfLines={1}>
             {ringWord}
           </Text>
-        </View>
+          {party && <Scanner size={88} />}
+        </Pressable>
       </View>
 
       <Pressable
@@ -158,6 +187,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Raske trykk skal ikke markere tekst eller zoome inn på telefonen.
+  noSelect: { userSelect: 'none', touchAction: 'manipulation', cursor: 'default' } as object,
   ringSmall: { ...font.label, fontWeight: '500' },
   ringWord: { ...font.title, letterSpacing: -0.4 },
   place: {

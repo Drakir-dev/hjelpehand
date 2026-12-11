@@ -1,5 +1,7 @@
 // Varsellyd i nettleseren, laget med Web Audio (ingen lydfil å laste ned).
 // Nettlesere spiller bare lyd etter at man har trykket i siden, så første trykk «låser opp» lyden.
+import { type Jingle, jingleSeconds, midiToHz, sixteenth } from '@/lib/easterEgg';
+
 type Ctx = AudioContext;
 let ctx: Ctx | null = null;
 let installed = false;
@@ -54,4 +56,82 @@ export function playAlertSound() {
     osc.start(start + at);
     osc.stop(start + at + 0.22);
   }
+}
+
+// ---- Påskeegg: kort 8-bit-melodi (fem trykk på statusringen) ----
+
+let playingUntil = 0;
+
+/** Pulsbølge med 25 % pulsbredde, den typiske «8-bit»-klangen. */
+function pulseWave(c: Ctx, duty: number): PeriodicWave {
+  const n = 32;
+  const real = new Float32Array(n);
+  const imag = new Float32Array(n);
+  for (let k = 1; k < n; k++) imag[k] = (2 / (k * Math.PI)) * Math.sin(k * Math.PI * duty);
+  return c.createPeriodicWave(real, imag);
+}
+
+/** Spiller melodien én gang. Gir lengden i sekunder (0 hvis nettleseren ikke har lyd). */
+export function playJingle(jingle: Jingle): number {
+  const c = getCtx();
+  if (!c) return 0;
+  unlock();
+  const total = jingleSeconds(jingle);
+  const SIXTEENTH = sixteenth(jingle.bpm);
+  if (c.currentTime < playingUntil) return Math.max(0, playingUntil - c.currentTime);
+  const start = c.currentTime + 0.06;
+  playingUntil = start + total;
+
+  const master = c.createGain();
+  master.gain.value = 0.18;
+  master.connect(c.destination);
+  const lp = c.createBiquadFilter(); // demper de skarpeste diskantene i bassen
+  lp.type = 'lowpass';
+  lp.frequency.value = 1400;
+  lp.connect(master);
+
+  const lead = pulseWave(c, 0.25);
+  const noiseBuf = c.createBuffer(1, Math.floor(c.sampleRate * 0.1), c.sampleRate);
+  const data = noiseBuf.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+
+  for (const n of jingle.notes) {
+    const t0 = start + n.at * SIXTEENTH;
+    const dur = n.len * SIXTEENTH;
+    const g = c.createGain();
+    if (n.voice === 'noise' || n.voice === 'snare') {
+      // Støy: kort og lys (hi-hat) eller fyldigere (skarptromme).
+      const snare = n.voice === 'snare';
+      const src = c.createBufferSource();
+      src.buffer = noiseBuf;
+      const hp = c.createBiquadFilter();
+      hp.type = snare ? 'bandpass' : 'highpass';
+      hp.frequency.value = snare ? 1800 : 6000;
+      g.gain.setValueAtTime(snare ? 0.6 : 0.25, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + (snare ? 0.09 : 0.04));
+      src.connect(hp).connect(g).connect(master);
+      src.start(t0);
+      src.stop(t0 + 0.1);
+      continue;
+    }
+    const osc = c.createOscillator();
+    osc.frequency.value = midiToHz(n.midi);
+    if (n.voice === 'lead') {
+      osc.setPeriodicWave(lead);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.32, t0 + 0.01);
+      g.gain.setValueAtTime(0.32, t0 + dur * 0.8);
+      g.gain.linearRampToValueAtTime(0.0001, t0 + dur * 0.98);
+      osc.connect(g).connect(master);
+    } else {
+      osc.type = 'square';
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.5, t0 + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.05, t0 + dur * 0.9);
+      osc.connect(g).connect(lp);
+    }
+    osc.start(t0);
+    osc.stop(t0 + dur);
+  }
+  return total + 0.1;
 }
