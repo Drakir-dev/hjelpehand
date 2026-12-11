@@ -1,9 +1,13 @@
 // Hjelpeforespørsler: «Be om hjelp», «Jeg kommer» og «Avslutt».
 // Skriver bare når noen trykker. Leser bare dagens arbeidsdag.
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   addDoc,
   collection,
+  deleteDoc,
   doc,
+  getDocs,
+  limit,
   onSnapshot,
   query,
   runTransaction,
@@ -18,14 +22,17 @@ import { COUNT_KINDS, MAX_NOTE_LENGTH, NOTE_KINDS, type HelpKind } from '../conf
 
 import { reportListenError } from './connection';
 import { db } from './firebaseApp';
+import { addDays } from './plan';
 import { workDayFor } from './workDay';
 
 import {
   MAX_REPLIES,
   MAX_REPLY_LENGTH,
+  sameReply,
   toReplies,
   toTakes,
   type HelpRequest,
+  type Reply,
   type RequestState,
 } from './requestTypes';
 
@@ -252,4 +259,43 @@ export function helpersText(names: string[]): string {
 
 export function closeRequest(team: string, id: string) {
   return updateDoc(doc(db, 'teams', team, 'requests', id), { state: 'closed' });
+}
+
+/** Sletter en forespørsel helt (den som spurte, eller admin). */
+export function deleteRequest(team: string, id: string) {
+  return deleteDoc(doc(db, 'teams', team, 'requests', id));
+}
+
+/** Sletter ett svar (eget, eller alle for admin). Transaksjon, så bare det ene svaret forsvinner. */
+export async function deleteReply(team: string, id: string, reply: Reply) {
+  const ref = doc(db, 'teams', team, 'requests', id);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return;
+    const old: unknown[] = Array.isArray(snap.data().replies) ? snap.data().replies : [];
+    const at = toReplies(old).findIndex((r) => sameReply(r, reply));
+    if (at < 0) return;
+    tx.update(ref, { replies: old.filter((_, i) => i !== at) });
+  });
+}
+
+/** Forespørsler eldre enn dette slettes (i går får stå, i tilfelle nattevakt). */
+export function requestCutoff(today: string): string {
+  return addDays(today, -1);
+}
+
+/**
+ * Sletter gamle forespørsler (gjennomgang 10. des): egne for alle, hele teamets for admin.
+ * Én gang per døgn per enhet, maks 50 lest og slettet om gangen, aldri for hvert trykk.
+ */
+export async function cleanupOldRequests(team: string, uid: string, isAdmin: boolean, today: string) {
+  const key = `hjelpehand.cleanup.${team}.${uid}`;
+  if ((await AsyncStorage.getItem(key).catch(() => null)) === today) return;
+  await AsyncStorage.setItem(key, today).catch(() => {});
+  const snap = await getDocs(
+    query(requestsCol(team), where('workDay', '<', requestCutoff(today)), limit(50)),
+  );
+  for (const d of snap.docs) {
+    if (isAdmin || d.data().fromUid === uid) await deleteDoc(d.ref).catch(() => {});
+  }
 }

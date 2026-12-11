@@ -33,6 +33,8 @@ import {
   sendRequest,
   splitRequests,
   type HelpRequest,
+  deleteReply,
+  deleteRequest,
 } from '@/lib/requests';
 import { canTakeNow, shownCount, takersText, tookAt } from '@/lib/requestTypes';
 import { markDipsChecked } from '@/lib/dipsStore';
@@ -103,6 +105,8 @@ type Props = {
   hidden: string[];
   onHide: (id: string) => void;
   onShowHidden: () => void;
+  /** Admin kan slette andres forespørsler og svar (gjennomgang 10. des). */
+  isAdmin?: boolean;
 };
 
 export function HelpSection({
@@ -127,6 +131,7 @@ export function HelpSection({
   hidden,
   onHide,
   onShowHidden,
+  isAdmin = false,
 }: Props) {
   const { mine, open: openAll, helping: helpingAll, helped } = splitRequests(requests, uid);
   // «Kan ikke nå» (Rikard 9. des): skjult bare for meg, på denne enheten.
@@ -151,6 +156,7 @@ export function HelpSection({
   const iAmBusy = shownStatus(me, now) === 'opptatt';
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [notifyAll, setNotifyAll] = useState(false);
   // «🙋 Jeg kan hjelpe» (Rikard 9. des): ett skjema med frivillig antall pasienter og kort tekst.
@@ -370,6 +376,10 @@ export function HelpSection({
         busy={busy === `svar-${r.id}` || busy === r.id}
         onSend={(text) => sendReply(r, text)}
         quick={quick}
+        isAdmin={isAdmin}
+        onDelete={(reply) => {
+          deleteReply(team, r.id, reply).catch(() => {});
+        }}
       />
     );
   }
@@ -1237,6 +1247,40 @@ export function HelpSection({
                   {offer || general ? 'Trenger ikke nå – skjul' : 'Kan ikke nå – skjul'}
                 </Text>
               </Pressable>
+              {isAdmin &&
+                (confirmDelete === r.id ? (
+                  <View style={[styles.adminRow, styles.center]}>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => {
+                        setConfirmDelete(null);
+                        deleteRequest(team, r.id).catch(() => {});
+                      }}
+                      style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
+                      <Text style={[styles.hideText, strong ? styles.hideOnStrong : styles.deleteText]}>Ja, slett for alle</Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => setConfirmDelete(null)}
+                      style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
+                      <Text style={[styles.hideText, strong && styles.hideOnStrong]}>Avbryt</Text>
+                    </Pressable>
+                  </View>
+                ) : (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Admin: slett forespørselen fra ${r.fromName} for alle`}
+                    onPress={() => setConfirmDelete(r.id)}
+                    style={({ pressed }) => [
+                      styles.linkButton,
+                      styles.center,
+                      pressed && { opacity: 0.6 },
+                    ]}>
+                    <Text style={[styles.hideText, strong && styles.hideOnStrong]}>
+                      Slett for alle (admin)
+                    </Text>
+                  </Pressable>
+                ))}
             </View>
           );
         },
@@ -1342,6 +1386,8 @@ const styles = StyleSheet.create({
   linkText: { ...font.body, fontWeight: '700', color: colors.link },
   hideText: { ...font.body, fontWeight: '700', color: colors.muted },
   hideOnStrong: { color: colors.onUrgentCard },
+  deleteText: { color: colors.danger },
+  adminRow: { flexDirection: 'row', justifyContent: 'center', gap: 16 },
   hiddenRow: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   hiddenText: { ...font.body, color: colors.muted },
   hiddenLink: { fontWeight: '800', color: colors.link },

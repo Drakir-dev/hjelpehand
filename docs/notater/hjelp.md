@@ -138,3 +138,10 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   flytter seg fra rom til rom. Send-trinnet ved «Be om hjelp» viser en rad med romknapper
   («Uten rom · 01 … 20») rett under «Hvor?», så rommet velges med ett trykk. Rommet følger bare
   forespørselen; ved sending settes min status til posten hvis jeg har byttet post.
+
+## Sletting og rydding (gjennomgang 10. des)
+- Trykk på et eget svar under en forespørsel: «Slett svaret». Admin kan slette alle svar.
+- Admin ser «Slett for alle (admin)» under andres forespørsler, med «Ja, slett for alle» som
+  bekreftelse.
+- Gamle forespørsler (eldre enn i går) slettes automatisk når appen åpnes, én gang i døgnet.
+  Gamle «Bare i dag»-avtaler og arrangementer ble allerede ryddet når Min plan/kalenderen åpnes.

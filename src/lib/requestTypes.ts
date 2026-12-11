@@ -6,6 +6,11 @@ export type RequestState = 'open' | 'accepted' | 'closed';
 export type Reply = { uid: string; name: string; text: string };
 
 export const MAX_REPLY_LENGTH = 80;
+
+/** Samme svar (for sletting av ett svar). */
+export function sameReply(a: Reply, b: Reply): boolean {
+  return a.uid === b.uid && a.name === b.name && a.text === b.text;
+}
 export const MAX_REPLIES = 30;
 
 /** Leser svarlisten fra databasen (app og varseltjeneste). Tåler rare verdier. */

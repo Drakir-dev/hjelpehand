@@ -458,9 +458,15 @@ describe('hjelpeforespørsler', () => {
     await assertSucceeds(updateDoc(reqRef('anna', 'r2'), { state: 'closed' }));
   });
 
-  it('kan ikke slette forespørsler', async () => {
+  it('bare den som spurte, eller admin, kan slette en forespørsel', async () => {
     await setDoc(reqRef('anna'), request('anna'));
-    await assertFails(deleteDoc(reqRef('anna')));
+    await assertFails(deleteDoc(reqRef('kari')));
+    await assertSucceeds(deleteDoc(reqRef('anna')));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'teams', TEAM), { name: 'Fysio Ahus', admins: ['kari'] });
+    });
+    await setDoc(reqRef('anna', 'r2'), request('anna'));
+    await assertSucceeds(deleteDoc(reqRef('kari', 'r2')));
   });
 
   describe('ta noen av pasientene (left/takes)', () => {
@@ -766,6 +772,24 @@ describe('fritekstsvar', () => {
     await assertFails(updateDoc(ref('per'), { replies: [kari, per, per] }));
     await assertFails(updateDoc(ref('per'), { replies: [kari, per], kind: 'annet' }));
     await assertSucceeds(updateDoc(ref('per'), { replies: [kari, per] }));
+  });
+
+  it('eget svar kan slettes; admin kan slette alle svar', async () => {
+    const per = { uid: 'per', name: 'Per', text: 'Ok' };
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'teams', TEAM, 'requests', 's1'), {
+        ...base({ replies: [kari, per] }),
+        createdAt: Timestamp.now(),
+      });
+    });
+    await assertFails(updateDoc(ref('per'), { replies: [per] }));
+    await assertFails(updateDoc(ref('kari'), { replies: [kari] }));
+    await assertFails(updateDoc(ref('kari'), { replies: [], state: 'closed' }));
+    await assertSucceeds(updateDoc(ref('kari'), { replies: [per] }));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'teams', TEAM), { name: 'Fysio Ahus', admins: ['anna'] });
+    });
+    await assertSucceeds(updateDoc(ref('anna'), { replies: [] }));
   });
 
   it('tom, for lang tekst eller ukjente felt stoppes', async () => {

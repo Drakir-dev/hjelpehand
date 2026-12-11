@@ -171,3 +171,20 @@ describe('canTakeNow («Kan ta X» følger tilbudet)', async () => {
     ).toBe(3);
   });
 });
+
+describe('rydding og sletting (gjennomgang 10. des)', async () => {
+  const { requestCutoff } = await import('../src/lib/requests');
+  const { sameReply } = await import('../src/lib/requestTypes');
+
+  it('forespørsler eldre enn i går slettes', () => {
+    expect(requestCutoff('2026-12-10')).toBe('2026-12-09');
+    expect(requestCutoff('2027-01-01')).toBe('2026-12-31');
+  });
+
+  it('sameReply krever samme person, navn og tekst', () => {
+    const a = { uid: 'u1', name: 'Kari', text: 'Kommer straks' };
+    expect(sameReply(a, { ...a })).toBe(true);
+    expect(sameReply(a, { ...a, text: 'Annet' })).toBe(false);
+    expect(sameReply(a, { ...a, uid: 'u2' })).toBe(false);
+  });
+});
