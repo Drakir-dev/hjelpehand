@@ -160,3 +160,6 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   tidslinje med mine avtaler og teamets (grønt «Team»-merke, faste møter dempet), fravær i ett
   «N borte»-kort øverst. Trykk på en teamlinje åpner Team. Teamets dag regnes i HomeScreen
   (lytter allerede på arrangementer, fravær og chat) og sendes til PlanPanel som `teamDay`.
+- 11. des (Rikard): «+ Legg til» i Begge spør først **Hvem er det for?** «For meg» åpner Min plan-
+  skjemaet, «For teamet» arrangement/fravær-skjemaet (med «For teamet: alle ser dette»), så
+  personlige avtaler ikke havner hos alle ved en feil. Meg og Team legger til som før.

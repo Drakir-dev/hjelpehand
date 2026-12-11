@@ -380,6 +380,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
                     : undefined
                 }
                 onOpenTeam={openTeamPlan}
+                myName={me.displayName}
                 now={now}
               />
             )}
