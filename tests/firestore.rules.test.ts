@@ -246,16 +246,20 @@ describe('egne steder', () => {
     await assertFails(setDoc(ref, place('Rom 12', 'ola')));
   });
 
-  it('steder kan ikke endres, men medlem kan fjerne dem', async () => {
+  it('medlem kan gi stedet nytt navn (bare navnet) og fjerne det', async () => {
     await join('kari');
     await join('ola', 'Ola');
     await setDoc(doc(db('kari'), 'teams', TEAM, 'places', 'rom_12'), place());
+    const olaRef = doc(db('ola'), 'teams', TEAM, 'places', 'rom_12');
+    await assertSucceeds(updateDoc(olaRef, { name: 'Rom 13' }));
+    await assertFails(updateDoc(olaRef, { name: 'x' }));
+    await assertFails(updateDoc(olaRef, { name: '010190 12345' }));
+    await assertFails(updateDoc(olaRef, { name: 'Rom <13>' }));
+    await assertFails(updateDoc(olaRef, { name: 'Rom 14', createdByUid: 'ola' }));
     await assertFails(
-      updateDoc(doc(db('ola'), 'teams', TEAM, 'places', 'rom_12'), {
-        name: 'Rom 13',
-      }),
+      updateDoc(doc(db('per'), 'teams', TEAM, 'places', 'rom_12'), { name: 'Rom 15' }),
     );
-    await assertSucceeds(deleteDoc(doc(db('ola'), 'teams', TEAM, 'places', 'rom_12')));
+    await assertSucceeds(deleteDoc(olaRef));
   });
 
   it('medlem kan velge et eget sted', async () => {
@@ -795,6 +799,53 @@ describe('fritekstsvar', () => {
     await assertSucceeds(updateDoc(ref('per'), { replies: [kari, per] }));
   });
 
+  it('eget svar kan endres: bare teksten, samme krav som nytt svar', async () => {
+    const per = { uid: 'per', name: 'Per', text: 'Ok' };
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'teams', TEAM, 'requests', 's1'), {
+        ...base({ replies: [kari, per] }),
+        createdAt: Timestamp.now(),
+      });
+    });
+    const k2 = { ...kari, text: 'Kommer om 10 min' };
+    await assertSucceeds(updateDoc(ref('kari'), { replies: [k2, per], replyAt: 0 }));
+    // Ikke andres svar, ikke feil plass, ikke annet navn, ikke fødselsnummer eller for langt.
+    await assertFails(
+      updateDoc(ref('kari'), { replies: [k2, { ...per, text: 'Nei' }], replyAt: 1 }),
+    );
+    await assertFails(
+      updateDoc(ref('per'), { replies: [{ ...k2, text: 'Nei' }, per], replyAt: 0 }),
+    );
+    await assertFails(
+      updateDoc(ref('kari'), { replies: [{ ...k2, text: 'Ja' }, per], replyAt: 1 }),
+    );
+    await assertFails(
+      updateDoc(ref('kari'), { replies: [{ ...k2, name: 'Sjefen' }, per], replyAt: 0 }),
+    );
+    await assertFails(
+      updateDoc(ref('kari'), { replies: [{ ...k2, text: 'Tar 010199 12345' }, per], replyAt: 0 }),
+    );
+    await assertFails(
+      updateDoc(ref('kari'), { replies: [{ ...k2, text: 'x'.repeat(81) }, per], replyAt: 0 }),
+    );
+    await assertFails(
+      updateDoc(ref('kari'), {
+        replies: [
+          { ...k2, text: 'Ja' },
+          { ...per, text: 'Nei' },
+        ],
+        replyAt: 0,
+      }),
+    );
+    await assertFails(
+      updateDoc(ref('kari'), {
+        replies: [{ ...k2, text: 'Ja' }, per],
+        replyAt: 0,
+        state: 'closed',
+      }),
+    );
+  });
+
   it('eget svar kan slettes; admin kan slette alle svar', async () => {
     const per = { uid: 'per', name: 'Per', text: 'Ok' };
     await env.withSecurityRulesDisabled(async (ctx) => {
@@ -889,8 +940,34 @@ describe('dagens plan', () => {
     await assertSucceeds(getDocs(collection(db('kari'), 'teams', TEAM, 'plan')));
     await assertFails(getDocs(collection(db('ola'), 'teams', TEAM, 'plan')));
     await assertFails(deleteDoc(planRef('kari')));
-    await assertFails(updateDoc(planRef('anna'), { start: 600 }));
     await assertSucceeds(deleteDoc(planRef('anna')));
+  });
+
+  it('bare eier kan endre, med samme krav som ny', async () => {
+    await setDoc(planRef('anna'), item('anna', { title: 'Kurs' }));
+    const t = serverTimestamp();
+    await assertSucceeds(updateDoc(planRef('anna'), { start: 600, minutes: 90, editedAt: t }));
+    // Fra «bare én dag» til «hver tirsdag», uten sted og tittel.
+    await assertSucceeds(
+      updateDoc(planRef('anna'), {
+        repeat: 'weekly',
+        weekday: 2,
+        date: deleteField(),
+        place: deleteField(),
+        title: deleteField(),
+        editedAt: t,
+      }),
+    );
+    await assertSucceeds(updateDoc(planRef('anna'), { type: 'husk', remind: 0, editedAt: t }));
+    await assertFails(updateDoc(planRef('kari'), { start: 660, editedAt: t }));
+    await assertFails(updateDoc(planRef('anna'), { start: 660 }));
+    await assertFails(updateDoc(planRef('anna'), { title: 'Pas 010190 12345', editedAt: t }));
+    await assertFails(updateDoc(planRef('anna'), { title: 'a'.repeat(41), editedAt: t }));
+    await assertFails(updateDoc(planRef('anna'), { date: '2026-12-09', editedAt: t })); // weekly
+    await assertFails(updateDoc(planRef('anna'), { minutes: 5, editedAt: t }));
+    await assertFails(updateDoc(planRef('anna'), { uid: 'kari', editedAt: t }));
+    await assertFails(updateDoc(planRef('anna'), { note: 'x', editedAt: t }));
+    await assertFails(updateDoc(planRef('ola'), { start: 660, editedAt: t }));
   });
 
   it('gjentakelse: hver uke trenger ukedag, hver hverdag ingenting', async () => {
@@ -1193,6 +1270,53 @@ describe('teamchat', () => {
         { merge: true },
       ),
     );
+  });
+
+  it('endre egen tekstmelding: bare teksten, samme krav som ny', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    const k = msg('kari', 'Kari');
+    const o = msg('ola', 'Ola', { text: 'Hei' });
+    await send('kari', k);
+    await send('ola', o);
+    const edit = (uid: string, i: number, m: Record<string, unknown>) => {
+      const list: Record<string, unknown>[] = [k, o];
+      list[i] = m;
+      return updateDoc(chatRef(uid), { msgs: list, editAt: i });
+    };
+    await assertSucceeds(edit('kari', 0, { ...k, text: 'Hei alle sammen', edited: true }));
+    const k2 = { ...k, text: 'Hei alle sammen', edited: true };
+    const edit2 = (uid: string, i: number, m: Record<string, unknown>) => {
+      const list: Record<string, unknown>[] = [k2, o];
+      list[i] = m;
+      return updateDoc(chatRef(uid), { msgs: list, editAt: i });
+    };
+    // Ikke andres melding, ikke uten «edited», ikke fødselsnummer, ikke andre felt.
+    await assertFails(edit2('kari', 1, { ...o, text: 'Endret', edited: true }));
+    await assertFails(edit2('ola', 0, { ...k2, text: 'Endret' + '!', edited: true }));
+    await assertFails(edit2('kari', 0, { ...k, text: 'Ny tekst' }));
+    await assertFails(edit2('kari', 0, { ...k2, text: 'Pas 010190 12345', edited: true }));
+    await assertFails(edit2('kari', 0, { ...k2, text: 'x'.repeat(201), edited: true }));
+    await assertFails(edit2('kari', 0, { ...k2, text: 'Hei', name: 'Sjefen' }));
+    await assertFails(edit2('kari', 0, { ...k2, text: 'Hei', at: Timestamp.now() }));
+    await assertFails(edit2('kari', 0, { ...k2, text: 'Hei', kind: 'bytte', day: '2026-12-12' }));
+    // Feil plass i `editAt`, eller endre en annen melding samtidig.
+    await assertFails(
+      updateDoc(chatRef('kari'), { msgs: [{ ...k2, text: 'Hei', edited: true }, o], editAt: 1 }),
+    );
+    await assertFails(
+      updateDoc(chatRef('kari'), {
+        msgs: [
+          { ...k2, text: 'Hei', edited: true },
+          { ...o, text: 'Hallo' },
+        ],
+        editAt: 0,
+      }),
+    );
+    await assertFails(
+      updateDoc(chatRef('kari'), { msgs: [{ ...k2, text: 'Hei', edited: true }], editAt: 0 }),
+    );
+    await assertSucceeds(edit2('kari', 0, { ...k2, text: 'Hei igjen' }));
   });
 
   it('tidspunkt må være nær servertiden', async () => {

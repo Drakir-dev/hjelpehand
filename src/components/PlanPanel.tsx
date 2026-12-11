@@ -34,7 +34,7 @@ import {
   type Repeat,
 } from '@/lib/plan';
 import { CLINICS, toMinutes, type Clinic } from '@/config/clinics';
-import { addPlanItem, removePlanItem } from '@/lib/planStore';
+import { addPlanItem, removePlanItem, updatePlanItem } from '@/lib/planStore';
 import { placeNameFrom, type Place } from '@/lib/places';
 import { splitRoom, withRoom } from '@/config/places';
 import { privacyProblem } from '@/lib/privacy';
@@ -77,7 +77,17 @@ type Draft = {
   step: 1 | 2 | 3;
   /** «Gjentas?» og «Påminnelse» er åpnet. */
   more: boolean;
+  /** Avtalen som endres (Rikard 11. des), ellers ny. */
+  editId?: string;
+  /** Poliklinikk fra arbeidsplanen beholdes når den endres. */
+  clinic?: string;
 };
+
+/** Legg til verdien som finnes fra før, hvis den ikke er blant valgene (f.eks. 08:45). */
+function withCurrent<T extends string | number>(list: T[], current: T): T[] {
+  if (list.includes(current)) return list;
+  return [...list, current].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+}
 
 /** Hvor langt frem man kan legge inn en engangsavtale. */
 const DAYS_AHEAD = 14;
@@ -166,6 +176,7 @@ export function PlanPanel({
 
   /** Én avtale: farget kant for typen, klokkeslett til venstre. Trykk viser «Fjern» (9. des). */
   function row(i: PlanItem) {
+    if (draft?.editId === i.id) return <View key={i.id}>{form(draft)}</View>;
     const open = picked === i.id;
     const place = i.place ? placeNameFrom(places, i.place) : null;
     return (
@@ -205,6 +216,17 @@ export function PlanPanel({
                 ? `Bare ${dateText(i.date ?? today, today).toLowerCase()}`
                 : repeatText(i)}
             </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Endre ${itemName(i)} ${clock(i.start)}`}
+              onPress={() => {
+                setError(null);
+                setPicked(null);
+                setDraft(editDraft(i));
+              }}
+              style={({ pressed }) => [styles.editBtn, pressed && styles.pressed]}>
+              <Text style={styles.editText}>Endre</Text>
+            </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Fjern ${itemName(i)} ${clock(i.start)}`}
@@ -388,18 +410,20 @@ export function PlanPanel({
       d.remind === 0 ? 'påminnelse når det starter' : `påminnelse ${durationText(d.remind)} før`;
     async function save() {
       if (!ready || !d.type) return;
+      const item = {
+        type: d.type!,
+        title: d.title,
+        place: hasPlace(d.type!) && d.place ? d.place : undefined,
+        remind: d.remind,
+        start: d.start,
+        minutes: d.type === 'husk' ? HUSK_MINUTES : d.minutes,
+        repeat: d.repeat,
+        date: d.repeat === 'once' ? d.date : undefined,
+        weekday: d.repeat === 'weekly' ? weekdayOf(d.date) : undefined,
+        clinic: d.clinic,
+      };
       const ok = await run('lagre', () =>
-        addPlanItem(team, uid, {
-          type: d.type!,
-          title: d.title,
-          place: hasPlace(d.type!) && d.place ? d.place : undefined,
-          remind: d.remind,
-          start: d.start,
-          minutes: d.type === 'husk' ? HUSK_MINUTES : d.minutes,
-          repeat: d.repeat,
-          date: d.repeat === 'once' ? d.date : undefined,
-          weekday: d.repeat === 'weekly' ? weekdayOf(d.date) : undefined,
-        }),
+        d.editId ? updatePlanItem(team, d.editId, item) : addPlanItem(team, uid, item),
       );
       if (ok) {
         if (d.place) rememberPlace(d.place);
@@ -436,7 +460,7 @@ export function PlanPanel({
     return (
       <View style={styles.form}>
         <View style={styles.stepHead}>
-          <Text style={[styles.step, styles.flex]}>Ny avtale</Text>
+          <Text style={[styles.step, styles.flex]}>{d.editId ? 'Endre avtale' : 'Ny avtale'}</Text>
           <Text style={styles.small}>Steg {d.step} av 3</Text>
         </View>
 
@@ -463,9 +487,10 @@ export function PlanPanel({
                 <Dropdown
                   label="Dag"
                   value={d.date}
-                  options={Array.from({ length: DAYS_AHEAD }, (_, n) => addDays(today, n)).map(
-                    (day) => ({ value: day, label: dateText(day, today) }),
-                  )}
+                  options={withCurrent(
+                    Array.from({ length: DAYS_AHEAD }, (_, n) => addDays(today, n)),
+                    d.date,
+                  ).map((day) => ({ value: day, label: dateText(day, today) }))}
                   onChange={(date) => set({ date })}
                 />
               </View>
@@ -474,7 +499,10 @@ export function PlanPanel({
                 <Dropdown
                   label="Fra klokka"
                   value={d.start}
-                  options={PLAN_STARTS.map((m) => ({ value: m, label: clock(m) }))}
+                  options={withCurrent(PLAN_STARTS, d.start).map((m) => ({
+                    value: m,
+                    label: clock(m),
+                  }))}
                   onChange={(start) => set({ start })}
                 />
               </View>
@@ -484,7 +512,10 @@ export function PlanPanel({
                   <Dropdown
                     label="Varighet"
                     value={d.minutes}
-                    options={PLAN_DURATIONS.map((m) => ({ value: m, label: durationText(m) }))}
+                    options={withCurrent(PLAN_DURATIONS, d.minutes).map((m) => ({
+                      value: m,
+                      label: durationText(m),
+                    }))}
                     onChange={(minutes) => set({ minutes })}
                   />
                 </View>
@@ -612,9 +643,11 @@ export function PlanPanel({
               <Text style={styles.saveText}>
                 {busy === 'lagre'
                   ? 'Lagrer …'
-                  : husk
-                    ? `Lagre huskelapp kl. ${clock(d.start)}`
-                    : `Lagre ${clock(d.start)}–${clock(d.start + d.minutes)}`}
+                  : d.editId
+                    ? 'Lagre endring'
+                    : husk
+                      ? `Lagre huskelapp kl. ${clock(d.start)}`
+                      : `Lagre ${clock(d.start)}–${clock(d.start + d.minutes)}`}
               </Text>
             </Pressable>
             {back(2)}
@@ -688,6 +721,34 @@ export function PlanPanel({
     );
   }
 
+  /**
+   * Skjema for å endre en avtale (Rikard 11. des): samme skjema som ny, ferdig utfylt, på siste
+   * steg, der «Hva» og «Når» kan trykkes for å endres.
+   */
+  function editDraft(i: PlanItem): Draft {
+    // «Hver tirsdag»: neste tirsdag fra i dag, så ukedagen i skjemaet blir riktig.
+    const date =
+      i.repeat === 'once'
+        ? (i.date ?? today)
+        : i.repeat === 'weekly'
+          ? addDays(today, ((i.weekday ?? 1) - weekdayOf(today) + 7) % 7)
+          : today;
+    return {
+      type: i.type,
+      place: i.place ?? '',
+      title: i.title ?? '',
+      remind: i.remind ?? REMIND_BEFORE,
+      start: i.start,
+      minutes: i.minutes,
+      repeat: i.repeat,
+      date,
+      step: 3,
+      more: true,
+      editId: i.id,
+      clinic: i.clinic,
+    };
+  }
+
   /** Nytt skjema: stedet der jeg står nå, ellers «Ingen sted». */
   function newDraft(): Draft {
     const base = splitRoom(myPlace).base;
@@ -750,7 +811,7 @@ export function PlanPanel({
         ) : (
           todays.map(row)
         )}
-        {draft ? (
+        {draft && !draft.editId ? (
           form(draft)
         ) : (
           <BigButton title="+ Legg til" onPress={() => setDraft(newDraft())} />
@@ -919,6 +980,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingBottom: 10,
   },
+  editBtn: {
+    minHeight: 44,
+    paddingHorizontal: 16,
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  editText: { ...font.body, fontWeight: '700', color: colors.link },
   removeBtn: {
     minHeight: 44,
     paddingHorizontal: 18,

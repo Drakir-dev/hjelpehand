@@ -115,6 +115,38 @@ service cloud.firestore {
                    && !('text' in m)));
     }
 
+    // Endret chatmelding: bare egne tekstmeldinger (ikke hurtigknapper), bare teksten endres,
+    // med samme krav som ny (1–200 tegn, uten fødselsnummer), og merkes `edited`.
+    function validChatEdit(team, before, after) {
+      return before.uid == request.auth.uid
+        && !('kind' in before)
+        && after is map
+        && after.keys().hasOnly(['id', 'uid', 'name', 'at', 'text', 're', 'edited'])
+        && after.id == before.id
+        && after.uid == before.uid
+        && after.name == before.name
+        && after.at == before.at
+        && after.get('re', '') == before.get('re', '')
+        && after.edited == true
+        && after.text is string
+        && after.text.trim().size() >= 1
+        && after.text.size() <= 200
+        && noIdNumber(after.text);
+    }
+
+    // Endret svar på en forespørsel: bare eget, bare teksten, samme krav som nytt svar.
+    function validReplyEdit(before, after) {
+      return before.uid == request.auth.uid
+        && after is map
+        && after.keys().hasOnly(['uid', 'name', 'text'])
+        && after.uid == before.uid
+        && after.name == before.name
+        && after.text is string
+        && after.text.trim().size() >= 1
+        && after.text.size() <= 80
+        && noIdNumber(after.text);
+    }
+
     // Felles kontroll av et medlemsdokument: bare kjente felt, gyldige verdier og servertid.
     function validMember(d) {
       return d.keys().hasOnly(['displayName', 'status', 'place', 'updatedAt', 'workDay', 'joinedAt', 'phone', 'canTake', 'canHelp', 'color', 'pending'])
@@ -200,6 +232,44 @@ service cloud.firestore {
                   && d.to is string
                   && d.to.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
                   && d.to > d.day));
+    }
+
+    // Avtale i Min plan: type, sted, tid, gjentakelse og frivillig kort tittel. Ny og endring.
+    function validPlan(d) {
+      return d.keys().hasAll(['type', 'start', 'minutes', 'repeat'])
+        && (!('remind' in d)
+              || d.remind in [0, 5, 10, 15, 30, 60])
+        && (!('title' in d)
+              || (d.title is string
+                  && d.title.size() >= 1
+                  && d.title.size() <= 40
+                  && noIdNumber(d.title)))
+        // Poliklinikk fra fast liste i appen (src/config/clinics.ts), bare som id.
+        && (!('clinic' in d)
+              || (d.clinic is string
+                  && d.clinic.matches('^[a-z0-9_]{1,24}$')))
+        && d.type in ['mote', 'poliklinikk', 'fleks', 'annet', 'husk']
+        && (!('place' in d)
+              || (d.place is string
+                  && d.place.matches('^[a-z0-9_]{1,24}$')))
+        && d.start is int
+        && d.start >= 0
+        && d.start < 1440
+        && d.minutes is int
+        && d.minutes >= 15
+        && d.minutes <= 720
+        && (d.repeat == 'once'
+              ? (d.date is string
+                 && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+                 && !('weekday' in d))
+              : d.repeat == 'weekly'
+                ? (d.weekday is int
+                   && d.weekday >= 1
+                   && d.weekday <= 7
+                   && !('date' in d))
+                : (d.repeat == 'weekdays'
+                   && !('date' in d)
+                   && !('weekday' in d)));
     }
 
     function memberName(team, uid) {
@@ -289,7 +359,13 @@ service cloud.firestore {
           && noIdNumber(request.resource.data.name)
           && request.resource.data.createdByUid == request.auth.uid
           && request.resource.data.createdAt == request.time;
-        allow update: if false;
+        // Nytt navn (Rikard 11. des: rette skrivefeil). Alle i teamet, som ved fjerning.
+        // Bare navnet endres, med samme krav som ved nytt sted. Id-en er den samme.
+        allow update: if isMember(team)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+          && request.resource.data.name is string
+          && request.resource.data.name.matches('^[A-Za-zÆØÅæøåÉéÜüÖöÄä0-9 .\\-]{2,20}$')
+          && noIdNumber(request.resource.data.name);
         // Alle i teamet kan fjerne et eget sted (f.eks. skrivefeil).
         allow delete: if isMember(team);
       }
@@ -318,49 +394,24 @@ service cloud.firestore {
 
       // «Dagens plan» (valgt 8. des): avtaler med type, sted og tid, og en frivillig kort tittel
       // («Hva er det?», 1–40 tegn, uten fødselsnummer; Rikard 9. des).
-      // Synlig for teamet («Møte til 10:00»). Bare eier lager og fjerner; ingen endring.
+      // Synlig for teamet («Møte til 10:00»). Bare eier lager og endrer; eier eller admin fjerner.
       match /plan/{itemId} {
         allow read: if isMember(team);
         allow create: if isMember(team)
           && itemId.matches('^[A-Za-z0-9_-]{1,40}$')
           && request.resource.data.keys().hasOnly(['uid', 'type', 'place', 'start', 'minutes', 'repeat', 'date', 'weekday', 'clinic', 'title', 'remind', 'createdAt'])
-          && (!('remind' in request.resource.data)
-                || request.resource.data.remind in [0, 5, 10, 15, 30, 60])
-          && (!('title' in request.resource.data)
-                || (request.resource.data.title is string
-                    && request.resource.data.title.size() >= 1
-                    && request.resource.data.title.size() <= 40
-                    && noIdNumber(request.resource.data.title)))
-          // Poliklinikk fra fast liste i appen (src/config/clinics.ts), bare som id.
-          && (!('clinic' in request.resource.data)
-                || (request.resource.data.clinic is string
-                    && request.resource.data.clinic.matches('^[a-z0-9_]{1,24}$')))
-          && request.resource.data.keys().hasAll(['uid', 'type', 'start', 'minutes', 'repeat', 'createdAt'])
+          && request.resource.data.keys().hasAll(['uid', 'createdAt'])
           && request.resource.data.uid == request.auth.uid
-          && request.resource.data.type in ['mote', 'poliklinikk', 'fleks', 'annet', 'husk']
-          && (!('place' in request.resource.data)
-                || (request.resource.data.place is string
-                    && request.resource.data.place.matches('^[a-z0-9_]{1,24}$')))
-          && request.resource.data.start is int
-          && request.resource.data.start >= 0
-          && request.resource.data.start < 1440
-          && request.resource.data.minutes is int
-          && request.resource.data.minutes >= 15
-          && request.resource.data.minutes <= 720
-          && (request.resource.data.repeat == 'once'
-                ? (request.resource.data.date is string
-                   && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-                   && !('weekday' in request.resource.data))
-                : request.resource.data.repeat == 'weekly'
-                  ? (request.resource.data.weekday is int
-                     && request.resource.data.weekday >= 1
-                     && request.resource.data.weekday <= 7
-                     && !('date' in request.resource.data))
-                  : (request.resource.data.repeat == 'weekdays'
-                     && !('date' in request.resource.data)
-                     && !('weekday' in request.resource.data)))
+          && validPlan(request.resource.data)
           && request.resource.data.createdAt == request.time;
-        allow update: if false;
+        // Endre egen avtale (Rikard 11. des). Bare eieren: planen er personlig. Samme krav som ny.
+        allow update: if isMember(team)
+          && resource.data.uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['type', 'place', 'start', 'minutes', 'repeat', 'date', 'weekday', 'clinic', 'title', 'remind', 'editedAt'])
+          && request.resource.data.keys().hasOnly(['uid', 'type', 'place', 'start', 'minutes', 'repeat', 'date', 'weekday', 'clinic', 'title', 'remind', 'createdAt', 'editedAt'])
+          && validPlan(request.resource.data)
+          && request.resource.data.editedAt == request.time;
         allow delete: if signedIn()
           && (resource.data.uid == request.auth.uid || isAdmin(team));
       }
@@ -395,6 +446,19 @@ service cloud.firestore {
           && resource.data.msgs.removeAll(request.resource.data.msgs).size() == 1
           && (resource.data.msgs.removeAll(request.resource.data.msgs)[0].uid == request.auth.uid
                 || isAdmin(team));
+
+        // Endre teksten i én egen tekstmelding (Rikard 11. des). `editAt` er plassen i listen.
+        // Alt annet i listen er likt, og meldingen beholder id, navn, tid og svar-til.
+        allow update: if isMember(team)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['msgs', 'editAt'])
+          && request.resource.data.editAt is int
+          && request.resource.data.editAt >= 0
+          && request.resource.data.editAt < resource.data.msgs.size()
+          && request.resource.data.msgs.size() == resource.data.msgs.size()
+          && validChatEdit(team, resource.data.msgs[request.resource.data.editAt],
+                           request.resource.data.msgs[request.resource.data.editAt])
+          && request.resource.data.msgs.removeAll([request.resource.data.msgs[request.resource.data.editAt]])
+               == resource.data.msgs.removeAll([resource.data.msgs[request.resource.data.editAt]]);
 
         // Min reaksjon på én melding (👍 ✅ ❤️ 😂 🙏). Ingenting annet endres.
         allow update: if isMember(team)
@@ -652,6 +716,19 @@ service cloud.firestore {
           && resource.data.replies.removeAll(request.resource.data.replies).size() == 1
           && (resource.data.replies.removeAll(request.resource.data.replies)[0].uid == request.auth.uid
                 || isAdmin(team));
+
+        // Endre teksten i ett eget svar (Rikard 11. des). `replyAt` er plassen i listen. Samme
+        // krav som nytt svar (1–80 tegn, uten fødselsnummer); hvem og resten av listen er likt.
+        allow update: if isMember(team)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replies', 'replyAt'])
+          && request.resource.data.replyAt is int
+          && request.resource.data.replyAt >= 0
+          && request.resource.data.replyAt < resource.data.replies.size()
+          && request.resource.data.replies.size() == resource.data.replies.size()
+          && validReplyEdit(resource.data.replies[request.resource.data.replyAt],
+                            request.resource.data.replies[request.resource.data.replyAt])
+          && request.resource.data.replies.removeAll([request.resource.data.replies[request.resource.data.replyAt]])
+               == resource.data.replies.removeAll([resource.data.replies[request.resource.data.replyAt]]);
 
         // Slett (gjennomgang 10. des): egen forespørsel (appen rydder bort egne etter 7 dager),
         // eller hvilken som helst for admin.

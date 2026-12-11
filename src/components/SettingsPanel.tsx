@@ -15,7 +15,13 @@ import { useFeedback } from '@/lib/feedbackStore';
 import { renameMe, setMyColor, setMyPhone, type Member } from '@/lib/members';
 import { PERSON_COLOR_IDS, personColorId } from '@/lib/personColor';
 import { cleanPhone, formatPhone, isValidPhone } from '@/lib/phone';
-import { removePlace, type Place } from '@/lib/places';
+import {
+  MAX_PLACE_NAME,
+  isValidPlaceName,
+  removePlace,
+  renamePlace,
+  type Place,
+} from '@/lib/places';
 import type { PushState } from '@/lib/push';
 import { shareInvite } from '@/lib/invite';
 import { openTestbank } from '@/lib/testbank';
@@ -571,7 +577,9 @@ function ProfileForm({
       return;
     }
     if (nameChanged && sameNameTaken(name, otherNames)) {
-      setError('En annen i teamet heter det samme. Legg til forbokstav i etternavnet, f.eks. «Kari N».');
+      setError(
+        'En annen i teamet heter det samme. Legg til forbokstav i etternavnet, f.eks. «Kari N».',
+      );
       return;
     }
     setBusy(true);
@@ -703,6 +711,26 @@ function InviteCard({ team, teamName }: { team: string; teamName: string }) {
 
 function PlacesCard({ team, places }: { team: string; places: Place[] }) {
   const [error, setError] = useState<string | null>(null);
+  /** Stedet som får nytt navn (Rikard 11. des: rette skrivefeil uten å fjerne). */
+  const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function saveName() {
+    if (!editing) return;
+    const name = editing.name.trim().replace(/\s+/g, ' ');
+    if (looksLikeIdNumber(name)) return setError(ID_NUMBER_MESSAGE);
+    if (!isValidPlaceName(name))
+      return setError('Bruk 2–20 tegn: bokstaver, tall, mellomrom, punktum eller bindestrek.');
+    setBusy(true);
+    try {
+      await renamePlace(team, editing.id, name);
+      setEditing(null);
+      setError(null);
+    } catch {
+      setError('Kunne ikke lagre. Sjekk at du er på nett og prøv igjen.');
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <>
       <View style={styles.groupCard}>
@@ -712,18 +740,59 @@ function PlacesCard({ team, places }: { team: string; places: Place[] }) {
         {places.map((p, i) => (
           <View key={p.id}>
             {i > 0 && <View style={styles.lineFull} />}
-            <View style={styles.placeRow}>
-              <Text style={styles.rowLabel}>{p.navn}</Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Fjern ${p.navn}`}
-                onPress={() =>
-                  removePlace(team, p.id).catch(() => setError('Kunne ikke fjerne stedet.'))
-                }
-                style={({ pressed }) => [styles.removeButton, pressed && styles.pressed]}>
-                <Text style={styles.removeText}>Fjern</Text>
-              </Pressable>
-            </View>
+            {editing?.id === p.id ? (
+              <View style={styles.placeEdit}>
+                <TextInput
+                  value={editing.name}
+                  onChangeText={(name) => {
+                    setEditing({ id: p.id, name });
+                    setError(null);
+                  }}
+                  maxLength={MAX_PLACE_NAME}
+                  autoFocus
+                  autoCorrect={false}
+                  style={styles.input}
+                  accessibilityLabel={`Nytt navn på ${p.navn}`}
+                  returnKeyType="done"
+                  onSubmitEditing={saveName}
+                />
+                <Text style={styles.warn}>
+                  Ikke skriv pasientinformasjon. Bare navn på rom eller sted.
+                </Text>
+                <BigButton title="Lagre endring" busy={busy} onPress={saveName} />
+                <BigButton
+                  title="Avbryt"
+                  variant="secondary"
+                  onPress={() => {
+                    setEditing(null);
+                    setError(null);
+                  }}
+                />
+              </View>
+            ) : (
+              <View style={styles.placeRow}>
+                <Text style={[styles.rowLabel, { flex: 1 }]}>{p.navn}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Endre ${p.navn}`}
+                  onPress={() => {
+                    setError(null);
+                    setEditing({ id: p.id, name: p.navn });
+                  }}
+                  style={({ pressed }) => [styles.removeButton, pressed && styles.pressed]}>
+                  <Text style={styles.editText}>Endre</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Fjern ${p.navn}`}
+                  onPress={() =>
+                    removePlace(team, p.id).catch(() => setError('Kunne ikke fjerne stedet.'))
+                  }
+                  style={({ pressed }) => [styles.removeButton, pressed && styles.pressed]}>
+                  <Text style={styles.removeText}>Fjern</Text>
+                </Pressable>
+              </View>
+            )}
           </View>
         ))}
       </View>
@@ -910,6 +979,9 @@ const styles = StyleSheet.create({
   },
   removeButton: { minHeight: 48, minWidth: 72, alignItems: 'center', justifyContent: 'center' },
   removeText: { ...font.body, fontWeight: '700', color: colors.danger },
+  editText: { ...font.body, fontWeight: '700', color: colors.link },
+  placeEdit: { gap: 8, padding: 16 },
+  warn: { ...font.small, fontWeight: '700', color: colors.danger },
   confirm: { gap: 10, padding: 14 },
   ok: { ...font.body, fontWeight: '600', color: colors.link },
   error: { ...font.body, color: colors.danger },

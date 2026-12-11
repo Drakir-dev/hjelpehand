@@ -28,6 +28,8 @@ export type ChatMsg = {
   re?: string;
   /** Vaktbytte som er ordnet (`ordnet.{id}` i månedsdokumentet). */
   ordnet?: boolean;
+  /** Teksten er endret etterpå (Rikard 11. des). Vises som «endret». */
+  edited?: boolean;
   /** Plassen i månedens liste (reglene trenger den for «Ordnet»). */
   index?: number;
   /** Måneden meldingen er lagret i (for sletting). */
@@ -278,6 +280,7 @@ export function toChatMsg(
     reacts: toReacts(extra.reacts),
     re: typeof r.re === 'string' && !r.kind ? r.re : undefined,
     ordnet: r.kind === 'bytte' && extra.ordnet === true ? true : undefined,
+    edited: r.edited === true ? true : undefined,
     index: extra.index,
     month,
     raw: r,

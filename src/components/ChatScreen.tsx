@@ -57,6 +57,7 @@ import {
 import {
   addAbsence,
   deleteChat,
+  editChat,
   loadMonth,
   markChatSeenBy,
   removeAbsence,
@@ -192,6 +193,8 @@ export function ChatScreen({
   const [pending, setPending] = useState<Record<string, PendingMsg>>({});
   /** Meldingen jeg svarer på (vises som stripe over feltet). */
   const [replyTo, setReplyTo] = useState<ChatMsg | null>(null);
+  /** Egen melding som endres (Rikard 11. des): teksten står i skrivefeltet. */
+  const [editing, setEditing] = useState<ChatMsg | null>(null);
   const inputRef = useRef<TextInputInstance>(null);
   /** Er listen scrollet helt ned? Da følger den med nye meldinger. */
   const atBottom = useRef(true);
@@ -300,9 +303,26 @@ export function ChatScreen({
     setOrdnet(team, m, done).catch(() => setError('Kunne ikke lagre. Prøv igjen.'));
   }
 
+  function startEdit(m: ChatMsg) {
+    setSelected(null);
+    setConfirmDelete(false);
+    setMode(null);
+    setReplyTo(null);
+    setEditing(m);
+    setText(m.text ?? '');
+    setError(null);
+    setTimeout(() => inputRef.current?.focus(), 50);
+  }
+
+  function stopEdit() {
+    setEditing(null);
+    setText('');
+  }
+
   function startReply(m: ChatMsg) {
     setSelected(null);
     setMode(null);
+    if (editing) stopEdit();
     setReplyTo(m);
     setTimeout(() => inputRef.current?.focus(), 50);
   }
@@ -333,6 +353,17 @@ export function ChatScreen({
       return;
     }
     setError(null);
+    if (editing) {
+      const m = editing;
+      stopEdit();
+      if (text.trim() === (m.text ?? '').trim()) return;
+      editChat(team, m, text).catch(() => {
+        setError('Kunne ikke lagre endringen. Sjekk at du er på nett og prøv igjen.');
+        setEditing(m);
+        setText(text);
+      });
+      return;
+    }
     setText('');
     postText(text.trim(), replyTo?.id);
     setReplyTo(null);
@@ -531,6 +562,16 @@ export function ChatScreen({
           )}
         </View>
         {whoLine !== '' && <Text style={styles.barWho}>{whoLine}</Text>}
+        {/* Endre egen melding (Rikard 11. des). Under linja, så den får plass på smale skjermer. */}
+        {i.type === 'msg' && mine && !i.msg.kind && !confirmDelete && !status && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => startEdit(i.msg)}
+            style={({ pressed }) => [styles.barLink, styles.barLinkRow, pressed && styles.pressed]}>
+            <Icon name="edit" color={colors.link} size={18} />
+            <Text style={styles.barLinkText}>Endre meldingen</Text>
+          </Pressable>
+        )}
         {i.type === 'msg' && i.msg.ordnet && canDelete(i.msg.uid) && (
           <Pressable
             accessibilityRole="button"
@@ -585,9 +626,9 @@ export function ChatScreen({
                     ? `${time} · Sender…`
                     : status === 'slow'
                       ? `${time} · Venter på nett…`
-                      : seenText(mine, i)
-                        ? `${time} · ${seenText(mine, i)}`
-                        : time}
+                      : [time, i.type === 'msg' && i.msg.edited ? 'endret' : '', seenText(mine, i)]
+                          .filter(Boolean)
+                          .join(' · ')}
                 </Text>
               )}
             </Wrapper>
@@ -981,6 +1022,25 @@ export function ChatScreen({
                     ))}
                   </View>
                 )}
+                {editing && (
+                  <View style={styles.replyBar}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={styles.quoteName} numberOfLines={1}>
+                        Endrer meldingen din
+                      </Text>
+                      <Text style={styles.quoteText} numberOfLines={1}>
+                        {editing.text}
+                      </Text>
+                    </View>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Ikke endre likevel"
+                      onPress={stopEdit}
+                      style={({ pressed }) => [styles.replyClose, pressed && styles.pressed]}>
+                      <Text style={styles.replyCloseText}>✕</Text>
+                    </Pressable>
+                  </View>
+                )}
                 {replyTo && (
                   <View style={styles.replyBar}>
                     <View style={{ flex: 1, minWidth: 0 }}>
@@ -1023,11 +1083,11 @@ export function ChatScreen({
                   />
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Send"
+                    accessibilityLabel={editing ? 'Lagre endring' : 'Send'}
                     disabled={busy}
                     onPress={sendText}
                     style={({ pressed }) => [styles.send, pressed && styles.pressed]}>
-                    <Icon name="send" color={colors.onPrimary} size={22} />
+                    <Icon name={editing ? 'check' : 'send'} color={colors.onPrimary} size={22} />
                   </Pressable>
                 </View>
                 <Text style={styles.warn}>Ikke skriv pasientinformasjon</Text>
@@ -1368,6 +1428,7 @@ const styles = StyleSheet.create({
   barWho: { ...font.small, color: colors.muted, paddingHorizontal: 8 },
   barLink: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   barLinkText: { ...font.small, fontWeight: '700', color: colors.link },
+  barLinkRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   ordnet: { ...font.body, fontWeight: '700', color: colors.green },
   quote: {
     borderLeftWidth: 3,
