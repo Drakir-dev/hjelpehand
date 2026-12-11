@@ -14,8 +14,12 @@ import {
   EVENT_QUARTERS,
   MAX_TITLE,
   WEEKS_AHEAD,
-  awayAllWeek,
+  dayDots,
   dayEntries,
+  entryParts,
+  entryTone,
+  initials,
+  type EntryTone,
   entryText,
   eventTime,
   expiredEvents,
@@ -95,9 +99,21 @@ export function TeamCalendar({
     return () => clearTimeout(t);
   }, [info]);
 
-  const allWeek = awayAllWeek(current, monday);
-  const skip = new Set(allWeek.map((a) => a.id));
   const lastMonday = addDays(thisMonday, 7 * WEEKS_AHEAD);
+  // Valgt dag i ukestripa (skisse A, Rikard 11. des): i dag, eller mandag i en annen uke.
+  const [pickedDay, setPickedDay] = useState(today);
+  const day = week.includes(pickedDay) ? pickedDay : monday === thisMonday ? today : monday;
+  const entries = dayEntries(day, events, current, msgs);
+  const away = entries.filter((e) => e.type === 'away');
+  const past = day < today;
+
+  function goWeek(m: string) {
+    setMonday(m);
+    setPickedDay(m === thisMonday ? today : m);
+    setAdding(null);
+    setEditing(null);
+    setSelected(null);
+  }
 
   async function remove(entry: DayEntry) {
     setSelected(null);
@@ -112,191 +128,263 @@ export function TeamCalendar({
 
   return (
     <>
-      <View style={styles.weekNav}>
-        <NavButton
-          label="‹"
-          a11y="Forrige uke"
-          disabled={monday <= thisMonday}
-          onPress={() => setMonday(addDays(monday, -7))}
-        />
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text style={styles.weekTitle} accessibilityRole="header">
-            {weekTitle(monday)}
-          </Text>
-          {monday !== thisMonday && (
-            <Pressable accessibilityRole="button" onPress={() => setMonday(thisMonday)}>
-              <Text style={styles.link}>Tilbake til denne uka</Text>
-            </Pressable>
-          )}
+      <Card style={styles.weekCard}>
+        <View style={styles.weekNav}>
+          <NavButton
+            label="‹"
+            a11y="Forrige uke"
+            disabled={monday <= thisMonday}
+            onPress={() => goWeek(addDays(monday, -7))}
+          />
+          <View style={{ flex: 1, alignItems: 'center' }}>
+            <Text style={styles.weekTitle} accessibilityRole="header">
+              {weekTitle(monday).split(' · ')[0]}
+            </Text>
+            {monday !== thisMonday ? (
+              <Pressable accessibilityRole="button" onPress={() => goWeek(thisMonday)}>
+                <Text style={styles.link}>Tilbake til i dag</Text>
+              </Pressable>
+            ) : (
+              <Text style={styles.weekRange}>{weekTitle(monday).split(' · ')[1]}</Text>
+            )}
+          </View>
+          <NavButton
+            label="›"
+            a11y="Neste uke"
+            disabled={monday >= lastMonday}
+            onPress={() => goWeek(addDays(monday, 7))}
+          />
         </View>
-        <NavButton
-          label="›"
-          a11y="Neste uke"
-          disabled={monday >= lastMonday}
-          onPress={() => setMonday(addDays(monday, 7))}
-        />
-      </View>
+        <View style={styles.days} accessibilityRole="tablist">
+          {week.map((d, i) => {
+            const on = d === day;
+            const dots = dayDots(dayEntries(d, events, current, msgs));
+            const weekend = i >= 5;
+            return (
+              <Pressable
+                key={d}
+                accessibilityRole="tab"
+                aria-selected={on}
+                accessibilityLabel={`${longDay(d)}${d === today ? ', i dag' : ''}${dots.length ? '' : ', ingenting'}`}
+                onPress={() => {
+                  setPickedDay(d);
+                  setAdding(null);
+                  setEditing(null);
+                  setSelected(null);
+                }}
+                style={({ pressed }) => [styles.dayBtn, pressed && styles.pressed]}>
+                <View
+                  style={[
+                    styles.dayPill,
+                    on && styles.dayBtnOn,
+                    !on && d === today && styles.dayBtnToday,
+                  ]}>
+                  <Text style={[styles.dayLetter, on && styles.onText]}>{LETTERS[i]}</Text>
+                  <Text
+                    style={[
+                      styles.dayNum,
+                      (weekend || d < today) && styles.dayNumDim,
+                      d === today && styles.dayNumToday,
+                      on && styles.onText,
+                    ]}>
+                    {Number(d.slice(8))}
+                  </Text>
+                </View>
+                <View style={styles.dots}>
+                  {dots.map((t) => (
+                    <View key={t} style={[styles.dot, { backgroundColor: TONE[t] }]} />
+                  ))}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      </Card>
 
       {info && <Text style={styles.info}>{info}</Text>}
       {error && <Text style={styles.error}>{error}</Text>}
 
-      {allWeek.length > 0 && (
-        <Card style={styles.allWeek}>
-          <Text style={styles.allWeekTitle}>Borte hele uka</Text>
-          <Text style={styles.allWeekText}>
-            {allWeek.map((a) => `${a.name} (${absenceName(a).toLowerCase()})`).join(', ')}
-          </Text>
-        </Card>
-      )}
-
-      {week.map((day) => {
-        const entries = dayEntries(day, events, current, msgs, skip);
-        const weekend = day >= addDays(monday, 5);
-        const past = day < today;
-        // Helgen vises bare når noe skjer, eller når man legger inn noe der.
-        // Dager som er over, vises bare hvis noe skjedde.
-        // Dager som er over i denne uka skjules helt (Rikard 10. des); eldre uker vises som før.
-        if (past && monday >= thisMonday) return null;
-        if ((weekend || past) && entries.length === 0 && adding?.day !== day) return null;
-        return (
-          <Card key={day} style={[styles.day, day === today && styles.dayToday]}>
-            <View style={styles.dayHead}>
-              <Text style={styles.dayTitle}>
-                {longDay(day)}
-                {day === today ? '  · I dag' : ''}
-              </Text>
-              {!past && adding?.day !== day && (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Legg til ${longDay(day)}`}
-                  onPress={() => {
-                    setError(null);
-                    setEditing(null);
-                    setAdding({ day, mode: 'event' });
-                  }}
-                  style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
-                  <Text style={styles.addText}>+ Legg til</Text>
-                </Pressable>
-              )}
-            </View>
-
-            {entries.length === 0 && adding?.day !== day && (
-              <Text style={styles.empty}>Ingenting lagt inn.</Text>
-            )}
-
-            {entries.map((e) => {
-              const owner = e.type === 'event' ? e.event.uid : e.type === 'away' ? e.abs.uid : '';
-              const canDelete =
-                (e.type === 'event' || e.type === 'away') && (owner === uid || isAdmin);
-              const isSel = selected === e.key;
-              if (editing === `${day}:${e.key}` && (e.type === 'event' || e.type === 'away'))
-                return (
-                  <AddForm
-                    key={e.key}
-                    day={e.type === 'event' ? e.event.day : e.abs.from}
-                    today={today}
-                    mode={e.type}
-                    edit={
-                      e.type === 'event'
-                        ? { type: 'event', event: e.event }
-                        : { type: 'away', abs: e.abs }
-                    }
-                    onCancel={() => setEditing(null)}
-                    onEvent={async (v) => {
-                      if (e.type !== 'event') return;
-                      await updateEventAndAnnounce(me, e.event, v);
-                      setEditing(null);
-                      setSelected(null);
-                      setInfo('Endret.');
-                    }}
-                    onAway={async (sub, to, from) => {
-                      if (e.type !== 'away') return;
-                      await updateAbsence(team, e.abs.id, {
-                        kind: sub === 'syk' ? 'syk' : 'fravaer',
-                        sub: sub === 'syk' ? undefined : sub,
-                        from: from ?? e.abs.from,
-                        to,
-                      });
-                      setEditing(null);
-                      setSelected(null);
-                      setInfo('Endret.');
-                    }}
-                  />
-                );
+      {away.length > 0 && (
+        <Card style={styles.awayCard}>
+          <View style={styles.avatars}>
+            {away.slice(0, 3).map((e, i) => {
+              const sick = e.type === 'away' && e.abs.kind === 'syk';
               return (
-                <View key={e.key}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={entryText(e)}
-                    aria-expanded={isSel}
-                    onPress={() => setSelected(isSel ? null : e.key)}
-                    style={({ pressed }) => [styles.entry, pressed && styles.pressed]}>
-                    <EntryLine entry={e} />
-                  </Pressable>
-                  {isSel && (
-                    <View style={styles.entryMore}>
-                      {e.type === 'event' && (
-                        <Text style={styles.muted}>Lagt inn av {e.event.name}</Text>
-                      )}
-                      {(e.type === 'late' || e.type === 'swap') && (
-                        <Text style={styles.muted}>Fra teamchatten</Text>
-                      )}
-                      {canDelete && (
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={`Endre ${entryText(e)}`}
-                          onPress={() => {
-                            setError(null);
-                            setAdding(null);
-                            setEditing(`${day}:${e.key}`);
-                          }}
-                          style={({ pressed }) => [styles.editBtn, pressed && styles.pressed]}>
-                          <Text style={styles.editText}>Endre</Text>
-                        </Pressable>
-                      )}
-                      {canDelete && (
-                        <Pressable
-                          accessibilityRole="button"
-                          onPress={() => remove(e)}
-                          style={({ pressed }) => [styles.delete, pressed && styles.pressed]}>
-                          <Text style={styles.deleteText}>Slett</Text>
-                        </Pressable>
-                      )}
-                    </View>
-                  )}
+                <View
+                  key={e.key}
+                  style={[
+                    styles.avatar,
+                    i > 0 && { marginLeft: -8 },
+                    { backgroundColor: sick ? colors.burgundyBg : colors.purpleBg },
+                  ]}>
+                  <Text
+                    style={[styles.avatarText, { color: sick ? colors.burgundy : colors.purple }]}>
+                    {e.type === 'away' ? initials(e.abs.name) : ''}
+                  </Text>
                 </View>
               );
             })}
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.awayTitle}>
+              {away.length} borte{' '}
+              {day === today ? 'i dag' : longDay(day).split(' ')[0].toLowerCase()}
+            </Text>
+            <Text style={styles.awayText}>
+              {away
+                .map((e) =>
+                  e.type === 'away' ? `${e.abs.name} ${absenceName(e.abs).toLowerCase()}` : '',
+                )
+                .join(' · ')}
+            </Text>
+          </View>
+        </Card>
+      )}
 
-            {adding?.day === day && (
+      <View style={styles.dayHead}>
+        <Text style={styles.dayTitle} accessibilityRole="header">
+          {longDay(day)}
+          {day === today ? ' · I dag' : ''}
+        </Text>
+        {!past && adding?.day !== day && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Legg til ${longDay(day)}`}
+            onPress={() => {
+              setError(null);
+              setEditing(null);
+              setAdding({ day, mode: 'event' });
+            }}
+            style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
+            <Text style={styles.addText}>+ Legg til</Text>
+          </Pressable>
+        )}
+      </View>
+
+      <Card style={styles.day}>
+        {entries.length === 0 && adding?.day !== day && (
+          <Text style={styles.empty}>Ingenting lagt inn.</Text>
+        )}
+
+        {entries.map((e, i) => {
+          const owner = e.type === 'event' ? e.event.uid : e.type === 'away' ? e.abs.uid : '';
+          const canDelete = (e.type === 'event' || e.type === 'away') && (owner === uid || isAdmin);
+          const isSel = selected === e.key;
+          if (editing === `${day}:${e.key}` && (e.type === 'event' || e.type === 'away'))
+            return (
               <AddForm
-                day={day}
+                key={e.key}
+                day={e.type === 'event' ? e.event.day : e.abs.from}
                 today={today}
-                mode={adding.mode}
-                onMode={(mode) => setAdding({ day, mode })}
-                onCancel={() => setAdding(null)}
-                onEvent={async (e) => {
-                  await addEventAndAnnounce(me, e);
-                  setAdding(null);
-                  setInfo('Lagt inn. Teamet får beskjed i chatten.');
+                mode={e.type}
+                edit={
+                  e.type === 'event'
+                    ? { type: 'event', event: e.event }
+                    : { type: 'away', abs: e.abs }
+                }
+                onCancel={() => setEditing(null)}
+                onEvent={async (v) => {
+                  if (e.type !== 'event') return;
+                  await updateEventAndAnnounce(me, e.event, v);
+                  setEditing(null);
+                  setSelected(null);
+                  setInfo('Endret.');
                 }}
-                onAway={async (sub, to) => {
-                  await addAbsence(me, { kind: 'fravaer', sub, from: day, to });
-                  setAdding(null);
-                  setInfo('Lagt inn. Teamet får beskjed i chatten.');
+                onAway={async (sub, to, from) => {
+                  if (e.type !== 'away') return;
+                  await updateAbsence(team, e.abs.id, {
+                    kind: sub === 'syk' ? 'syk' : 'fravaer',
+                    sub: sub === 'syk' ? undefined : sub,
+                    from: from ?? e.abs.from,
+                    to,
+                  });
+                  setEditing(null);
+                  setSelected(null);
+                  setInfo('Endret.');
                 }}
               />
-            )}
-          </Card>
-        );
-      })}
+            );
+          return (
+            <View key={e.key} style={i > 0 && styles.entrySep}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={entryText(e)}
+                aria-expanded={isSel}
+                onPress={() => setSelected(isSel ? null : e.key)}
+                style={({ pressed }) => [styles.entry, pressed && styles.pressed]}>
+                <EntryLine entry={e} />
+              </Pressable>
+              {isSel && (
+                <View style={styles.entryMore}>
+                  {e.type === 'event' && (
+                    <Text style={styles.muted}>Lagt inn av {e.event.name}</Text>
+                  )}
+                  {(e.type === 'late' || e.type === 'swap') && (
+                    <Text style={styles.muted}>Fra teamchatten</Text>
+                  )}
+                  {canDelete && (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Endre ${entryText(e)}`}
+                      onPress={() => {
+                        setError(null);
+                        setAdding(null);
+                        setEditing(`${day}:${e.key}`);
+                      }}
+                      style={({ pressed }) => [styles.editBtn, pressed && styles.pressed]}>
+                      <Text style={styles.editText}>Endre</Text>
+                    </Pressable>
+                  )}
+                  {canDelete && (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => remove(e)}
+                      style={({ pressed }) => [styles.delete, pressed && styles.pressed]}>
+                      <Text style={styles.deleteText}>Slett</Text>
+                    </Pressable>
+                  )}
+                </View>
+              )}
+            </View>
+          );
+        })}
+
+        {adding?.day === day && (
+          <AddForm
+            day={day}
+            today={today}
+            mode={adding.mode}
+            onMode={(mode) => setAdding({ day, mode })}
+            onCancel={() => setAdding(null)}
+            onEvent={async (e) => {
+              await addEventAndAnnounce(me, e);
+              setAdding(null);
+              setInfo('Lagt inn. Teamet får beskjed i chatten.');
+            }}
+            onAway={async (sub, to) => {
+              await addAbsence(me, { kind: 'fravaer', sub, from: day, to });
+              setAdding(null);
+              setInfo('Lagt inn. Teamet får beskjed i chatten.');
+            }}
+          />
+        )}
+      </Card>
 
       <Text style={styles.footer}>
-        Alle i teamet ser og kan legge inn. Det som er over, slettes av seg selv.
+        Prikkene viser hva som skjer: blå arrangement, lilla borte, rød syk, oransje sent eller
+        bytte. Det som er over, slettes av seg selv.
       </Text>
     </>
   );
 }
+
+const LETTERS = ['M', 'T', 'O', 'T', 'F', 'L', 'S'];
+const TONE: Record<EntryTone, string> = {
+  event: colors.primary,
+  away: colors.purple,
+  sick: colors.burgundy,
+  late: colors.urgent,
+};
 
 function NavButton({
   label,
@@ -326,34 +414,18 @@ function NavButton({
 }
 
 function EntryLine({ entry: e }: { entry: DayEntry }) {
-  if (e.type === 'event') {
-    return (
-      <View style={styles.line}>
-        <Text style={[styles.badge, styles.badgeEvent]}>{eventTime(e.event)}</Text>
-        <Text style={styles.lineText}>{e.event.title}</Text>
-      </View>
-    );
-  }
-  if (e.type === 'away') {
-    return (
-      <View style={styles.line}>
-        <Text style={[styles.badge, styles.badgeAway]}>{absenceName(e.abs)}</Text>
-        <Text style={styles.lineText}>{e.abs.name}</Text>
-      </View>
-    );
-  }
-  if (e.type === 'late') {
-    return (
-      <View style={styles.line}>
-        <Text style={[styles.badge, styles.badgeLate]}>{e.msg.sub}</Text>
-        <Text style={styles.lineText}>{e.msg.name} kommer sent</Text>
-      </View>
-    );
-  }
+  const p = entryParts(e);
+  const allDay = p.time === 'Hele dagen';
   return (
     <View style={styles.line}>
-      <Text style={[styles.badge, styles.badgeLate]}>Bytte</Text>
-      <Text style={styles.lineText}>{e.msg.name} vil bytte vakt</Text>
+      <Text style={[styles.time, allDay && styles.timeSmall]}>
+        {allDay ? 'Hele\ndagen' : p.time}
+      </Text>
+      <View style={[styles.bar, { backgroundColor: TONE[entryTone(e)] }]} />
+      <View style={{ flex: 1 }}>
+        <Text style={styles.lineText}>{p.title}</Text>
+        {p.sub !== '' && <Text style={styles.lineSub}>{p.sub}</Text>}
+      </View>
     </View>
   );
 }
@@ -668,6 +740,7 @@ export function AddForm({
 }
 
 const styles = StyleSheet.create({
+  weekCard: { gap: 10, paddingHorizontal: 10 },
   weekNav: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   nav: {
     width: 48,
@@ -675,19 +748,53 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.card,
-    ...shadow,
+    backgroundColor: colors.background,
   },
   navText: { fontSize: 28, fontWeight: '800', color: colors.link, marginTop: -3 },
-  weekTitle: { ...font.heading, color: colors.text, textAlign: 'center' },
-  link: { ...font.body, fontWeight: '700', color: colors.link, paddingVertical: 4 },
-  allWeek: { gap: 4, backgroundColor: colors.purpleBg },
-  allWeekTitle: { ...font.small, fontWeight: '700', color: colors.purple },
-  allWeekText: { ...font.body, color: colors.text },
-  day: { gap: 6 },
-  dayToday: { borderWidth: 2, borderColor: colors.primary },
-  dayHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  dayTitle: { flex: 1, ...font.heading, color: colors.text },
+  weekTitle: { ...font.heading, color: colors.heading, textAlign: 'center' },
+  weekRange: { ...font.small, color: colors.muted },
+  link: { ...font.small, fontWeight: '700', color: colors.link, paddingVertical: 4 },
+  days: { flexDirection: 'row', justifyContent: 'space-between' },
+  dayBtn: { flex: 1, maxWidth: 52, minHeight: 64, alignItems: 'center', gap: 5 },
+  dayPill: {
+    alignSelf: 'stretch',
+    minHeight: 56,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dayBtnOn: { backgroundColor: colors.brand },
+  dayBtnToday: { borderWidth: 1.5, borderColor: colors.primary },
+  dayLetter: { ...font.small, fontWeight: '700', color: colors.muted },
+  dayNum: { ...font.heading, fontWeight: '800', color: colors.text },
+  dayNumDim: { color: colors.muted },
+  dayNumToday: { color: colors.link },
+  onText: { color: colors.onPrimary },
+  dots: { flexDirection: 'row', gap: 3, height: 6 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  awayCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatars: { flexDirection: 'row' },
+  avatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 2,
+    borderColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: { ...font.small, fontWeight: '800' },
+  awayTitle: { ...font.body, fontWeight: '700', color: colors.text },
+  awayText: { ...font.small, color: colors.muted },
+  day: { gap: 0, paddingVertical: 6 },
+  dayHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingHorizontal: 4,
+  },
+  dayTitle: { flex: 1, ...font.body, fontWeight: '700', color: colors.muted },
   add: {
     minHeight: 44,
     paddingHorizontal: 12,
@@ -699,20 +806,14 @@ const styles = StyleSheet.create({
   },
   addText: { ...font.body, fontWeight: '700', color: colors.link },
   empty: { ...font.body, color: colors.muted },
-  entry: { minHeight: 44, justifyContent: 'center' },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
-  lineText: { flexShrink: 1, ...font.heading, fontWeight: '600', color: colors.text },
-  badge: {
-    ...font.small,
-    fontWeight: '700',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
-    overflow: 'hidden',
-  },
-  badgeEvent: { backgroundColor: colors.primarySoft, color: colors.primaryDark },
-  badgeAway: { backgroundColor: colors.purpleBg, color: colors.purple },
-  badgeLate: { backgroundColor: colors.warningBg, color: colors.amber },
+  entry: { minHeight: 48, justifyContent: 'center', paddingVertical: 10 },
+  entrySep: { borderTopWidth: 1, borderTopColor: colors.border },
+  line: { flexDirection: 'row', alignItems: 'stretch', gap: 12 },
+  time: { width: 46, ...font.small, fontWeight: '700', color: colors.muted, paddingTop: 2 },
+  timeSmall: { ...font.label, lineHeight: 16 },
+  bar: { width: 5, borderRadius: 3, minHeight: 36 },
+  lineText: { ...font.body, fontWeight: '700', color: colors.text },
+  lineSub: { ...font.small, color: colors.muted },
   entryMore: {
     flexDirection: 'row',
     alignItems: 'center',

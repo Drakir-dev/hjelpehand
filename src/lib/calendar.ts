@@ -207,3 +207,50 @@ export function eventAnnouncement(e: {
   const when = e.start === undefined ? days : `${days} kl. ${eventTime(e)}`;
   return `📌 ${e.title.trim()} · ${when}`;
 }
+
+/** Fargen på en linje i kalenderen (Rikard 11. des, skisse A): blå arrangement, lilla borte,
+ * burgunder syk, oransje kommer sent eller bytter vakt. */
+export type EntryTone = 'event' | 'away' | 'sick' | 'late';
+
+export function entryTone(e: DayEntry): EntryTone {
+  if (e.type === 'event') return 'event';
+  if (e.type === 'away') return e.abs.kind === 'syk' ? 'sick' : 'away';
+  return 'late';
+}
+
+/** Prikkene under en dag i ukestripa: én per farge, i fast rekkefølge, høyst tre. */
+export function dayDots(entries: DayEntry[]): EntryTone[] {
+  const has = new Set(entries.map(entryTone));
+  return (['event', 'away', 'sick', 'late'] as EntryTone[]).filter((t) => has.has(t)).slice(0, 3);
+}
+
+/** Én linje i dagens tidslinje: tid til venstre, tittel og en kort undertekst. */
+export function entryParts(e: DayEntry): { time: string; title: string; sub: string } {
+  switch (e.type) {
+    case 'event': {
+      const t = eventTime(e.event);
+      const to = e.event.to ? `til og med ${longDay(e.event.to).toLowerCase()}` : '';
+      return e.event.start === undefined
+        ? { time: 'Hele dagen', title: e.event.title, sub: to }
+        : { time: t.slice(0, 5), title: e.event.title, sub: t };
+    }
+    case 'away':
+      return {
+        time: 'Hele dagen',
+        title: `${e.abs.name} – ${absenceName(e.abs).toLowerCase()}`,
+        sub: e.abs.from === e.abs.to ? '' : `til og med ${longDay(e.abs.to).toLowerCase()}`,
+      };
+    case 'late':
+      return { time: e.msg.sub ?? '', title: `${e.msg.name} kommer sent`, sub: '' };
+    case 'swap':
+      return { time: '', title: `${e.msg.name} vil bytte vakt`, sub: 'Fra teamchatten' };
+  }
+}
+
+/** To bokstaver til den lille rundingen («Kari Nord» → «KN», «Ola» → «OL»). */
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
