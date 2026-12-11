@@ -10,8 +10,8 @@ import { STATUS_INFO, STATUS_ORDER } from '@/config/statuses';
 import type { ShownStatus, Status } from '@/lib/workDay';
 import { brandGradient } from '@/config/theme';
 import { font } from '@/config/typography';
-import { pickJingle, registerTap } from '@/lib/easterEgg';
-import { playJingle } from '@/lib/sound';
+import { pickJingle, registerTap, sixteenth } from '@/lib/easterEgg';
+import { playJingle, primeSpeech, speakDark } from '@/lib/sound';
 
 /** Kort tekst under knappene, så alle fire får plass på smale telefoner. */
 const SHORT: Record<Status, string> = {
@@ -63,14 +63,17 @@ export function TopBar({
   const ringSmall = unknown ? 'Status' : 'Du er';
   const ringWord = info.label;
 
-  // Påskeegg (Rikard 11. des): fem raske trykk på ringen spiller en av to 8-bit-melodier, og lyset
+  // Påskeegg (Rikard 11. des): fem raske trykk på ringen spiller en tilfeldig 8-bit-melodi, og lyset
   // farer rundt mens den spiller. Ringen er ingen knapp, så trykkene bytter aldri status.
   const taps = useRef<number[]>([]);
   const [party, setParty] = useState(false);
+  const [saying, setSaying] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
+      if (sayTimer.current) clearTimeout(sayTimer.current);
     },
     [],
   );
@@ -78,9 +81,25 @@ export function TopBar({
     const r = registerTap(taps.current, Date.now());
     taps.current = r.taps;
     if (!r.fire || party) return;
-    const seconds = playJingle(pickJingle()) || 7;
+    const jingle = pickJingle();
+    const speech = jingle.speech;
+    if (speech) primeSpeech();
+    const seconds = playJingle(jingle) || 7;
     setParty(true);
-    timer.current = setTimeout(() => setParty(false), seconds * 1000);
+    timer.current = setTimeout(() => {
+      setParty(false);
+      setSaying(null);
+    }, seconds * 1000);
+    if (speech) {
+      // Teksten vises stort uansett, så den kommer fram også uten talesyntese.
+      sayTimer.current = setTimeout(
+        () => {
+          speakDark(speech.text);
+          setSaying(speech.shown);
+        },
+        speech.at * sixteenth(jingle.bpm) * 1000,
+      );
+    }
   };
 
   return (
@@ -154,6 +173,11 @@ export function TopBar({
       </View>
       {children}
       {party && <Scanner />}
+      {saying && (
+        <View style={styles.say} pointerEvents="none" accessibilityLiveRegion="polite">
+          <Text style={styles.sayText}>{saying}</Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -221,4 +245,19 @@ const styles = StyleSheet.create({
   statusText: { color: LIGHT_TEXT, ...font.small, fontWeight: '600', textAlign: 'center' },
   statusTextOn: { color: '#FFFFFF', fontWeight: '800' },
   pressed: { opacity: 0.8 },
+  // Påskeegget «Den mørke herskeren»: beskjeden stort over statusknappene.
+  say: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    bottom: 18,
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: '#120000E6',
+    borderWidth: 2,
+    borderColor: '#FF2A1A',
+    alignItems: 'center',
+  },
+  sayText: { ...font.title, color: '#FFFFFF', textAlign: 'center' },
 });

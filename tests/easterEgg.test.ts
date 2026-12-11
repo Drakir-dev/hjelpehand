@@ -43,6 +43,7 @@ describe('8-bit-melodiene', () => {
       'wilhelm-tell',
       'cancan',
       'humlebien',
+      'hersker',
     ]);
     for (const j of JINGLES.slice(2)) {
       expect(jingleSeconds(j)).toBeGreaterThanOrEqual(8);
@@ -68,10 +69,18 @@ describe('8-bit-melodiene', () => {
     expect(bass[bass.length - 1].midi % 12).toBe(5);
   });
 
+  it('den mørke herskeren sier beskjeden etter fanfaren, og den vises stort', () => {
+    const j = JINGLES.find((x) => x.id === 'hersker')!;
+    expect(j.speech?.shown).toBe('Du er utvalgt til å bake kake!');
+    const s16 = 60 / j.bpm / 4;
+    expect(j.speech!.at * s16).toBeGreaterThan(3);
+    expect(jingleSeconds(j) - j.speech!.at * s16).toBeGreaterThan(3);
+  });
+
   it('velger alle melodiene', () => {
     expect(pickJingle(0).id).toBe('natt');
-    expect(pickJingle(0.99).id).toBe('humlebien');
-    const seen = new Set([0, 0.2, 0.34, 0.5, 0.67, 0.84].map((r) => pickJingle(r).id));
-    expect(seen.size).toBe(6);
+    expect(pickJingle(0.99).id).toBe('hersker');
+    const seen = new Set([0, 1, 2, 3, 4, 5, 6].map((i) => pickJingle((i + 0.5) / 7).id));
+    expect(seen.size).toBe(7);
   });
 });
