@@ -42,12 +42,18 @@ const monthRef = (team: string, month: string) => doc(db, 'teams', team, 'chat',
 function msgsFrom(month: string, data: Record<string, unknown> | undefined): ChatMsg[] {
   const list = Array.isArray(data?.msgs) ? (data!.msgs as unknown[]) : [];
   const reacts = (data?.reacts ?? {}) as Record<string, unknown>;
+  const votes = (data?.votes ?? {}) as Record<string, unknown>;
   const ordnet = (data?.ordnet ?? {}) as Record<string, unknown>;
   return list
     .map((r, index) => {
       const id = (r as { id?: unknown } | null)?.id;
       const key = typeof id === 'string' ? id : '';
-      return toChatMsg(month, r, { reacts: reacts[key], ordnet: ordnet[key], index });
+      return toChatMsg(month, r, {
+        reacts: reacts[key],
+        ordnet: ordnet[key],
+        votes: votes[key],
+        index,
+      });
     })
     .filter((m): m is ChatMsg => m !== null);
 }
@@ -98,6 +104,7 @@ export function sendChatNow(
     sub?: string;
     re?: string;
     to?: string[];
+    opts?: string[];
   },
 ): { id: string; done: Promise<void> } {
   const msg: Record<string, unknown> = { id: newMsgId(), uid, name, at: Timestamp.now() };
@@ -107,6 +114,7 @@ export function sendChatNow(
   if (content.sub) msg.sub = content.sub;
   if (content.re && !content.kind) msg.re = content.re;
   if (content.to?.length && !content.kind) msg.to = content.to;
+  if (content.kind === 'avstemning' && content.opts) msg.opts = content.opts.map((o) => o.trim());
   const month = monthOf(workDayFor());
   const id = msg.id as string;
   const done = setDoc(monthRef(team, month), { msgs: arrayUnion(msg) }, { merge: true }).then(() =>
@@ -118,9 +126,25 @@ export function sendChatNow(
 /** Som `sendChatNow`, men venter til meldingen er sendt. */
 export function sendChat(
   sender: Sender,
-  content: { text?: string; kind?: ChatKind; day?: string; sub?: string; re?: string },
+  content: {
+    text?: string;
+    kind?: ChatKind;
+    day?: string;
+    sub?: string;
+    re?: string;
+    opts?: string[];
+  },
 ) {
   return sendChatNow(sender, content).done;
+}
+
+/** Min stemme i en avstemning (plassen til valget, null = fjern). Gir ikke varsel. */
+export function voteInPoll(team: string, uid: string, msg: ChatMsg, choice: number | null) {
+  return updateDoc(monthRef(team, msg.month), {
+    [`votes.${msg.id}.${uid}`]: choice ?? deleteField(),
+    // Reglene trenger å vite hvilken avstemning som endres.
+    voteMsg: msg.id,
+  });
 }
 
 /** Min reaksjon på en melding (null = fjern). Gir ikke varsel. */

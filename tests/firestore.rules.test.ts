@@ -2047,3 +2047,60 @@ describe('faste teammøter (Rikard 11. des)', () => {
     );
   });
 });
+
+describe('teamchat: avstemning', () => {
+  const MONTH = '2026-12';
+  const chatRef = (uid: string) => doc(db(uid), 'teams', TEAM, 'chat', MONTH);
+  const poll = (extra: Record<string, unknown> = {}) => ({
+    id: 'poll12345',
+    uid: 'kari',
+    name: 'Kari',
+    at: Timestamp.now(),
+    kind: 'avstemning',
+    text: 'Pizza fredag?',
+    opts: ['Ja', 'Nei'],
+    ...extra,
+  });
+  const send = (m: Record<string, unknown>) =>
+    setDoc(chatRef('kari'), { msgs: arrayUnion(m) }, { merge: true });
+
+  it('avstemning: spørsmål og 2–4 korte svar', async () => {
+    await join('kari');
+    await assertSucceeds(send(poll()));
+    await assertSucceeds(send(poll({ id: 'poll22222', opts: ['A', 'B', 'C', 'D'] })));
+    await assertFails(send(poll({ id: 'poll33333', opts: ['Ja'] })));
+    await assertFails(send(poll({ id: 'poll44444', opts: ['A', 'B', 'C', 'D', 'E'] })));
+    await assertFails(send(poll({ id: 'poll55555', opts: ['Ja', 'x'.repeat(31)] })));
+    await assertFails(send(poll({ id: 'poll66666', opts: ['Ja', '01019912345'] })));
+    const { text: _t, ...noText } = poll({ id: 'poll77777' });
+    await assertFails(send(noText));
+    await assertFails(send(poll({ id: 'poll88888', opts: ['Ja', 3] })));
+    // Svar bare i avstemninger.
+    await assertFails(
+      send({
+        id: 'tekst1234',
+        uid: 'kari',
+        name: 'Kari',
+        at: Timestamp.now(),
+        text: 'Hei',
+        opts: ['A', 'B'],
+      }),
+    );
+  });
+
+  it('stemme: bare min egen, tall 0–3, kan angres', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    await send(poll());
+    const id = 'poll12345';
+    await assertSucceeds(updateDoc(chatRef('ola'), { [`votes.${id}.ola`]: 1, voteMsg: id }));
+    await assertSucceeds(updateDoc(chatRef('ola'), { [`votes.${id}.ola`]: 0, voteMsg: id }));
+    await assertFails(updateDoc(chatRef('ola'), { [`votes.${id}.kari`]: 0, voteMsg: id }));
+    await assertFails(updateDoc(chatRef('ola'), { [`votes.${id}.ola`]: 4, voteMsg: id }));
+    await assertFails(updateDoc(chatRef('ola'), { [`votes.${id}.ola`]: 'ja', voteMsg: id }));
+    await assertFails(updateDoc(chatRef('ola'), { [`votes.${id}.ola`]: 1, voteMsg: 'annen1234' }));
+    await assertSucceeds(
+      updateDoc(chatRef('ola'), { [`votes.${id}.ola`]: deleteField(), voteMsg: id }),
+    );
+  });
+});

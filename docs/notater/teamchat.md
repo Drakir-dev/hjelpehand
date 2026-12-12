@@ -188,3 +188,11 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   når teksten endres). Reglene: `validChatMsg` og `validChatEdit`. Logikk i `src/lib/mentions.ts`.
 - Varsel: de nevnte får eget varsel «💬 Kari til deg» uansett varselvalg, unntatt «Aldri», også
   når de er borte (`planChatPush` → `direct`). De får ikke i tillegg det vanlige varselet.
+
+## Avstemning (12. des)
+- Rund knapp med søyle-ikon til venstre for skrivefeltet → spørsmål + 2–4 svar (maks 30 tegn hver).
+  Meldingen har `kind: 'avstemning'`, spørsmålet i `text` og svarene i `opts`.
+- Stemmer i månedsdokumentet: `votes.{meldings-id}.{uid}` = plassen til svaret (0–3), med `voteMsg`
+  for reglene (som reaksjoner). Trykk på eget svar igjen = angre. Alle ser hvem som har stemt hva.
+- Varsel som vanlig melding («📊 Kari spør teamet»), ikke som «viktig» (fravær/bytte).
+- Logikk i `src/lib/poll.ts` med tester.

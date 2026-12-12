@@ -73,7 +73,8 @@ export const CHAT_MAX_AGE_MS = 3 * 60 * 1000;
 const short = (s: string, n = 120) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 /** Viktig = fravær, syk, vaktbytte og «kommer sent». */
-export const isImportant = (i: ChatItem) => i.type === 'abs' || !!i.msg.kind;
+export const isImportant = (i: ChatItem) =>
+  i.type === 'abs' || i.msg.kind === 'bytte' || i.msg.kind === 'sent';
 
 export function chatText(i: ChatItem, now: Date): { title: string; body: string; tag: string } {
   const today = workDayFor(now);
@@ -102,6 +103,9 @@ export function chatText(i: ChatItem, now: Date): { title: string; body: string;
       body: `${m.day ? dayLabel(m.day, today) : ''}, ca. ${m.sub ?? ''}`,
       tag,
     };
+  }
+  if (m.kind === 'avstemning') {
+    return { title: `📊 ${m.name} spør teamet`, body: short(m.text ?? ''), tag };
   }
   return { title: `💬 ${m.name}`, body: short(m.text ?? ''), tag };
 }
