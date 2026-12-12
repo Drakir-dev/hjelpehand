@@ -14,24 +14,24 @@ import { reportListenError } from './connection';
 import { db } from './firebaseApp';
 import { validPhoto } from './photo';
 
-export function useTeamPhotos(team: string): Record<string, string> {
+/** Teamets bilder. `enabled = false` (venter på godkjenning) lytter ikke, reglene ville nekte. */
+export function useTeamPhotos(team: string, enabled = true): Record<string, string> {
   const [photos, setPhotos] = useState<Record<string, string>>({});
-  useEffect(
-    () =>
-      onSnapshot(
-        collection(db, 'teams', team, 'photos'),
-        (snap) => {
-          const out: Record<string, string> = {};
-          for (const d of snap.docs) {
-            const img = d.data().img;
-            if (validPhoto(img)) out[d.id] = img;
-          }
-          setPhotos(out);
-        },
-        reportListenError,
-      ),
-    [team],
-  );
+  useEffect(() => {
+    if (!enabled) return;
+    return onSnapshot(
+      collection(db, 'teams', team, 'photos'),
+      (snap) => {
+        const out: Record<string, string> = {};
+        for (const d of snap.docs) {
+          const img = d.data().img;
+          if (validPhoto(img)) out[d.id] = img;
+        }
+        setPhotos(out);
+      },
+      reportListenError,
+    );
+  }, [team, enabled]);
   return photos;
 }
 

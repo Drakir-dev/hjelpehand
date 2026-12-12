@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { HomeScreen } from '@/components/HomeScreen';
+import { TeamPhotos } from '@/components/PhotoContext';
 import { PendingScreen } from '@/components/PendingScreen';
 import { colors } from '@/components/ui';
 import { WelcomeScreen } from '@/components/WelcomeScreen';
@@ -76,7 +77,11 @@ export default function StartScreen() {
     return <PendingScreen uid={uid} membership={phase.membership} onChanged={refresh} />;
   }
 
-  return <HomeScreen uid={uid} membership={phase.membership} onLeft={refresh} />;
+  return (
+    <TeamPhotos team={phase.membership.teamCode} enabled={!phase.membership.pending}>
+      <HomeScreen uid={uid} membership={phase.membership} onLeft={refresh} />
+    </TeamPhotos>
+  );
 }
 
 const styles = StyleSheet.create({

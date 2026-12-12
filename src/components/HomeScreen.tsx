@@ -25,7 +25,6 @@ import { PlanPanel } from '@/components/PlanPanel';
 import { PlanTabs, type PlanTab } from '@/components/PlanTeam';
 import { PlanPrompt } from '@/components/PlanPrompt';
 import { NewsBand } from '@/components/NewsBand';
-import { PhotoProvider } from '@/components/PhotoContext';
 import { PushControl } from '@/components/PushControl';
 import { SettingsPanel } from '@/components/SettingsPanel';
 import { BottomNav, NAV_GAP, NAV_HEIGHT, type NavTab } from '@/components/BottomNav';
@@ -37,7 +36,6 @@ import { newsItems } from '@/lib/newsBand';
 import { markDipsChecked, useDipsCheck } from '@/lib/dipsStore';
 import { removeEvent, useTeamEvents } from '@/lib/calendarStore';
 import { monthOf, timeline, unreadCount } from '@/lib/chat';
-import { useTeamPhotos } from '@/lib/photoStore';
 import { useAbsences, useChatMonths, useChatSeen } from '@/lib/chatStore';
 import {
   resetForNewDay,
@@ -129,7 +127,6 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   const absences = useAbsences(team);
   const dipsCheck = useDipsCheck(team);
   const chatSeen = useChatSeen(team, uid);
-  const photos = useTeamPhotos(team);
   const chatUnread =
     chatSeen.seen === null
       ? 0
@@ -286,26 +283,24 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
 
   if (showChat) {
     return (
-      <PhotoProvider photos={photos}>
-        <ChatScreen
-          team={team}
-          uid={uid}
-          name={me.displayName}
-          isAdmin={membership.isAdmin}
-          today={today}
-          onSeen={chatSeen.markSeen}
-          lastSeen={chatSeen.seen}
-          names={Object.fromEntries(members.map((m) => [m.uid, m.displayName]))}
-          personColors={Object.fromEntries(members.map((m) => [m.uid, m.color ?? '']))}
-          onSetStatus={(st) => {
-            tapFeedback();
-            return setMyStatus(team, uid, st);
-          }}
-          onOpenCalendar={openTeamPlan}
-          navSpace={navSpace}
-          bottomNav={bottomNav}
-        />
-      </PhotoProvider>
+      <ChatScreen
+        team={team}
+        uid={uid}
+        name={me.displayName}
+        isAdmin={membership.isAdmin}
+        today={today}
+        onSeen={chatSeen.markSeen}
+        lastSeen={chatSeen.seen}
+        names={Object.fromEntries(members.map((m) => [m.uid, m.displayName]))}
+        personColors={Object.fromEntries(members.map((m) => [m.uid, m.color ?? '']))}
+        onSetStatus={(st) => {
+          tapFeedback();
+          return setMyStatus(team, uid, st);
+        }}
+        onOpenCalendar={openTeamPlan}
+        navSpace={navSpace}
+        bottomNav={bottomNav}
+      />
     );
   }
 
@@ -329,284 +324,280 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   );
 
   return (
-    <PhotoProvider photos={photos}>
-      <SafeAreaView style={styles.safe} edges={['left', 'right']}>
-        {alerts.banner && (
-          <AlertBanner
-            banner={alerts.banner}
-            onPress={() => {
-              alerts.dismiss();
-              scrollRef.current?.scrollTo({ y: 0, animated: true });
-            }}
-          />
-        )}
-        <ScrollView
-          ref={scrollRef}
-          contentContainerStyle={[styles.scroll, { paddingBottom: navSpace + 32 }]}>
-          {showSettings ? (
-            <View style={[styles.column, { paddingTop: insets.top + 20 }]}>
-              <ConnectionBanner problem={problem} onReload={onLeft} />
-              <SettingsPanel
-                key={menyKey}
-                team={team}
-                teamName={membership.teamName}
-                uid={uid}
-                currentName={me.displayName}
-                currentPhone={me.phone}
-                currentColor={me.color}
-                recoveryCode={recoveryCode}
-                onTestAlert={alerts.test}
-                places={places}
-                isAdmin={membership.isAdmin}
-                members={members}
-                meetings={meetings}
-                onAddPlace={(name) => addPlace(team, uid, name, places)}
-                now={now}
-                onLeft={onLeft}
-                onPageChange={() => scrollRef.current?.scrollTo({ y: 0, animated: false })}
-              />
-            </View>
-          ) : showPlan ? (
-            // Min plan er en egen side med bare planene (Rikard 10. des), som Meny.
-            <View style={[styles.column, { paddingTop: insets.top + 20 }]}>
-              <ConnectionBanner problem={problem} onReload={onLeft} />
-              {planPrompt}
-              <PlanPanel
-                team={team}
-                uid={uid}
-                items={myPlan}
-                meetings={meetings}
-                onSkipMeeting={onSkipMeeting}
-                places={places}
-                today={today}
-                myPlace={me.place}
-                onAddPlace={(name) => addPlace(team, uid, name, places)}
-                tabs={<PlanTabs tab={planTab} onTab={setPlanTab} />}
-                teamDay={
-                  planTab === 'team'
-                    ? (d) =>
-                        withTeamMeetings(
-                          d,
-                          dayEntries(
-                            d,
-                            events,
-                            absences.filter((a) => a.to >= today),
-                            chatMsgs,
-                          ),
-                          // Møtene jeg deltar på står allerede i planen min; bare de jeg har
-                          // valgt bort vises som teamlinje («du deltar ikke»).
-                          meetings.filter((m) => mySkipped.has(m.id)),
-                          mySkipped,
-                        )
-                    : undefined
-                }
-                isAdmin={membership.isAdmin}
-                myName={me.displayName}
-                now={now}
-              />
-            </View>
-          ) : (
-            <>
-              <View style={styles.top}>
-                <TopBar
-                  name={me.displayName}
-                  teamName={membership.teamName}
-                  placeText={placeNameFrom(places, me.place)}
-                  placeOpen={showPlace}
-                  shown={myShown}
-                  onPlace={() => setShowPlace((v) => !v)}
-                  onStatus={(st) => write(() => setMyStatus(team, uid, st))}
-                  topInset={insets.top}>
-                  {myShown === 'usikker' && (
-                    <View style={styles.staleRow}>
-                      <Text style={styles.stale}>
-                        Velg status over, eller trykk Ja hvis du fortsatt er{' '}
-                        {STATUS_INFO[me.status].label}.
-                      </Text>
-                      <Pressable
-                        accessibilityRole="button"
-                        onPress={() => write(() => setMyStatus(team, uid, me.status))}
-                        style={({ pressed }) => [styles.staleYes, pressed && { opacity: 0.8 }]}>
-                        <Text style={styles.staleYesText}>Ja</Text>
-                      </Pressable>
-                    </View>
-                  )}
-                </TopBar>
-                <NewsBand
-                  items={newsItems(dipsCheck, todayEntries, now)}
-                  justSaved={
-                    dipsCheck?.uid === uid &&
-                    dipsCheck.count === 0 &&
-                    now.getTime() - dipsCheck.at.getTime() < 60_000
-                  }
-                  onOpen={openTeamPlan}
-                  onDipsNone={() => write(() => markDipsChecked(team, uid, me.displayName, 0))}
-                />
-              </View>
-
-              <View style={styles.column}>
-                <ConnectionBanner problem={problem} onReload={onLeft} />
-
-                <WaitingMembers team={team} waiting={waiting} now={now} />
-
-                {oldMe && (
-                  <OldMeCard
-                    old={oldMe}
-                    now={now}
-                    onRecover={(code) => recoverAccount(team, code, uid)}
-                    onNo={() => addNotMe(oldMe.uid)}
-                  />
-                )}
-
-                {showPlace && (
-                  <Card>
-                    <SectionLabel>Hvor er du?</SectionLabel>
-                    <PlaceButtons
-                      places={places}
-                      current={me.place}
-                      rooms={false}
-                      onSelect={(p) => write(() => setMyPlace(team, uid, p))}
-                      onAdd={async (name) => {
-                        const id = await addPlace(team, uid, name, places);
-                        await setMyPlace(team, uid, id);
-                      }}
-                    />
-                    <BigButton
-                      title="Ferdig"
-                      variant="secondary"
-                      onPress={() => setShowPlace(false)}
-                    />
-                  </Card>
-                )}
-
-                {planPrompt}
-
-                <PushControl team={team} uid={uid} variant="prompt" />
-
-                {error && <Text style={styles.error}>{error}</Text>}
-
-                <HelpSection
-                  team={team}
-                  uid={uid}
-                  me={me}
-                  members={members.map(withOffer)}
-                  requests={requests}
-                  places={places}
-                  now={now}
-                  askTarget={askTarget}
-                  onClearTarget={() => setAskTarget(null)}
-                  hidden={hidden.hidden}
-                  onHide={(id) => {
-                    hidden.hide(id);
-                    alerts.dismiss();
-                  }}
-                  onShowHidden={hidden.showAll}
-                  isAdmin={membership.isAdmin}
-                  offDuty={myShown === 'ikke_pa_jobb'}
-                  onStart={() => {
-                    // Første gang (eller sted «Annet»): spør hvor man er med en gang.
-                    if (me.place === 'annet') setShowPlace(true);
-                    write(() => setMyStatus(team, uid, 'ledig'));
-                  }}
-                  onSetPlace={(p) => setMyPlace(team, uid, p)}
-                  onAddPlace={(name) => addPlace(team, uid, name, places)}
-                  onSetStatus={(st) => {
-                    tapFeedback();
-                    return setMyStatus(team, uid, st);
-                  }}
-                  onSetCanTake={(n) => setMyCanTake(team, uid, n)}
-                  onSetCanHelp={(on) => setMyCanHelp(team, uid, on)}
-                  onAskMember={(memberUid, name) => {
-                    setAskTarget({ uid: memberUid, name, offer: true });
-                    scrollRef.current?.scrollTo({ y: 0, animated: true });
-                  }}
-                />
-
-                <FreeNow
-                  free={shownMembers.filter(
-                    (m) => m.uid !== uid && shownStatus(m, now) === 'ledig',
-                  )}
-                  places={places}
-                  onOpen={(m) => setOpenUid(m.uid)}
-                />
-
-                {/* «Alle kolleger» er lukket til man åpner den (skisse F, Rikard 10. des). */}
-                <Pressable
-                  accessibilityRole="button"
-                  aria-expanded={showAll}
-                  onPress={() => setShowAll((v) => !v)}
-                  style={({ pressed }) => [styles.allHead, pressed && { opacity: 0.85 }]}>
-                  <View style={styles.flex}>
-                    <Text style={styles.allTitle} accessibilityRole="header">
-                      Alle kolleger <Text style={styles.allCount}>({others.length})</Text>
-                    </Text>
-                    {summary.length > 0 && (
-                      <Text style={styles.allSummary}>
-                        {summary.map((p, i) => (
-                          <Text key={p.status}>
-                            {i > 0 && ' · '}
-                            <Text
-                              style={
-                                p.status === 'ledig'
-                                  ? styles.sumFree
-                                  : p.status === 'opptatt'
-                                    ? styles.sumBusy
-                                    : undefined
-                              }>
-                              {p.text}
-                            </Text>
-                          </Text>
-                        ))}
-                      </Text>
-                    )}
-                  </View>
-                  <View style={styles.chevron}>
-                    <Text style={styles.chevronText}>{showAll ? '▴' : '▾'}</Text>
-                  </View>
-                </Pressable>
-                {showAll && (
-                  <Card style={styles.listCard}>
-                    <ColleagueList
-                      members={shownMembers}
-                      tab="alle"
-                      onTab={() => {}}
-                      showTabs={false}
-                      places={places}
-                      myUid={uid}
-                      now={now}
-                      planText={planText}
-                      onOpen={(m) => setOpenUid(m.uid)}
-                    />
-                  </Card>
-                )}
-              </View>
-            </>
-          )}
-        </ScrollView>
-        <ColleagueCard
-          member={openUid ? (members.find((m) => m.uid === openUid) ?? null) : null}
-          places={places}
-          now={now}
-          planLines={
-            openUid
-              ? restOfDayLines(
-                  plan.filter((i) => i.uid === openUid),
-                  today,
-                  nowMin,
-                )
-              : []
-          }
-          onAsk={askColleague}
-          askHint={
-            myShown === 'ikke_pa_jobb'
-              ? 'Start vakten din for å kunne spørre om hjelp.'
-              : 'Du har allerede en forespørsel ute.'
-          }
-          onClose={() => setOpenUid(null)}
+    <SafeAreaView style={styles.safe} edges={['left', 'right']}>
+      {alerts.banner && (
+        <AlertBanner
+          banner={alerts.banner}
+          onPress={() => {
+            alerts.dismiss();
+            scrollRef.current?.scrollTo({ y: 0, animated: true });
+          }}
         />
-        {bottomNav}
-      </SafeAreaView>
-    </PhotoProvider>
+      )}
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={[styles.scroll, { paddingBottom: navSpace + 32 }]}>
+        {showSettings ? (
+          <View style={[styles.column, { paddingTop: insets.top + 20 }]}>
+            <ConnectionBanner problem={problem} onReload={onLeft} />
+            <SettingsPanel
+              key={menyKey}
+              team={team}
+              teamName={membership.teamName}
+              uid={uid}
+              currentName={me.displayName}
+              currentPhone={me.phone}
+              currentColor={me.color}
+              recoveryCode={recoveryCode}
+              onTestAlert={alerts.test}
+              places={places}
+              isAdmin={membership.isAdmin}
+              members={members}
+              meetings={meetings}
+              onAddPlace={(name) => addPlace(team, uid, name, places)}
+              now={now}
+              onLeft={onLeft}
+              onPageChange={() => scrollRef.current?.scrollTo({ y: 0, animated: false })}
+            />
+          </View>
+        ) : showPlan ? (
+          // Min plan er en egen side med bare planene (Rikard 10. des), som Meny.
+          <View style={[styles.column, { paddingTop: insets.top + 20 }]}>
+            <ConnectionBanner problem={problem} onReload={onLeft} />
+            {planPrompt}
+            <PlanPanel
+              team={team}
+              uid={uid}
+              items={myPlan}
+              meetings={meetings}
+              onSkipMeeting={onSkipMeeting}
+              places={places}
+              today={today}
+              myPlace={me.place}
+              onAddPlace={(name) => addPlace(team, uid, name, places)}
+              tabs={<PlanTabs tab={planTab} onTab={setPlanTab} />}
+              teamDay={
+                planTab === 'team'
+                  ? (d) =>
+                      withTeamMeetings(
+                        d,
+                        dayEntries(
+                          d,
+                          events,
+                          absences.filter((a) => a.to >= today),
+                          chatMsgs,
+                        ),
+                        // Møtene jeg deltar på står allerede i planen min; bare de jeg har
+                        // valgt bort vises som teamlinje («du deltar ikke»).
+                        meetings.filter((m) => mySkipped.has(m.id)),
+                        mySkipped,
+                      )
+                  : undefined
+              }
+              isAdmin={membership.isAdmin}
+              myName={me.displayName}
+              now={now}
+            />
+          </View>
+        ) : (
+          <>
+            <View style={styles.top}>
+              <TopBar
+                name={me.displayName}
+                teamName={membership.teamName}
+                placeText={placeNameFrom(places, me.place)}
+                placeOpen={showPlace}
+                shown={myShown}
+                onPlace={() => setShowPlace((v) => !v)}
+                onStatus={(st) => write(() => setMyStatus(team, uid, st))}
+                topInset={insets.top}>
+                {myShown === 'usikker' && (
+                  <View style={styles.staleRow}>
+                    <Text style={styles.stale}>
+                      Velg status over, eller trykk Ja hvis du fortsatt er{' '}
+                      {STATUS_INFO[me.status].label}.
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => write(() => setMyStatus(team, uid, me.status))}
+                      style={({ pressed }) => [styles.staleYes, pressed && { opacity: 0.8 }]}>
+                      <Text style={styles.staleYesText}>Ja</Text>
+                    </Pressable>
+                  </View>
+                )}
+              </TopBar>
+              <NewsBand
+                items={newsItems(dipsCheck, todayEntries, now)}
+                justSaved={
+                  dipsCheck?.uid === uid &&
+                  dipsCheck.count === 0 &&
+                  now.getTime() - dipsCheck.at.getTime() < 60_000
+                }
+                onOpen={openTeamPlan}
+                onDipsNone={() => write(() => markDipsChecked(team, uid, me.displayName, 0))}
+              />
+            </View>
+
+            <View style={styles.column}>
+              <ConnectionBanner problem={problem} onReload={onLeft} />
+
+              <WaitingMembers team={team} waiting={waiting} now={now} />
+
+              {oldMe && (
+                <OldMeCard
+                  old={oldMe}
+                  now={now}
+                  onRecover={(code) => recoverAccount(team, code, uid)}
+                  onNo={() => addNotMe(oldMe.uid)}
+                />
+              )}
+
+              {showPlace && (
+                <Card>
+                  <SectionLabel>Hvor er du?</SectionLabel>
+                  <PlaceButtons
+                    places={places}
+                    current={me.place}
+                    rooms={false}
+                    onSelect={(p) => write(() => setMyPlace(team, uid, p))}
+                    onAdd={async (name) => {
+                      const id = await addPlace(team, uid, name, places);
+                      await setMyPlace(team, uid, id);
+                    }}
+                  />
+                  <BigButton
+                    title="Ferdig"
+                    variant="secondary"
+                    onPress={() => setShowPlace(false)}
+                  />
+                </Card>
+              )}
+
+              {planPrompt}
+
+              <PushControl team={team} uid={uid} variant="prompt" />
+
+              {error && <Text style={styles.error}>{error}</Text>}
+
+              <HelpSection
+                team={team}
+                uid={uid}
+                me={me}
+                members={members.map(withOffer)}
+                requests={requests}
+                places={places}
+                now={now}
+                askTarget={askTarget}
+                onClearTarget={() => setAskTarget(null)}
+                hidden={hidden.hidden}
+                onHide={(id) => {
+                  hidden.hide(id);
+                  alerts.dismiss();
+                }}
+                onShowHidden={hidden.showAll}
+                isAdmin={membership.isAdmin}
+                offDuty={myShown === 'ikke_pa_jobb'}
+                onStart={() => {
+                  // Første gang (eller sted «Annet»): spør hvor man er med en gang.
+                  if (me.place === 'annet') setShowPlace(true);
+                  write(() => setMyStatus(team, uid, 'ledig'));
+                }}
+                onSetPlace={(p) => setMyPlace(team, uid, p)}
+                onAddPlace={(name) => addPlace(team, uid, name, places)}
+                onSetStatus={(st) => {
+                  tapFeedback();
+                  return setMyStatus(team, uid, st);
+                }}
+                onSetCanTake={(n) => setMyCanTake(team, uid, n)}
+                onSetCanHelp={(on) => setMyCanHelp(team, uid, on)}
+                onAskMember={(memberUid, name) => {
+                  setAskTarget({ uid: memberUid, name, offer: true });
+                  scrollRef.current?.scrollTo({ y: 0, animated: true });
+                }}
+              />
+
+              <FreeNow
+                free={shownMembers.filter((m) => m.uid !== uid && shownStatus(m, now) === 'ledig')}
+                places={places}
+                onOpen={(m) => setOpenUid(m.uid)}
+              />
+
+              {/* «Alle kolleger» er lukket til man åpner den (skisse F, Rikard 10. des). */}
+              <Pressable
+                accessibilityRole="button"
+                aria-expanded={showAll}
+                onPress={() => setShowAll((v) => !v)}
+                style={({ pressed }) => [styles.allHead, pressed && { opacity: 0.85 }]}>
+                <View style={styles.flex}>
+                  <Text style={styles.allTitle} accessibilityRole="header">
+                    Alle kolleger <Text style={styles.allCount}>({others.length})</Text>
+                  </Text>
+                  {summary.length > 0 && (
+                    <Text style={styles.allSummary}>
+                      {summary.map((p, i) => (
+                        <Text key={p.status}>
+                          {i > 0 && ' · '}
+                          <Text
+                            style={
+                              p.status === 'ledig'
+                                ? styles.sumFree
+                                : p.status === 'opptatt'
+                                  ? styles.sumBusy
+                                  : undefined
+                            }>
+                            {p.text}
+                          </Text>
+                        </Text>
+                      ))}
+                    </Text>
+                  )}
+                </View>
+                <View style={styles.chevron}>
+                  <Text style={styles.chevronText}>{showAll ? '▴' : '▾'}</Text>
+                </View>
+              </Pressable>
+              {showAll && (
+                <Card style={styles.listCard}>
+                  <ColleagueList
+                    members={shownMembers}
+                    tab="alle"
+                    onTab={() => {}}
+                    showTabs={false}
+                    places={places}
+                    myUid={uid}
+                    now={now}
+                    planText={planText}
+                    onOpen={(m) => setOpenUid(m.uid)}
+                  />
+                </Card>
+              )}
+            </View>
+          </>
+        )}
+      </ScrollView>
+      <ColleagueCard
+        member={openUid ? (members.find((m) => m.uid === openUid) ?? null) : null}
+        places={places}
+        now={now}
+        planLines={
+          openUid
+            ? restOfDayLines(
+                plan.filter((i) => i.uid === openUid),
+                today,
+                nowMin,
+              )
+            : []
+        }
+        onAsk={askColleague}
+        askHint={
+          myShown === 'ikke_pa_jobb'
+            ? 'Start vakten din for å kunne spørre om hjelp.'
+            : 'Du har allerede en forespørsel ute.'
+        }
+        onClose={() => setOpenUid(null)}
+      />
+      {bottomNav}
+    </SafeAreaView>
   );
 }
 
