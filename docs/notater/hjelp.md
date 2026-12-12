@@ -161,3 +161,8 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   samme navn og 1–80 tegn uten fødselsnummer. Selve forespørselen endres ikke: den lever kort,
   og hjelpere kan allerede ha svart «Jeg kommer». Slett og send på nytt i stedet.
 - Egne steder kan få nytt navn under Meny → Steder (`renamePlace`, samme id, bare `name`).
+
+## Ansikter på forespørselskortet (12. des)
+- «Trenger hjelp nå» viser rundingen/bildet til den som spør ved navnet, og små rundinger
+  for de som allerede kommer. Min egen forespørsel viser rundingene til de som kommer øverst.
+- Bruker `Avatar uid=` (profilbilde fra `photos/{uid}`, ellers forbokstaver i personens farge).
