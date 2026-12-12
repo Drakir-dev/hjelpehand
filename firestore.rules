@@ -541,6 +541,20 @@ service cloud.firestore {
       // «Sett av N» i chatten (Rikard 10. des, bare antall): når hver person sist hadde chatten
       // åpen. Ett dokument per person (id = uid) med bare servertid, aldri hva man har lest.
       // Eget dokument for dette, så `updatedAt` i medlemsdokumentet (status-alder) ikke endres.
+      // Profilbilde (Rikard 12. des): lite JPEG som data-adresse (Storage krever betalt plan).
+      // Hver skriver bare sitt eget; admin kan fjerne et bilde som ikke hører hjemme.
+      match /photos/{uid} {
+        allow read: if isMember(team);
+        allow create, update: if isMember(team)
+          && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['img', 'at'])
+          && request.resource.data.img is string
+          && request.resource.data.img.size() <= 60000
+          && request.resource.data.img.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')
+          && request.resource.data.at == request.time;
+        allow delete: if signedIn() && (uid == request.auth.uid || isAdmin(team));
+      }
+
       match /chatSeen/{uid} {
         allow read: if isMember(team);
         allow create, update: if isMember(team)

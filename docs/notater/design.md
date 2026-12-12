@@ -134,3 +134,10 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   appen på nytt. Bare på nett; Expo Go følger telefonen.
 - Chat: hurtigknappene (Syk, Fravær, Bytte vakt, Forsinket) skjules mens man skriver, og står to
   og to ved Stor/Større, så «Forsinket» ikke deles.
+
+## Profilbilde i rundingen (Rikard 12. des)
+- Meny › «Navn, farge og telefon» › «Bildet ditt»: «Ta bilde» (telefonen tilbyr kamera eller
+  bildebibliotek), «Bytt bilde», «Fjern bildet». Tekst: alle i teamet ser bildet; ingen pasienter
+  eller pasientpapirer i bakgrunnen. Rikard: «noe av poenget at alle skal se bildet».
+- `Avatar` (ui.tsx) tar `uid` og viser bildet fra `PhotoContext` (lytter én gang i HomeScreen),
+  ellers forbokstavene i egen farge. Statusringen er som før.

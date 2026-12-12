@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Platform,
   Pressable,
   StyleSheet,
@@ -13,6 +14,7 @@ import {
 } from 'react-native';
 
 import { Icon } from '@/components/icons';
+import { usePhoto } from '@/components/PhotoContext';
 import { callPhone } from '@/lib/phone';
 
 import { colors } from '@/config/colors';
@@ -93,8 +95,11 @@ export function Avatar({
   size = 44,
   ring,
   ringDashed = false,
+  uid,
 }: {
   name: string;
+  /** Personen: viser profilbildet hvis hen har et (Rikard 12. des), ellers forbokstavene. */
+  uid?: string;
   color: string;
   textColor?: string;
   /** Mindre bilde i chatten (32), så meldingene får mer plass. */
@@ -110,7 +115,14 @@ export function Avatar({
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('');
-  const circle = (
+  const photo = usePhoto(uid);
+  const circle = photo ? (
+    <Image
+      source={{ uri: photo }}
+      accessibilityIgnoresInvertColors
+      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color }}
+    />
+  ) : (
     <View
       style={[
         styles.avatar,

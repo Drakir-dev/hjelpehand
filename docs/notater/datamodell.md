@@ -142,5 +142,10 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   Navnet er 2–20 tegn: bokstaver, tall, mellomrom, punktum og bindestrek. Feltet viser
   «Ikke skriv pasientinformasjon». Reglene: bare medlemmer kan lese, lage og slette; ingen endring.
   Fjernes et sted som noen står på, vises de som «Annet sted».
+- `teams/{team}/photos/{uid}`: `{ img, at }` (Rikard 12. des). Profilbilde som JPEG-data-adresse
+  (`data:image/jpeg;base64,…`, maks 60 000 tegn, 160×160 px beskåret i midten på telefonen;
+  Firebase Storage krever betalt plan). Bare eieren skriver; teamet leser; eier og admin sletter.
+  Egen samling, så bildene ikke sendes på nytt hver gang noen bytter status. Slettes når man
+  forlater teamet eller fjernes. Bare i nettversjonen (`pickPhoto.web.ts`).
 - `teams/{team}/chatSeen/{uid}`: `{ at }` (servertid). «Sett av N» i chatten, bare antall (10. des).
   Reglene: medlem leser; bare eget dokument, bare `at == request.time`.

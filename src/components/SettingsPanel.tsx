@@ -12,7 +12,10 @@ import { AdminFeedback, FeedbackSection } from '@/components/FeedbackSection';
 import { ChevronLeft, Icon, type IconName } from '@/components/icons';
 import { ChatPrefControl } from '@/components/ChatPrefControl';
 import { PushControl } from '@/components/PushControl';
-import { BigButton, colors, radius } from '@/components/ui';
+import { Avatar, BigButton, colors, radius } from '@/components/ui';
+import { usePhoto } from '@/components/PhotoContext';
+import { photoAvailable, pickPhoto } from '@/lib/pickPhoto';
+import { removePhoto, setMyPhoto } from '@/lib/photoStore';
 import { useFeedback } from '@/lib/feedbackStore';
 import { renameMe, setMyColor, setMyPhone, type Member } from '@/lib/members';
 import { PERSON_COLOR_IDS, personColorId } from '@/lib/personColor';
@@ -100,6 +103,9 @@ export function SettingsPanel(props: Props) {
   if (page === 'profil') {
     return (
       <SubPage title="Navn, farge og telefon" onBack={back}>
+        {photoAvailable && (
+          <PhotoPicker team={team} uid={uid} name={currentName} color={myColor.hex} />
+        )}
         <ColorPicker team={team} uid={uid} current={currentColor} />
         <ProfileForm
           team={team}
@@ -282,9 +288,7 @@ export function SettingsPanel(props: Props) {
         accessibilityLabel={`${currentName}. Endre navn, farge og telefon.`}
         onPress={() => setPage('profil')}
         style={({ pressed }) => [styles.profile, pressed && styles.pressed]}>
-        <View style={[styles.avatar, { backgroundColor: myColor.hex }]}>
-          <Text style={[styles.avatarText, { color: '#FFFFFF' }]}>{initials(currentName)}</Text>
-        </View>
+        <Avatar uid={uid} name={currentName} color={myColor.hex} size={52} />
         <View style={{ flex: 1 }}>
           <Text style={styles.profileName} numberOfLines={1}>
             {currentName}
@@ -411,17 +415,6 @@ export function SettingsPanel(props: Props) {
   );
 }
 
-function initials(name: string) {
-  return (
-    name
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((w) => w[0]?.toUpperCase() ?? '')
-      .join('') || '?'
-  );
-}
-
 /** Overskrift utenfor kortet, og et hvitt kort med rader og skillelinjer. */
 function Group({ title, children }: { title: string; children: ReactNode }) {
   const rows = (Array.isArray(children) ? children : [children]).filter(Boolean);
@@ -517,6 +510,75 @@ function SubPage({
  * Egen farge på rundingen (Rikard 10. des). Lagres med en gang man trykker (én skriving per trykk),
  * så kollegaene ser den i lista og i chatten.
  */
+/**
+ * Profilbilde (Rikard 12. des: «noe av poenget er at alle skal se bildet»). Telefonen lar deg ta
+ * bilde eller velge et du har. Appen lagrer bare et lite utsnitt (ca. 10 KB).
+ */
+function PhotoPicker({
+  team,
+  uid,
+  name,
+  color,
+}: {
+  team: string;
+  uid: string;
+  name: string;
+  color: string;
+}) {
+  const photo = usePhoto(uid);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function choose() {
+    setError(null);
+    setBusy(true);
+    try {
+      const img = await pickPhoto();
+      if (img) await setMyPhoto(team, uid, img);
+    } catch {
+      setError('Kunne ikke lagre bildet. Prøv et annet bilde, eller sjekk at du er på nett.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function remove() {
+    setError(null);
+    try {
+      await removePhoto(team, uid);
+    } catch {
+      setError('Kunne ikke fjerne bildet. Sjekk at du er på nett.');
+    }
+  }
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>Bildet ditt</Text>
+      <View style={styles.photoRow}>
+        <Avatar uid={uid} name={name} color={color} size={88} />
+        <View style={styles.flex1}>
+          <BigButton
+            title={photo ? 'Bytt bilde' : 'Ta bilde'}
+            variant="secondary"
+            busy={busy}
+            onPress={choose}
+          />
+          {photo && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={remove}
+              style={({ pressed }) => [styles.photoRemove, pressed && styles.pressed]}>
+              <Text style={styles.photoRemoveText}>Fjern bildet</Text>
+            </Pressable>
+          )}
+        </View>
+      </View>
+      <Text style={styles.hint}>
+        Alle i teamet ser bildet i rundingen din. Ta bilde av ansiktet ditt, uten pasienter eller
+        pasientpapirer i bakgrunnen.
+      </Text>
+      {error && <Text style={styles.error}>{error}</Text>}
+    </View>
+  );
+}
+
 function ColorPicker({ team, uid, current }: { team: string; uid: string; current?: string }) {
   const [picked, setPicked] = useState(personColorId(uid, current));
   const [error, setError] = useState<string | null>(null);
@@ -891,16 +953,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     marginBottom: 4,
   },
-  avatar: {
-    width: 52,
-    height: 52,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: { ...font.title, color: colors.primaryDark },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  photoRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  flex1: { flex: 1 },
+  photoRemove: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' },
+  photoRemoveText: { ...font.small, fontWeight: '700', color: colors.danger },
   swatchRing: {
     width: 52,
     height: 52,
