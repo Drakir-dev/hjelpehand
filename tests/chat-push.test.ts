@@ -60,6 +60,24 @@ describe('chatvarsel: hvem får varsel', () => {
     expect(q.ok && q.recipients.sort()).toEqual(['anna']);
   });
 
+  it('@navn: de nevnte får eget varsel «Kari til deg», også når de er borte, men ikke med «Aldri»', () => {
+    const p = planChatPush(
+      msg({ to: ['per', 'ola', 'uten', 'anna'] }),
+      'kari',
+      members,
+      prefs,
+      now,
+    );
+    expect(p.ok && p.direct.sort()).toEqual(['anna', 'per']);
+    expect(p.ok && p.recipients).toEqual([]);
+    expect(p.ok && p.directTitle).toBe('💬 Kari til deg');
+  });
+
+  it('@navn leses fra Firestore som liste med uid-er', () => {
+    const r = toChatMsgPush({ id: 'm1', uid: 'k', name: 'K', at: now, text: '@P', to: ['per', 3] });
+    expect(r?.to).toEqual(['per']);
+  });
+
   it('viktig melding (vaktbytte) går også til «viktig» som er borte', () => {
     const p = planChatPush(
       msg({ uid: 'anna', name: 'Anna', kind: 'bytte', day: today, text: undefined }),

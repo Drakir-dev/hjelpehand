@@ -5,7 +5,7 @@
 // med bunnmenyen i stedet for tilbake-pil, bare Søk i toppen. Varselvalget for chatten ligger under
 // Meny › Varsler. 11. des (Rikard): kalenderen er flyttet til Plan › Team, så chatten er bare
 // meldinger; kortet «N borte i dag» øverst åpner Plan › Team.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -72,6 +72,14 @@ import {
 } from '@/lib/chatStore';
 import { osloClock, osloMinutes, workDayFor, type Status } from '@/lib/workDay';
 import { useKeyboardOpen } from '@/lib/keyboard';
+import {
+  insertMention,
+  mentionLabels,
+  mentionMatches,
+  mentionQuery,
+  mentionsIn,
+  splitMentions,
+} from '@/lib/mentions';
 import { clock, HUSK_MINUTES } from '@/lib/plan';
 import { addPlanItem } from '@/lib/planStore';
 import { remindChoices, remindTitle, type RemindChoice } from '@/lib/remindMe';
@@ -224,6 +232,17 @@ export function ChatScreen({
     markChatSeenBy(team, uid).catch(() => {});
   }, [newest, team, uid]);
   const memberUids = Object.keys(names);
+  // @navn (Rikard 12. des): fornavnet til hver kollega, hele navnet når to heter det samme.
+  // Alle (også meg) for å vise @navn i fet skrift; forslagene viser bare de andre.
+  const labels = useMemo(() => mentionLabels(names, ''), [names]);
+  const mq = mentionQuery(text);
+  const suggestions =
+    mq !== null && !editing
+      ? mentionMatches(
+          labels.filter((l) => l.uid !== uid),
+          mq,
+        )
+      : [];
 
   // Fravær som er over, slettes av eieren (og av admin for hele teamet). Bare noen få, aldri i løkke.
   const cleaned = useRef(false);
@@ -271,7 +290,11 @@ export function ChatScreen({
 
   /** Sender en tekstmelding og viser «Sender…» / «Ikke sendt» ved den. */
   function postText(t: string, re?: string) {
-    const { id, done } = sendChatNow(me, { text: t, re });
+    const { id, done } = sendChatNow(me, {
+      text: t,
+      re,
+      to: mentionsIn(t, labels).filter((u) => u !== uid),
+    });
     atBottom.current = true;
     setPending((p) => ({ ...p, [id]: { state: 'sending', text: t, at: new Date(), re } }));
     const timer = setTimeout(
@@ -523,7 +546,17 @@ export function ChatScreen({
                 </View>
               );
             })()}
-          <Text style={textStyle}>{i.msg.text}</Text>
+          <Text style={textStyle}>
+            {splitMentions(i.msg.text ?? '', labels).map((part, n) =>
+              part.uid ? (
+                <Text key={n} style={[styles.mention, part.uid === uid && styles.mentionMe]}>
+                  {part.text}
+                </Text>
+              ) : (
+                part.text
+              ),
+            )}
+          </Text>
         </>
       );
     }
@@ -1062,6 +1095,22 @@ export function ChatScreen({
                     </Pressable>
                   </View>
                 )}
+                {suggestions.length > 0 && (
+                  <View style={styles.mentionRow} accessibilityLabel="Velg hvem meldingen er til">
+                    {suggestions.map((l) => (
+                      <Pressable
+                        key={l.uid}
+                        accessibilityRole="button"
+                        onPress={() => {
+                          setText(insertMention(text, l.label));
+                          inputRef.current?.focus();
+                        }}
+                        style={({ pressed }) => [styles.mentionChip, pressed && styles.pressed]}>
+                        <Text style={styles.mentionChipText}>@{l.label}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                )}
                 <View style={styles.inputRow}>
                   <TextInput
                     ref={inputRef}
@@ -1524,6 +1573,27 @@ const styles = StyleSheet.create({
   quickWrap: { flexWrap: 'wrap' },
   quickText: { ...font.small, fontWeight: '600', color: colors.heading, textAlign: 'center' },
   inputRow: { flexDirection: 'row', gap: 8, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  mention: { fontWeight: '700' },
+  mentionMe: { textDecorationLine: 'underline' },
+  mentionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    maxWidth: 560,
+    width: '100%',
+    alignSelf: 'center',
+    marginBottom: 8,
+  },
+  mentionChip: {
+    minHeight: 48,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    backgroundColor: colors.card,
+  },
+  mentionChipText: { ...font.small, fontWeight: '700', color: colors.link },
   input: {
     minHeight: 48,
     borderWidth: 1.5,

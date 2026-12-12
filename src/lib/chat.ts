@@ -26,6 +26,8 @@ export type ChatMsg = {
   reacts?: Reacts;
   /** Svar på en annen melding (dens id). Bare tekstmeldinger. */
   re?: string;
+  /** Kollegaer meldingen nevner med @navn (uid-er, Rikard 12. des). De får varsel. */
+  to?: string[];
   /** Vaktbytte som er ordnet (`ordnet.{id}` i månedsdokumentet). */
   ordnet?: boolean;
   /** Teksten er endret etterpå (Rikard 11. des). Vises som «endret». */
@@ -279,6 +281,7 @@ export function toChatMsg(
     sub: typeof r.sub === 'string' ? r.sub : undefined,
     reacts: toReacts(extra.reacts),
     re: typeof r.re === 'string' && !r.kind ? r.re : undefined,
+    to: Array.isArray(r.to) ? r.to.filter((x): x is string => typeof x === 'string') : undefined,
     ordnet: r.kind === 'bytte' && extra.ordnet === true ? true : undefined,
     edited: r.edited === true ? true : undefined,
     index: extra.index,

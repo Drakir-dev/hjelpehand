@@ -91,7 +91,7 @@ service cloud.firestore {
     // I mitt navn, med klokkeslett nær servertiden.
     function validChatMsg(team, m) {
       return m is map
-        && m.keys().hasOnly(['id', 'uid', 'name', 'at', 'text', 'kind', 'day', 'sub', 're'])
+        && m.keys().hasOnly(['id', 'uid', 'name', 'at', 'text', 'kind', 'day', 'sub', 're', 'to'])
         && m.keys().hasAll(['id', 'uid', 'name', 'at'])
         && m.id is string
         && m.id.matches('^[a-z0-9]{8,20}$')
@@ -104,6 +104,8 @@ service cloud.firestore {
         && (!('day' in m) || (m.day is string && m.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
         // Svar på en annen melding (bare id-en, ingen kopi av teksten). Bare tekstmeldinger.
         && (!('re' in m) || (m.re is string && m.re.matches('^[a-z0-9]{8,20}$') && !('kind' in m)))
+        // @navn (Rikard 12. des): bare uid-er, høyst 5, bare i tekstmeldinger.
+        && (!('to' in m) || (m.to is list && m.to.size() >= 1 && m.to.size() <= 5 && !('kind' in m)))
         && (!('kind' in m)
               ? ('text' in m && !('day' in m) && !('sub' in m))
               : m.kind == 'bytte'
@@ -121,12 +123,13 @@ service cloud.firestore {
       return before.uid == request.auth.uid
         && !('kind' in before)
         && after is map
-        && after.keys().hasOnly(['id', 'uid', 'name', 'at', 'text', 're', 'edited'])
+        && after.keys().hasOnly(['id', 'uid', 'name', 'at', 'text', 're', 'to', 'edited'])
         && after.id == before.id
         && after.uid == before.uid
         && after.name == before.name
         && after.at == before.at
         && after.get('re', '') == before.get('re', '')
+        && after.get('to', []) == before.get('to', [])
         && after.edited == true
         && after.text is string
         && after.text.trim().size() >= 1
