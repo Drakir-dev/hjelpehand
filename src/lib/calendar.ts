@@ -23,6 +23,8 @@ export type TeamEvent = {
   minutes?: number;
   /** Siste dag for arrangement over flere dager (bare «Hele dagen»). */
   to?: string;
+  /** Når det ble lagt inn (for «Siden sist», 12. des). */
+  createdAt?: Date;
 };
 
 /**
@@ -226,6 +228,10 @@ export function toEvent(id: string, d: Record<string, unknown>): TeamEvent | nul
     start: typeof d.start === 'number' ? d.start : undefined,
     minutes: typeof d.minutes === 'number' ? d.minutes : undefined,
     to: typeof d.to === 'string' ? d.to : undefined,
+    createdAt:
+      d.createdAt && typeof (d.createdAt as { toDate?: unknown }).toDate === 'function'
+        ? (d.createdAt as { toDate: () => Date }).toDate()
+        : undefined,
   };
 }
 

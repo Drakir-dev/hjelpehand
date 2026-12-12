@@ -127,6 +127,13 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   iPhone inn ved trykk i feltet). «Stor» under Meny er nå omtrent den gamle standarden. Bilder:
   prosjektmappen `design/mindre-skrift/`.
 
+## Profilbilde i rundingen (Rikard 12. des)
+- Meny › «Navn, farge og telefon» › «Bildet ditt»: «Ta bilde» (telefonen tilbyr kamera eller
+  bildebibliotek), «Bytt bilde», «Fjern bildet». Tekst: alle i teamet ser bildet; ingen pasienter
+  eller pasientpapirer i bakgrunnen. Rikard: «noe av poenget at alle skal se bildet».
+- `Avatar` (ui.tsx) tar `uid` og viser bildet fra `PhotoContext` (lytter én gang i HomeScreen),
+  ellers forbokstavene i egen farge. Statusringen er som før.
+
 ## Tekststørrelse (gjennomgang 10. des, V9)
 - iPhone bruker ikke telefonens tekststørrelse i nettapper. Under Meny → Utseende kan man
   velge Normal / Stor (115 %) / Større (130 %). Valget huskes på enheten (`hh-text-size`), leses
@@ -134,3 +141,11 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   appen på nytt. Bare på nett; Expo Go følger telefonen.
 - Chat: hurtigknappene (Syk, Fravær, Bytte vakt, Forsinket) skjules mens man skriver, og står to
   og to ved Stor/Større, så «Forsinket» ikke deles.
+
+## «Siden sist» (Rikard 12. des, idé fra Slack «Catch up»)
+- Én lyseblå linje øverst i Hjem når man kommer tilbake etter minst 30 min: «Siden sist: 3 nye
+  meldinger · 1 nytt arrangement · Nina er ny i teamet». Trykk åpner chatten (eller Plan › Team
+  hvis ingen meldinger), krysset lukker, borte av seg selv etter 2 min eller når chatten åpnes.
+- «Sist i bruk» huskes bare på telefonen (`useSinceLast.ts`, AsyncStorage), aldri i Firestore.
+  Teller andres meldinger, arrangementer andre har lagt inn (`createdAt`) og nye kolleger
+  (`joinedAt`). Logikk i `src/lib/sinceLast.ts` med tester. `SinceLastCard.tsx`.

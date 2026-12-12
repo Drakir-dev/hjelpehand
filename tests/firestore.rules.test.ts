@@ -1825,6 +1825,42 @@ describe('sett av (chatSeen)', () => {
   });
 });
 
+describe('profilbilde (photos)', () => {
+  const ref = (uid: string, id = uid) => doc(db(uid), 'teams', TEAM, 'photos', id);
+  const IMG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==';
+  beforeEach(async () => {
+    await join('anna', 'Anna');
+    await join('kari', 'Kari');
+  });
+
+  it('medlem lagrer, bytter og fjerner eget bilde, og teamet ser det', async () => {
+    await assertSucceeds(setDoc(ref('anna'), { img: IMG, at: serverTimestamp() }));
+    await assertSucceeds(setDoc(ref('anna'), { img: IMG + 'AA==', at: serverTimestamp() }));
+    await assertSucceeds(getDocs(collection(db('kari'), 'teams', TEAM, 'photos')));
+    await assertFails(getDocs(collection(db('ola'), 'teams', TEAM, 'photos')));
+    await assertSucceeds(deleteDoc(ref('anna')));
+  });
+
+  it('ikke andres bilde, ikke annet enn lite JPEG, ikke egen tid', async () => {
+    await assertFails(setDoc(ref('anna', 'kari'), { img: IMG, at: serverTimestamp() }));
+    await assertFails(
+      setDoc(ref('anna'), { img: 'https://example.com/a.jpg', at: serverTimestamp() }),
+    );
+    await assertFails(
+      setDoc(ref('anna'), { img: 'data:image/png;base64,AAAA', at: serverTimestamp() }),
+    );
+    await assertFails(setDoc(ref('anna'), { img: IMG + 'A'.repeat(60000), at: serverTimestamp() }));
+    await assertFails(setDoc(ref('anna'), { img: IMG, at: new Date(0) }));
+    await assertFails(setDoc(ref('anna'), { img: IMG, at: serverTimestamp(), name: 'x' }));
+    await assertFails(setDoc(ref('ola'), { img: IMG, at: serverTimestamp() }));
+  });
+
+  it('andre kan ikke slette bildet ditt', async () => {
+    await assertSucceeds(setDoc(ref('anna'), { img: IMG, at: serverTimestamp() }));
+    await assertFails(deleteDoc(ref('kari', 'anna')));
+  });
+});
+
 describe('godkjenning av nye og sperring (gjennomgang 10. des)', () => {
   const TEAM2 = 'admin-elg-trapp-48';
   const ref = (uid: string, as = uid) => doc(db(as), 'teams', TEAM2, 'members', uid);

@@ -151,6 +151,7 @@ export type IconName =
   | 'reply'
   | 'trash'
   | 'edit'
+  | 'close'
   | 'poll';
 
 // Stiene er tegnet i 24 × 24 med strek 2 (samme stil som Feather og hjelpe-ikonene over).
@@ -202,6 +203,7 @@ const PATHS: Record<IconName, string[]> = {
   trash: ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13', 'M10 11v6M14 11v6'],
   poll: ['M5 20V11M12 20V4M19 20v-7'],
   edit: ['M4 20h4L19 9l-4-4L4 16z', 'M13 7l4 4'],
+  close: ['M6 6l12 12M18 6L6 18'],
 };
 
 /** Ett strek-ikon etter navn. Brukes i stedet for emoji i knapper og merkelapper. */

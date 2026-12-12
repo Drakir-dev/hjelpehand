@@ -99,7 +99,12 @@ export function ColleagueList({
         onPress={() => onOpen(m)}
         style={({ pressed }) => [styles.row, i > 0 && styles.divider, pressed && { opacity: 0.7 }]}>
         <View style={!active && styles.away}>
-          <Avatar name={m.displayName} color={personHex(m.uid, m.color)} {...statusRing(shown)} />
+          <Avatar
+            uid={m.uid}
+            name={m.displayName}
+            color={personHex(m.uid, m.color)}
+            {...statusRing(shown)}
+          />
         </View>
         <View style={[styles.body, !active && styles.away]}>
           <View style={styles.nameLine}>
