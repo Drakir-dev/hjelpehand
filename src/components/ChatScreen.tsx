@@ -643,7 +643,14 @@ export function ChatScreen({
           {sys ? (
             <View style={styles.avatarSpace} />
           ) : (
-            !mine && <Avatar name={who} color={personHex(owner, personColors[owner])} size={32} />
+            !mine && (
+              <Avatar
+                uid={owner}
+                name={who}
+                color={personHex(owner, personColors[owner])}
+                size={32}
+              />
+            )
           )}
           <View style={[styles.col, mine && !sys && styles.colMe, sys && styles.colSys]}>
             <Wrapper

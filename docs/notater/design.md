@@ -127,6 +127,13 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   iPhone inn ved trykk i feltet). «Stor» under Meny er nå omtrent den gamle standarden. Bilder:
   prosjektmappen `design/mindre-skrift/`.
 
+## Profilbilde i rundingen (Rikard 12. des)
+- Meny › «Navn, farge og telefon» › «Bildet ditt»: «Ta bilde» (telefonen tilbyr kamera eller
+  bildebibliotek), «Bytt bilde», «Fjern bildet». Tekst: alle i teamet ser bildet; ingen pasienter
+  eller pasientpapirer i bakgrunnen. Rikard: «noe av poenget at alle skal se bildet».
+- `Avatar` (ui.tsx) tar `uid` og viser bildet fra `PhotoContext` (lytter én gang i HomeScreen),
+  ellers forbokstavene i egen farge. Statusringen er som før.
+
 ## Tekststørrelse (gjennomgang 10. des, V9)
 - iPhone bruker ikke telefonens tekststørrelse i nettapper. Under Meny → Utseende kan man
   velge Normal / Stor (115 %) / Større (130 %). Valget huskes på enheten (`hh-text-size`), leses

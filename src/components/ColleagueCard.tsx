@@ -64,6 +64,7 @@ export function ColleagueCard({
           <Pressable style={styles.card} onPress={() => {}} accessibilityRole="none">
             <View style={styles.head}>
               <Avatar
+                uid={m.uid}
                 name={m.displayName}
                 color={personHex(m.uid, m.color)}
                 size={56}

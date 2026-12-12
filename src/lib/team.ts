@@ -131,6 +131,7 @@ export async function leaveTeam(uid: string, code: string): Promise<void> {
   // Varselabonnementet først, mens jeg fortsatt er medlem (reglene krever det).
   await deleteDoc(doc(db, 'teams', code, 'pushSubs', uid)).catch(() => {});
   await deleteDoc(doc(db, 'teams', code, 'recovery', uid)).catch(() => {});
+  await deleteDoc(doc(db, 'teams', code, 'photos', uid)).catch(() => {});
   await deleteDoc(doc(db, 'teams', code, 'members', uid));
   await AsyncStorage.removeItem(STORAGE_KEY);
 }
@@ -139,5 +140,6 @@ export async function leaveTeam(uid: string, code: string): Promise<void> {
 export async function removeMember(code: string, memberUid: string): Promise<void> {
   await deleteDoc(doc(db, 'teams', code, 'pushSubs', memberUid)).catch(() => {});
   await deleteDoc(doc(db, 'teams', code, 'recovery', memberUid)).catch(() => {});
+  await deleteDoc(doc(db, 'teams', code, 'photos', memberUid)).catch(() => {});
   await deleteDoc(doc(db, 'teams', code, 'members', memberUid));
 }

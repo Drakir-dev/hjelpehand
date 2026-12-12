@@ -35,6 +35,7 @@ export function FreeNow({ free, places, onOpen }: Props) {
                 <>
                   <View style={styles.avatar}>
                     <Avatar
+                      uid={m.uid}
                       name={m.displayName}
                       color={personHex(m.uid, m.color)}
                       size={46}
