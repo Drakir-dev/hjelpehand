@@ -169,3 +169,14 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   (AddForm). Trykk på en teamlinje viser «Lagt inn av …», Endre og Slett (eier/admin), og
   «Delta likevel» på faste møter jeg har valgt bort. «N borte»-kortet åpner lista over fravær.
   Sletting av gamle arrangementer er flyttet til HomeScreen.
+
+## «Minn meg på» (Rikard 12. des, idé fra Slack og Loop)
+- Trykk på en melding → «Minn meg på» under reaksjonene → «Om 30 min» / «Om 1 time» (bare samme
+  dag) / «I morgen kl. 08» («Mandag kl. 08» fra fredag til søndag). Lager en huskelapp i Min plan
+  med påminnelse når tiden kommer (`remind: 0`), rundet opp til hele 5 min fordi varseltjenesten
+  sjekker hvert 5. minutt. Logikk i `src/lib/remindMe.ts` (med tester).
+- Teksten på huskelappen er «Kari: …» (egen melding: bare teksten), vaktbytte «Vaktbytte Kari fre
+  18. des», kuttet til 40 tegn. Ingen nye felt eller regler; bruker `validPlan` som før.
+- Fra samme gjennomgang (Claude Doc https://claude.ai/artifact/RZHxhpFGjWviUqEDgywjUe) valgte
+  Rikard også: faste dagsoppgaver, avstemning i chat, «Nyttig å vite», @navn med varsel, «Siden
+  sist»-linje og ansikt/runding på forespørselskortet. Ikke festet beskjed (nyhetsbåndet holder).

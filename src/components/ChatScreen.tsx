@@ -72,6 +72,9 @@ import {
 } from '@/lib/chatStore';
 import { osloClock, osloMinutes, workDayFor, type Status } from '@/lib/workDay';
 import { useKeyboardOpen } from '@/lib/keyboard';
+import { clock, HUSK_MINUTES } from '@/lib/plan';
+import { addPlanItem } from '@/lib/planStore';
+import { remindChoices, remindTitle, type RemindChoice } from '@/lib/remindMe';
 import { personHex } from '@/lib/personColor';
 import { font, textScale } from '@/config/typography';
 
@@ -174,6 +177,8 @@ export function ChatScreen({
   /** Ukelinja er lukket til man åpner den (10. des: Kalender-fanen viser alt, så meldingene får plassen). */
   const [selected, setSelected] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  /** «Minn meg på» er åpnet for denne meldingen (id), og viser tidsvalgene. */
+  const [remindFor, setRemindFor] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   const events = useTeamEvents(team);
   const [query, setQuery] = useState('');
@@ -295,6 +300,26 @@ export function ChatScreen({
       return rest;
     });
     postText(p.text, p.re);
+  }
+
+  /** «Minn meg på dette» (Rikard 12. des): huskelapp i Min plan med påminnelse når tiden kommer. */
+  function remindMe(m: ChatMsg, c: RemindChoice) {
+    setSelected(null);
+    setRemindFor(null);
+    const when = c.date === today ? `kl. ${clock(c.start)}` : c.label.toLowerCase();
+    run(
+      () =>
+        addPlanItem(team, uid, {
+          type: 'husk',
+          start: c.start,
+          minutes: HUSK_MINUTES,
+          repeat: 'once',
+          date: c.date,
+          title: remindTitle(m, uid, today),
+          remind: 0,
+        }),
+      `Lagt i Min plan. Du blir minnet på ${when}.`,
+    );
   }
 
   function markOrdnet(m: ChatMsg, done: boolean) {
@@ -566,6 +591,35 @@ export function ChatScreen({
             <Text style={styles.barLinkText}>Endre meldingen</Text>
           </Pressable>
         )}
+        {i.type === 'msg' &&
+          !confirmDelete &&
+          !status &&
+          (remindFor === id ? (
+            <View style={styles.remindRow} accessibilityLabel="Minn meg på">
+              {remindChoices().map((c) => (
+                <Pressable
+                  key={c.id}
+                  accessibilityRole="button"
+                  onPress={() => remindMe(i.msg, c)}
+                  style={({ pressed }) => [styles.remindChip, pressed && styles.pressed]}>
+                  <Text style={styles.remindChipText}>{c.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              aria-expanded={false}
+              onPress={() => setRemindFor(id)}
+              style={({ pressed }) => [
+                styles.barLink,
+                styles.barLinkRow,
+                pressed && styles.pressed,
+              ]}>
+              <Icon name="bell" color={colors.link} size={18} />
+              <Text style={styles.barLinkText}>Minn meg på</Text>
+            </Pressable>
+          ))}
         {i.type === 'msg' && i.msg.ordnet && canDelete(i.msg.uid) && (
           <Pressable
             accessibilityRole="button"
@@ -602,6 +656,7 @@ export function ChatScreen({
                     'aria-expanded': isSel,
                     onPress: () => {
                       setConfirmDelete(false);
+                      setRemindFor(null);
                       setSelected(isSel ? null : id);
                     },
                   }
@@ -1342,6 +1397,17 @@ const styles = StyleSheet.create({
   barLink: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   barLinkText: { ...font.small, fontWeight: '700', color: colors.link },
   barLinkRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  remindRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 6 },
+  remindChip: {
+    minHeight: 48,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    backgroundColor: colors.card,
+  },
+  remindChipText: { ...font.small, fontWeight: '700', color: colors.primary },
   ordnet: { ...font.body, fontWeight: '700', color: colors.green },
   quote: {
     borderLeftWidth: 3,
