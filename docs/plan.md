@@ -25,7 +25,7 @@ med ett helt team (5 til 15 personer), og målet er å finne ut om teamet faktis
 | Svar | Første «Jeg kommer» lukker forespørselen, og den som spurte får beskjed. «Kommer om 5/10 min» gjør det samme med et kort svar. «💬 Svar» lar alle skrive et kort svar (maks 80 tegn) uten å love å komme (valgt 8. des). |
 | Ubesvart forespørsel | Står til den som spurte avslutter den. Ryddes uansett ved nattlig nullstilling. |
 | Varsler i første test | Lyd og banner når appen er åpen (vibrasjon på Android). «Test varsel»-knapp. Ekte push avgjøres etter minitesten. |
-| Nullstilling | Alle settes til Ikke på jobb kl. 03.00 hver natt. |
+| Nullstilling | Alle settes til Ikke på jobb ved midnatt (endret fra 03.00 12. des 2026) hver natt. |
 | Pasientinfo | Aldri. Ingen fritekstfelt der det kan skrives. |
 | Kode | Privat repo på GitHub (dette repoet). |
 | Personvern | Frivillig bruk, kallenavn er greit, minst mulig data, alt slettes etter testen. Ikke formelt avklart med leder eller IKT (Rikards valg); en kort e-post til leder anbefales. |

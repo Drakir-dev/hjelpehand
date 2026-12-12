@@ -193,8 +193,8 @@ describe('isDoneFor', () => {
     expect(isDoneFor(fyskne, at('15:00'))).toBe(true);
     expect(isDoneFor(fyskne, at('20:06'))).toBe(true);
   });
-  it('etter midnatt (før 03.00) er dagens avtaler fortsatt ferdige', () => {
-    expect(isDoneFor(fyskne, new Date('2026-12-11T00:30:00+01:00'))).toBe(true);
+  it('like før midnatt er dagens avtaler fortsatt ferdige', () => {
+    expect(isDoneFor(fyskne, new Date('2026-12-10T23:59:00+01:00'))).toBe(true);
   });
   it('avtale som ikke har startet er ikke ferdig', () => {
     expect(isDoneFor({ start: 23 * 60, minutes: 30 }, at('20:00'))).toBe(false);

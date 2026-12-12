@@ -12,7 +12,7 @@ Første versjon er en test med ett team i cirka to uker.
 - Teamet bruker nettlenken som app på hjemskjermen. Expo Go brukes bare under utvikling.
 - Firebase gratisplan (Spark): anonym innlogging og Firestore.
 - Innlogging med felles, lang teamkode og fritt valgt visningsnavn.
-- Statuser: Ledig, Opptatt, Pause, Ikke på jobb. Alle settes til Ikke på jobb kl. 03.00.
+- Statuser: Ledig, Opptatt, Pause, Ikke på jobb. Alle settes til Ikke på jobb ved midnatt.
 
 ## Dokumenter
 - [`docs/plan.md`](docs/plan.md): hele planen og byggepromptene, steg for steg.

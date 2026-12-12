@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   awayAllWeek,
+  entryDoneFor,
   dayEntries,
   daySummary,
   eventAnnouncement,
@@ -180,5 +181,42 @@ describe('arrangement', () => {
       toEvent('x', { uid: 'k', name: 'K', title: 'T', day: '2026-12-08', start: 60 })?.start,
     ).toBe(60);
     expect(toEvent('x', { uid: 'k', name: 'K', day: '2026-12-08' })).toBeNull();
+  });
+});
+
+describe('entryDoneFor (gjennomført skjules 30 min etter slutt)', () => {
+  // 12. des 2026 er vintertid: Oslo = UTC + 1.
+  const at = (hhmm: string) => new Date(`2026-12-12T${hhmm}:00+01:00`);
+  const lunsj = {
+    type: 'event' as const,
+    key: 'e1',
+    sort: 675,
+    event: {
+      id: 'e1',
+      uid: 'u',
+      name: 'Kari',
+      title: 'Lunsj',
+      day: '2026-12-12',
+      start: 675,
+      minutes: 30,
+    },
+  };
+  const fagmote = {
+    type: 'fixed' as const,
+    key: 'f-fag',
+    sort: 840,
+    meeting: { id: 'fag', name: 'Fagmøte', weekday: 6, start: 840, minutes: 60 },
+  };
+  it('arrangement 11:15–11:45 vises til 12:15', () => {
+    expect(entryDoneFor(lunsj, at('12:14'))).toBe(false);
+    expect(entryDoneFor(lunsj, at('12:15'))).toBe(true);
+  });
+  it('fast teammøte 14–15 skjules 15:30', () => {
+    expect(entryDoneFor(fagmote, at('15:29'))).toBe(false);
+    expect(entryDoneFor(fagmote, at('15:30'))).toBe(true);
+  });
+  it('arrangement hele dagen skjules aldri', () => {
+    const { start: _s, minutes: _m, ...rest } = lunsj.event;
+    expect(entryDoneFor({ ...lunsj, event: rest }, at('23:00'))).toBe(false);
   });
 });

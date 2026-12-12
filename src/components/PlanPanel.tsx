@@ -12,6 +12,7 @@ import { AddForm } from '@/components/TeamCalendar';
 import { addEventAndAnnounce, removeEvent, updateEventAndAnnounce } from '@/lib/calendarStore';
 import { addAbsence, removeAbsence, updateAbsence } from '@/lib/chatStore';
 import {
+  entryDoneFor,
   entryParts,
   entryTone,
   initials,
@@ -228,7 +229,10 @@ export function PlanPanel({
   // Team: fravær samles i én linje øverst, resten flettes inn etter klokkeslett.
   const teamToday = teamOn(day);
   const teamAway = teamToday.filter((e) => e.type === 'away');
-  const teamTimed = teamToday.filter((e) => e.type !== 'away');
+  // Gjennomførte arrangementer og teammøter skjules også 30 min etter slutt (Rikard 12. des).
+  const teamTimed = teamToday.filter(
+    (e) => e.type !== 'away' && !(day === today && entryDoneFor(e, now)),
+  );
   const teamStart = (e: DayEntry) =>
     e.type === 'event' ? (e.event.start ?? -1) : e.type === 'fixed' ? e.sort : -1;
   const merged: (

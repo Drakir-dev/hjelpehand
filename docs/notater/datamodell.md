@@ -103,8 +103,11 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 - Firebase-prosjekt-ID er `hjelphand` (uten e).
 
 ## Arbeidsdag og nattlig nullstilling
-- `workDay` = datoen (YYYY-MM-DD) i Europe/Oslo, der klokkeslett før 03.00 norsk tid hører
-  til dagen før. Regnes fra norsk klokke (ikke «nå minus 3 timer»), så sommertid blir riktig.
+- `workDay` = datoen (YYYY-MM-DD) i Europe/Oslo. Dagen skifter kl. `DAY_SHIFT_HOUR` norsk tid
+  (`src/lib/workDay.ts`); klokkeslett før den timen hører til dagen før. Regnes fra norsk klokke,
+  så sommertid blir riktig.
+- 12. des 2026 (Rikard): `DAY_SHIFT_HOUR` endret fra 3 til 0, så alt skifter ved midnatt (teamet
+  jobber 08.00–15.12). Settes høyere igjen hvis en sektor får vakter over midnatt.
 - Medlem med annen `workDay` enn dagens vises som Ikke på jobb.
 - Forespørsler med annen `workDay` enn dagens vises ikke.
 - Når appen starter eller kommer tilbake i forgrunnen og egen `workDay` er gammel:
