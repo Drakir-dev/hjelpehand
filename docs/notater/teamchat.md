@@ -180,3 +180,11 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 - Fra samme gjennomgang (Claude Doc https://claude.ai/artifact/RZHxhpFGjWviUqEDgywjUe) valgte
   Rikard også: faste dagsoppgaver, avstemning i chat, «Nyttig å vite», @navn med varsel, «Siden
   sist»-linje og ansikt/runding på forespørselskortet. Ikke festet beskjed (nyhetsbåndet holder).
+
+## @navn (Rikard 12. des: «rette en beskjed rett mot en person, gjerne med et varsel»)
+- Skriv @ i chatten: kollegaene vises som knapper over feltet (fornavn, hele navnet når to har
+  samme fornavn). Trykk setter inn «@Kari ». Navnet vises i fet skrift, og understreket når det er deg.
+- Meldingen lagrer hvem den nevner i `to` (liste med 1–5 uid-er, bare tekstmeldinger, endres ikke
+  når teksten endres). Reglene: `validChatMsg` og `validChatEdit`. Logikk i `src/lib/mentions.ts`.
+- Varsel: de nevnte får eget varsel «💬 Kari til deg» uansett varselvalg, unntatt «Aldri», også
+  når de er borte (`planChatPush` → `direct`). De får ikke i tillegg det vanlige varselet.

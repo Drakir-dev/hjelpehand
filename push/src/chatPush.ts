@@ -24,6 +24,8 @@ export type ChatPushMsg = {
   sub?: string;
   /** Svar på denne meldingen (id). */
   re?: string;
+  /** Nevnt med @navn (uid-er). */
+  to?: string[];
 };
 
 const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
@@ -46,6 +48,9 @@ export function toChatMsgPush(raw: unknown): ChatPushMsg | null {
     day: str(r.day),
     sub: str(r.sub),
     re: str(r.re),
+    to: Array.isArray(r.to)
+      ? r.to.filter((x): x is string => typeof x === 'string').slice(0, 5)
+      : undefined,
   };
 }
 
@@ -103,12 +108,22 @@ export function chatText(i: ChatItem, now: Date): { title: string; body: string;
 
 export type ChatPlan =
   | { ok: false; status: number; reason: string }
-  | { ok: true; recipients: string[]; title: string; body: string; tag: string };
+  | {
+      ok: true;
+      recipients: string[];
+      title: string;
+      body: string;
+      tag: string;
+      /** Nevnt med @navn: eget varsel «Kari til deg» (Rikard 12. des). */
+      direct: string[];
+      directTitle: string;
+    };
 
 /**
  * Hvem skal ha varsel. Bare den som skrev, rett etter sending, kan be om det.
  * `prefs`: valget til hver som har slått på varsler (uid → valg).
  * `replyToUid`: den som fikk svar (9. des). Varsles uansett valg, unntatt «Aldri».
+ * Nevnt med @navn (12. des): varsles også uansett valg, unntatt «Aldri», med eget varsel.
  */
 export function planChatPush(
   i: ChatItem,
@@ -125,8 +140,13 @@ export function planChatPush(
     return { ok: false, status: 409, reason: 'for gammel' };
   }
   const important = isImportant(i);
+  const mentioned = new Set(i.type === 'msg' ? (i.msg.to ?? []) : []);
+  const direct = members
+    .filter((m) => m.uid !== callerUid && mentioned.has(m.uid))
+    .filter((m) => prefs.has(m.uid) && prefs.get(m.uid) !== 'aldri')
+    .map((m) => m.uid);
   const recipients = members
-    .filter((m) => m.uid !== callerUid && prefs.has(m.uid))
+    .filter((m) => m.uid !== callerUid && prefs.has(m.uid) && !mentioned.has(m.uid))
     .filter((m) => {
       const pref = prefs.get(m.uid)!;
       if (pref === 'aldri') return false;
@@ -135,5 +155,6 @@ export function planChatPush(
       return shownStatus(m, now) !== 'ikke_pa_jobb';
     })
     .map((m) => m.uid);
-  return { ok: true, recipients, ...chatText(i, now) };
+  const name = i.type === 'msg' ? i.msg.name : i.abs.name;
+  return { ok: true, recipients, direct, directTitle: `💬 ${name} til deg`, ...chatText(i, now) };
 }

@@ -91,7 +91,14 @@ type Sender = { team: string; uid: string; name: string };
  */
 export function sendChatNow(
   { team, uid, name }: Sender,
-  content: { text?: string; kind?: ChatKind; day?: string; sub?: string; re?: string },
+  content: {
+    text?: string;
+    kind?: ChatKind;
+    day?: string;
+    sub?: string;
+    re?: string;
+    to?: string[];
+  },
 ): { id: string; done: Promise<void> } {
   const msg: Record<string, unknown> = { id: newMsgId(), uid, name, at: Timestamp.now() };
   if (content.text) msg.text = content.text.trim();
@@ -99,6 +106,7 @@ export function sendChatNow(
   if (content.day) msg.day = content.day;
   if (content.sub) msg.sub = content.sub;
   if (content.re && !content.kind) msg.re = content.re;
+  if (content.to?.length && !content.kind) msg.to = content.to;
   const month = monthOf(workDayFor());
   const id = msg.id as string;
   const done = setDoc(monthRef(team, month), { msgs: arrayUnion(msg) }, { merge: true }).then(() =>

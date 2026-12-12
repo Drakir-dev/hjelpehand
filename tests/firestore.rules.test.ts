@@ -1471,6 +1471,25 @@ describe('teamchat: svar og ordnet', () => {
     );
   });
 
+  it('@navn: liste med 1–5 personer, bare på tekst', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    await assertSucceeds(
+      send('ola', msg('ola', 'Ola', 'cccccccc1', { text: '@Kari', to: ['kari'] })),
+    );
+    await assertFails(send('ola', msg('ola', 'Ola', 'cccccccc2', { to: [] })));
+    await assertFails(
+      send('ola', msg('ola', 'Ola', 'cccccccc3', { to: ['a', 'b', 'c', 'd', 'e', 'f'] })),
+    );
+    await assertFails(send('ola', msg('ola', 'Ola', 'cccccccc4', { to: 'kari' })));
+    await assertFails(
+      send(
+        'ola',
+        msg('ola', 'Ola', 'cccccccc5', { to: ['kari'], kind: 'bytte', day: '2026-12-11' }),
+      ),
+    );
+  });
+
   it('ordnet på vaktbytte: bare eier eller admin, bare bytte', async () => {
     await join('kari');
     await join('ola', 'Ola');

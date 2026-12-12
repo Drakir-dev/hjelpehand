@@ -288,18 +288,27 @@ async function notifyChat(
 
   const plan = planChatPush(item, uid, memberDocs.map(toMember), prefs, new Date(), replyToUid);
   if (!plan.ok) return json({ error: plan.reason }, plan.status, headers);
-  const wanted = new Set(plan.recipients);
-  const targets = subs
-    .map((s) => s.sub)
-    .filter((s): s is PushSub => s !== null && wanted.has(s.uid));
-  const results = await sendAll(env, targets, {
-    title: plan.title,
-    body: plan.body,
-    tag: plan.tag,
-    ttl: 3600,
-  });
+  const subsFor = (uids: string[]) => {
+    const wanted = new Set(uids);
+    return subs.map((s) => s.sub).filter((s): s is PushSub => s !== null && wanted.has(s.uid));
+  };
+  const results = [
+    ...(await sendAll(env, subsFor(plan.recipients), {
+      title: plan.title,
+      body: plan.body,
+      tag: plan.tag,
+      ttl: 3600,
+    })),
+    // Nevnt med @navn: eget varsel «Kari til deg» (Rikard 12. des).
+    ...(await sendAll(env, subsFor(plan.direct), {
+      title: plan.directTitle,
+      body: plan.body,
+      tag: plan.tag,
+      ttl: 3600,
+    })),
+  ];
   const sent = results.filter((s) => s >= 200 && s < 300).length;
-  return json({ sent, of: plan.recipients.length }, 200, headers);
+  return json({ sent, of: plan.recipients.length + plan.direct.length }, 200, headers);
 }
 
 // ---------- Gjenopprettingskode → innlogging som samme bruker ----------
