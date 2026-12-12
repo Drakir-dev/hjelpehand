@@ -69,6 +69,7 @@ import {
   useAbsences,
   useChatMonths,
   useChatSeenBy,
+  voteInPoll,
 } from '@/lib/chatStore';
 import { osloClock, osloMinutes, workDayFor, type Status } from '@/lib/workDay';
 import { useKeyboardOpen } from '@/lib/keyboard';
@@ -84,6 +85,7 @@ import { clock, HUSK_MINUTES } from '@/lib/plan';
 import { addPlanItem } from '@/lib/planStore';
 import { remindChoices, remindTitle, type RemindChoice } from '@/lib/remindMe';
 import { personHex } from '@/lib/personColor';
+import { cleanOpts, MAX_OPT, MAX_OPTS, pollProblem, pollRows, votedText } from '@/lib/poll';
 import { font, textScale } from '@/config/typography';
 
 type Props = {
@@ -113,12 +115,12 @@ type PendingMsg = { state: 'sending' | 'slow' | 'failed'; text: string; at: Date
 /** Så lenge venter vi på serveren før vi sier «Venter på nett». */
 const OFFLINE_MS = 4000;
 
-type Mode = null | 'syk' | 'fravaer' | 'bytte' | 'sent' | 'event';
+type Mode = null | 'syk' | 'fravaer' | 'bytte' | 'sent' | 'avstemning' | 'event';
 
 // Fire like knapper (Rikard 10. des: «rotete og ujevnt»): hvite, farget strek-ikon, mørk tekst.
 // «Arrangement» er flyttet til Kalender-fanen.
 const QUICK: {
-  mode: Exclude<Mode, null | 'event'>;
+  mode: Exclude<Mode, null | 'event' | 'avstemning'>;
   label: string;
   icon: IconName;
   fg: string;
@@ -392,6 +394,12 @@ export function ChatScreen({
     write.catch(() => setError('Kunne ikke lagre reaksjonen. Prøv igjen.'));
   }
 
+  /** Stem på et svar. Trykk på mitt eget valg igjen = angre stemmen. */
+  function vote(m: ChatMsg, choice: number) {
+    const next = m.votes?.[uid] === choice ? null : choice;
+    voteInPoll(team, uid, m, next).catch(() => setError('Kunne ikke lagre stemmen. Prøv igjen.'));
+  }
+
   function sendText() {
     const problem = textProblem(text);
     if (problem) {
@@ -514,6 +522,51 @@ export function ChatScreen({
               <Text style={styles.smallText}>Jeg kan</Text>
             </Pressable>
           )}
+        </>
+      );
+    } else if (i.msg.kind === 'avstemning') {
+      const m = i.msg;
+      const { rows, total } = pollRows(m.opts ?? [], m.votes, uid);
+      bubbleStyle = [styles.event, { borderLeftColor: colors.primary }] as never;
+      textStyle = styles.text;
+      const first = (u: string) =>
+        u === uid ? 'deg' : (names[u] ?? '').split(/\s+/)[0] || 'en som har sluttet';
+      body = (
+        <>
+          <Text style={styles.eventSub}>{m.uid === uid ? 'Du spør' : `${m.name} spør`}</Text>
+          <Text style={styles.eventTitle}>{m.text}</Text>
+          <View style={styles.pollList}>
+            {rows.map((r, n) => (
+              <Pressable
+                key={n}
+                accessibilityRole="button"
+                accessibilityLabel={`${r.label}: ${r.uids.length} stemmer`}
+                aria-pressed={r.mine}
+                disabled={inSearch}
+                onPress={() => vote(m, n)}
+                style={({ pressed }) => [
+                  styles.pollOpt,
+                  r.mine && styles.pollOptMine,
+                  pressed && styles.pressed,
+                ]}>
+                <View style={[styles.pollFill, { width: `${Math.round(r.share * 100)}%` }]} />
+                <View style={styles.pollTop}>
+                  {r.mine && <Icon name="check" color={colors.primary} size={18} />}
+                  <Text style={[styles.pollLabel, r.mine && styles.pollLabelMine]}>{r.label}</Text>
+                  <Text style={styles.pollCount}>{r.uids.length}</Text>
+                </View>
+                {r.uids.length > 0 && (
+                  <Text style={styles.pollWho} numberOfLines={2}>
+                    {r.uids.map(first).join(', ')}
+                  </Text>
+                )}
+              </Pressable>
+            ))}
+          </View>
+          <Text style={styles.eventSub}>
+            {votedText(total)}
+            {m.votes?.[uid] !== undefined ? ' · trykk på svaret ditt for å angre' : ''}
+          </Text>
         </>
       );
     } else if (i.msg.kind === 'sent') {
@@ -1105,6 +1158,19 @@ export function ChatScreen({
                   </View>
                 )}
                 <View style={styles.inputRow}>
+                  {/* Avstemning (Rikard 12. des): egen rund knapp, så hurtigknappene får plass. */}
+                  {text.length === 0 && !editing && (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Lag en avstemning"
+                      onPress={() => {
+                        setError(null);
+                        setMode('avstemning');
+                      }}
+                      style={({ pressed }) => [styles.pollBtn, pressed && styles.pressed]}>
+                      <Icon name="poll" color={colors.primary} size={22} />
+                    </Pressable>
+                  )}
                   <TextInput
                     ref={inputRef}
                     value={text}
@@ -1136,6 +1202,16 @@ export function ChatScreen({
                 </View>
                 <Text style={styles.warn}>Ikke skriv pasientinformasjon</Text>
               </>
+            ) : mode === 'avstemning' ? (
+              <PollForm
+                busy={busy}
+                onCancel={() => setMode(null)}
+                onFocus={() => setTyping(true)}
+                onBlur={() => setTyping(false)}
+                onSend={(question, opts) =>
+                  run(() => sendChat(me, { kind: 'avstemning', text: question.trim(), opts }))
+                }
+              />
             ) : (
               <QuickForm
                 mode={mode}
@@ -1167,6 +1243,79 @@ export function ChatScreen({
   );
 }
 
+/** Ny avstemning: spørsmål og 2–4 svar (Rikard 12. des). */
+function PollForm({
+  busy,
+  onCancel,
+  onSend,
+  onFocus,
+  onBlur,
+}: {
+  busy: boolean;
+  onCancel: () => void;
+  onSend: (question: string, opts: string[]) => void;
+  onFocus: () => void;
+  onBlur: () => void;
+}) {
+  const [question, setQuestion] = useState('');
+  const [opts, setOpts] = useState(['', '']);
+  const [problem, setProblem] = useState<string | null>(null);
+  const field = { onFocus, onBlur, placeholderTextColor: colors.muted };
+  return (
+    <Card style={styles.form}>
+      <Text style={styles.formTitle}>Avstemning</Text>
+      <TextInput
+        {...field}
+        value={question}
+        onChangeText={(t) => {
+          setQuestion(t);
+          setProblem(null);
+        }}
+        placeholder="Spørsmål, f.eks. Pizza på fredag?"
+        maxLength={MAX_TEXT}
+        style={styles.pollInput}
+        accessibilityLabel="Spørsmål"
+      />
+      <Text style={styles.formLabel}>Svar</Text>
+      {opts.map((o, n) => (
+        <TextInput
+          key={n}
+          {...field}
+          value={o}
+          onChangeText={(t) => {
+            setOpts(opts.map((x, k) => (k === n ? t : x)));
+            setProblem(null);
+          }}
+          placeholder={n === 0 ? 'F.eks. Ja' : n === 1 ? 'F.eks. Nei' : `Svar ${n + 1}`}
+          maxLength={MAX_OPT}
+          style={styles.pollInput}
+          accessibilityLabel={`Svar ${n + 1}`}
+        />
+      ))}
+      {opts.length < MAX_OPTS && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setOpts([...opts, ''])}
+          style={({ pressed }) => [styles.small, pressed && styles.pressed]}>
+          <Text style={styles.smallText}>+ Ett svar til</Text>
+        </Pressable>
+      )}
+      <Text style={styles.warn}>Ikke skriv pasientinformasjon</Text>
+      {problem && <Text style={styles.error}>{problem}</Text>}
+      <BigButton
+        title="Send avstemning"
+        busy={busy}
+        onPress={() => {
+          const p = pollProblem(question, opts);
+          if (p) setProblem(p);
+          else onSend(question, cleanOpts(opts));
+        }}
+      />
+      <BigButton title="Avbryt" variant="secondary" onPress={onCancel} />
+    </Card>
+  );
+}
+
 function QuickForm({
   mode,
   today,
@@ -1177,7 +1326,7 @@ function QuickForm({
   onBytte,
   onSent,
 }: {
-  mode: Exclude<Mode, null | 'event'>;
+  mode: Exclude<Mode, null | 'event' | 'avstemning'>;
   today: string;
   busy: boolean;
   onCancel: () => void;
@@ -1620,6 +1769,50 @@ const styles = StyleSheet.create({
   muted: { ...font.body, color: colors.muted },
   form: { gap: 10, maxWidth: 560, width: '100%', alignSelf: 'center', padding: 12 },
   formTitle: { ...font.title, color: colors.text },
+  pollInput: {
+    minHeight: 48,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.md,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    ...font.body,
+    color: colors.text,
+    backgroundColor: colors.input,
+  },
+  pollList: { gap: 6, marginTop: 6, marginBottom: 2 },
+  pollBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pollOpt: {
+    minHeight: 48,
+    justifyContent: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+    overflow: 'hidden',
+  },
+  pollOptMine: { borderColor: colors.primary },
+  pollFill: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    backgroundColor: colors.primarySoft,
+  },
+  pollTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pollLabel: { ...font.body, color: colors.text, flex: 1, minWidth: 0 },
+  pollLabelMine: { fontWeight: '700' },
+  pollCount: { ...font.body, fontWeight: '700', color: colors.heading },
+  pollWho: { ...font.small, color: colors.muted },
   formLabel: { ...font.small, fontWeight: '700', color: colors.primaryDark },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chipRow: { gap: 8, paddingRight: 8 },

@@ -10,7 +10,7 @@ import { privacyProblem } from './privacy';
 export const MAX_TEXT = 200;
 export const MAX_PER_MONTH = 2000;
 
-export type ChatKind = 'bytte' | 'sent';
+export type ChatKind = 'bytte' | 'sent' | 'avstemning';
 export type ChatMsg = {
   id: string;
   uid: string;
@@ -26,6 +26,10 @@ export type ChatMsg = {
   reacts?: Reacts;
   /** Svar på en annen melding (dens id). Bare tekstmeldinger. */
   re?: string;
+  /** Avstemning: svaralternativene (2–4). Spørsmålet står i `text`. */
+  opts?: string[];
+  /** Avstemning: uid → plassen til valget (lagret i `votes.{id}` i månedsdokumentet). */
+  votes?: Record<string, number>;
   /** Kollegaer meldingen nevner med @navn (uid-er, Rikard 12. des). De får varsel. */
   to?: string[];
   /** Vaktbytte som er ordnet (`ordnet.{id}` i månedsdokumentet). */
@@ -242,7 +246,9 @@ export function msgPreview(m: ChatMsg, today?: string): string {
       ? `🔁 Vil bytte vakt ${m.day ? dayLabel(m.day, today).toLowerCase() : ''}`.trim()
       : m.kind === 'sent'
         ? `⏰ Kommer sent ${m.day ? dayLabel(m.day, today).toLowerCase() : ''}`.trim()
-        : (m.text ?? '');
+        : m.kind === 'avstemning'
+          ? `📊 ${m.text ?? ''}`
+          : (m.text ?? '');
   return t.length > 60 ? `${t.slice(0, 59)}…` : t;
 }
 
@@ -258,11 +264,20 @@ export function newMsgId(): string {
   return s;
 }
 
+function toVotes(v: unknown): Record<string, number> | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const out: Record<string, number> = {};
+  for (const [u, n] of Object.entries(v as Record<string, unknown>)) {
+    if (typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 3) out[u] = n;
+  }
+  return out;
+}
+
 /** Leser ett element fra `msgs`-listen. Ukjent form → null. */
 export function toChatMsg(
   month: string,
   raw: unknown,
-  extra: { reacts?: unknown; ordnet?: unknown; index?: number } = {},
+  extra: { reacts?: unknown; ordnet?: unknown; votes?: unknown; index?: number } = {},
 ): ChatMsg | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
@@ -276,13 +291,18 @@ export function toChatMsg(
     name: r.name,
     at: at.toDate(),
     text: typeof r.text === 'string' ? r.text : undefined,
-    kind: r.kind === 'bytte' || r.kind === 'sent' ? r.kind : undefined,
+    kind: r.kind === 'bytte' || r.kind === 'sent' || r.kind === 'avstemning' ? r.kind : undefined,
     day: typeof r.day === 'string' ? r.day : undefined,
     sub: typeof r.sub === 'string' ? r.sub : undefined,
     reacts: toReacts(extra.reacts),
     re: typeof r.re === 'string' && !r.kind ? r.re : undefined,
     to: Array.isArray(r.to) ? r.to.filter((x): x is string => typeof x === 'string') : undefined,
     ordnet: r.kind === 'bytte' && extra.ordnet === true ? true : undefined,
+    opts:
+      r.kind === 'avstemning' && Array.isArray(r.opts)
+        ? r.opts.filter((x): x is string => typeof x === 'string').slice(0, 4)
+        : undefined,
+    votes: r.kind === 'avstemning' ? toVotes(extra.votes) : undefined,
     edited: r.edited === true ? true : undefined,
     index: extra.index,
     month,

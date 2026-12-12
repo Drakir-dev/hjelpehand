@@ -87,11 +87,40 @@ service cloud.firestore {
         && after.size() <= 2000;
     }
 
+    // Ett svaralternativ i en avstemning (Rikard 12. des): 1–30 tegn, uten fødselsnummer.
+    function validOpt(o) {
+      return o is string && o.trim().size() >= 1 && o.size() <= 30 && noIdNumber(o);
+    }
+
+    // 2–4 svaralternativer.
+    function validOpts(l) {
+      return l is list && l.size() >= 2 && l.size() <= 4
+        && validOpt(l[0]) && validOpt(l[1])
+        && (l.size() < 3 || validOpt(l[2]))
+        && (l.size() < 4 || validOpt(l[3]));
+    }
+
+    // Min stemme i én avstemning: `votes.{meldings-id}.{uid}` = plassen til valget (0–3), eller
+    // fjernet. Som reaksjoner skriver appen meldings-id-en i `voteMsg` samtidig.
+    function validVote(before, after, k) {
+      return after is map
+        && k is string
+        && k.matches('^[a-z0-9]{8,20}$')
+        && after.diff(before).affectedKeys().hasOnly([k])
+        && after.size() <= 2000
+        && after.get(k, {}) is map
+        && after.get(k, {}).diff(before.get(k, {})).affectedKeys().hasOnly([request.auth.uid])
+        && (!(request.auth.uid in after.get(k, {}))
+              || (after.get(k, {})[request.auth.uid] is int
+                  && after.get(k, {})[request.auth.uid] >= 0
+                  && after.get(k, {})[request.auth.uid] <= 3));
+    }
+
     // Én chatmelding: kort tekst, eller en hurtigknapp (bytter vakt / kommer sent) med dato.
     // I mitt navn, med klokkeslett nær servertiden.
     function validChatMsg(team, m) {
       return m is map
-        && m.keys().hasOnly(['id', 'uid', 'name', 'at', 'text', 'kind', 'day', 'sub', 're', 'to'])
+        && m.keys().hasOnly(['id', 'uid', 'name', 'at', 'text', 'kind', 'day', 'sub', 're', 'to', 'opts'])
         && m.keys().hasAll(['id', 'uid', 'name', 'at'])
         && m.id is string
         && m.id.matches('^[a-z0-9]{8,20}$')
@@ -107,10 +136,13 @@ service cloud.firestore {
         // @navn (Rikard 12. des): bare uid-er, høyst 5, bare i tekstmeldinger.
         && (!('to' in m) || (m.to is list && m.to.size() >= 1 && m.to.size() <= 5 && !('kind' in m)))
         && (!('kind' in m)
-              ? ('text' in m && !('day' in m) && !('sub' in m))
+              ? ('text' in m && !('day' in m) && !('sub' in m) && !('opts' in m))
+              : m.kind == 'avstemning'
+                ? ('text' in m && 'opts' in m && validOpts(m.opts) && !('day' in m) && !('sub' in m))
               : m.kind == 'bytte'
-                ? ('day' in m && !('sub' in m))
+                ? ('day' in m && !('sub' in m) && !('opts' in m))
                 : (m.kind == 'sent'
+                   && !('opts' in m)
                    && 'day' in m
                    && m.sub is string
                    && m.sub.matches('^[0-9]{2}:[0-9]{2}$')
@@ -522,6 +554,12 @@ service cloud.firestore {
                            request.resource.data.msgs[request.resource.data.editAt])
           && request.resource.data.msgs.removeAll([request.resource.data.msgs[request.resource.data.editAt]])
                == resource.data.msgs.removeAll([resource.data.msgs[request.resource.data.editAt]]);
+
+        // Min stemme i én avstemning (Rikard 12. des). Ingenting annet endres.
+        allow update: if isMember(team)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes', 'voteMsg'])
+          && validVote(resource.data.get('votes', {}), request.resource.data.votes,
+                       request.resource.data.voteMsg);
 
         // Min reaksjon på én melding (👍 ✅ ❤️ 😂 🙏). Ingenting annet endres.
         allow update: if isMember(team)
