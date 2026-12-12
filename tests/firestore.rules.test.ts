@@ -2104,3 +2104,34 @@ describe('teamchat: avstemning', () => {
     );
   });
 });
+
+describe('nyttig å vite', () => {
+  const infoRef = (as: string, id = 'info1') => doc(db(as), 'teams', TEAM, 'info', id);
+  const info = (extra: Record<string, unknown> = {}) => ({
+    title: 'Nøkler',
+    text: 'Henger i skapet på kontoret',
+    byName: 'Kari',
+    updatedAt: serverTimestamp(),
+    ...extra,
+  });
+
+  it('alle i teamet kan lage, endre og fjerne', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    await assertSucceeds(setDoc(infoRef('kari'), info()));
+    await assertSucceeds(getDoc(infoRef('ola')));
+    await assertSucceeds(setDoc(infoRef('ola'), info({ text: 'Nytt skap', byName: 'Ola' })));
+    await assertSucceeds(deleteDoc(infoRef('ola')));
+    await assertFails(getDoc(infoRef('fremmed')));
+    await assertFails(setDoc(infoRef('fremmed', 'info2'), info({ byName: 'X' })));
+  });
+
+  it('lengder, eget navn, ingen fødselsnummer eller ukjente felt', async () => {
+    await join('kari');
+    await assertFails(setDoc(infoRef('kari'), info({ title: 'N' })));
+    await assertFails(setDoc(infoRef('kari'), info({ text: 'x'.repeat(301) })));
+    await assertFails(setDoc(infoRef('kari'), info({ text: 'Ring 01019912345' })));
+    await assertFails(setDoc(infoRef('kari'), info({ byName: 'Sjefen' })));
+    await assertFails(setDoc(infoRef('kari'), info({ pasient: 'x' })));
+  });
+});

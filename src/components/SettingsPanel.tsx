@@ -7,6 +7,8 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AdminMembers } from '@/components/AdminMembers';
 import { MeetingsAdmin } from '@/components/MeetingsAdmin';
+import { TeamInfoList } from '@/components/TeamInfo';
+import type { TeamInfo } from '@/lib/teamInfo';
 import type { Meeting } from '@/lib/meetings';
 import { AdminFeedback, FeedbackSection } from '@/components/FeedbackSection';
 import { ChevronLeft, Icon, type IconName } from '@/components/icons';
@@ -61,10 +63,15 @@ type Props = {
   /** Teamets faste møter (admin styrer dem under «Faste møter»). */
   meetings?: Meeting[];
   onAddPlace?: (name: string) => Promise<string>;
+  /** «Nyttig å vite» (Rikard 12. des). */
+  teamInfo?: TeamInfo[];
+  /** Åpne Meny rett på en underside (f.eks. «Nyttig å vite» fra kortet for nye). */
+  startPage?: Page;
 };
 
-type Page =
+export type Page =
   | 'meny'
+  | 'info'
   | 'profil'
   | 'varsler'
   | 'utseende'
@@ -87,7 +94,7 @@ export function SettingsPanel(props: Props) {
   const { team, teamName, uid, currentName, currentPhone, recoveryCode, places, isAdmin } = props;
   const { members, now, onTestAlert, onLeft, currentColor } = props;
   const myColor = PERSON_COLORS[personColorId(uid, currentColor)];
-  const [page, setPageState] = useState<Page>('meny');
+  const [page, setPageState] = useState<Page>(props.startPage ?? 'meny');
   const setPage = (p: Page) => {
     setPageState(p);
     props.onPageChange?.();
@@ -222,6 +229,13 @@ export function SettingsPanel(props: Props) {
       </SubPage>
     );
   }
+  if (page === 'info') {
+    return (
+      <SubPage title="Nyttig å vite" onBack={back}>
+        <TeamInfoList team={team} myName={currentName} list={props.teamInfo ?? []} now={now} />
+      </SubPage>
+    );
+  }
   if (page === 'steder') {
     return (
       <SubPage title="Steder teamet har lagt til" onBack={back}>
@@ -335,6 +349,14 @@ export function SettingsPanel(props: Props) {
       </Group>
 
       <Group title="Teamet">
+        <Row
+          icon="info"
+          color={GROUP.team}
+          label="Nyttig å vite"
+          sub="Nøkler, utstyr og rutiner. Fint for nye."
+          value={String(props.teamInfo?.length ?? 0)}
+          onPress={() => setPage('info')}
+        />
         <Row
           icon="userPlus"
           color={GROUP.team}

@@ -403,6 +403,26 @@ service cloud.firestore {
       }
 
       // Egne steder som teamet legger til selv («+ Nytt sted»). Kort navn, ingen andre felt.
+      // «Nyttig å vite» (Rikard 12. des): korte notater for teamet, særlig for nye.
+      // Alle i teamet kan lage, endre og fjerne. Hvem som skrev sist står i `byName`.
+      match /info/{infoId} {
+        allow read: if isMember(team);
+        allow create, update: if isMember(team)
+          && request.resource.data.keys().hasOnly(['title', 'text', 'byName', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['title', 'text', 'byName', 'updatedAt'])
+          && request.resource.data.title is string
+          && request.resource.data.title.trim().size() >= 2
+          && request.resource.data.title.size() <= 40
+          && noIdNumber(request.resource.data.title)
+          && request.resource.data.text is string
+          && request.resource.data.text.trim().size() >= 1
+          && request.resource.data.text.size() <= 300
+          && noIdNumber(request.resource.data.text)
+          && request.resource.data.byName == memberName(team, request.auth.uid)
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if isMember(team);
+      }
+
       match /places/{placeId} {
         allow read: if isMember(team);
         allow create: if isMember(team)
