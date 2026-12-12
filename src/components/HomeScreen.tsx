@@ -25,6 +25,7 @@ import { PlanPanel } from '@/components/PlanPanel';
 import { PlanTabs, type PlanTab } from '@/components/PlanTeam';
 import { PlanPrompt } from '@/components/PlanPrompt';
 import { NewsBand } from '@/components/NewsBand';
+import { SinceLastCard } from '@/components/SinceLastCard';
 import { PushControl } from '@/components/PushControl';
 import { SettingsPanel } from '@/components/SettingsPanel';
 import { BottomNav, NAV_GAP, NAV_HEIGHT, type NavTab } from '@/components/BottomNav';
@@ -36,6 +37,8 @@ import { newsItems } from '@/lib/newsBand';
 import { markDipsChecked, useDipsCheck } from '@/lib/dipsStore';
 import { removeEvent, useTeamEvents } from '@/lib/calendarStore';
 import { monthOf, timeline, unreadCount } from '@/lib/chat';
+import { sinceLast } from '@/lib/sinceLast';
+import { useSinceLast } from '@/lib/useSinceLast';
 import { useAbsences, useChatMonths, useChatSeen } from '@/lib/chatStore';
 import {
   resetForNewDay,
@@ -138,6 +141,22 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
           uid,
           chatSeen.seen,
         );
+  // «Siden sist» (Rikard 12. des): én linje når man kommer tilbake etter minst 30 min.
+  const sinceLastSeen = useSinceLast(team, uid);
+  const sinceLine =
+    sinceLastSeen.since === null
+      ? null
+      : sinceLast({
+          since: sinceLastSeen.since,
+          myUid: uid,
+          chat: timeline(chatMsgs, absences),
+          events,
+          members,
+        });
+  const dismissSince = sinceLastSeen.dismiss;
+  useEffect(() => {
+    if (showChat) dismissSince();
+  }, [showChat, dismissSince]);
   const [showSettings, setShowSettings] = useState(false);
   const [menyKey, setMenyKey] = useState(0);
   const [showPlace, setShowPlace] = useState(false);
@@ -440,6 +459,18 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
 
             <View style={styles.column}>
               <ConnectionBanner problem={problem} onReload={onLeft} />
+
+              {sinceLine && (
+                <SinceLastCard
+                  line={sinceLine}
+                  onClose={sinceLastSeen.dismiss}
+                  onOpen={() => {
+                    sinceLastSeen.dismiss();
+                    if (sinceLine.chat > 0) onNav('chat');
+                    else openTeamPlan();
+                  }}
+                />
+              )}
 
               <WaitingMembers team={team} waiting={waiting} now={now} />
 

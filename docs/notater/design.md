@@ -134,3 +134,11 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   appen på nytt. Bare på nett; Expo Go følger telefonen.
 - Chat: hurtigknappene (Syk, Fravær, Bytte vakt, Forsinket) skjules mens man skriver, og står to
   og to ved Stor/Større, så «Forsinket» ikke deles.
+
+## «Siden sist» (Rikard 12. des, idé fra Slack «Catch up»)
+- Én lyseblå linje øverst i Hjem når man kommer tilbake etter minst 30 min: «Siden sist: 3 nye
+  meldinger · 1 nytt arrangement · Nina er ny i teamet». Trykk åpner chatten (eller Plan › Team
+  hvis ingen meldinger), krysset lukker, borte av seg selv etter 2 min eller når chatten åpnes.
+- «Sist i bruk» huskes bare på telefonen (`useSinceLast.ts`, AsyncStorage), aldri i Firestore.
+  Teller andres meldinger, arrangementer andre har lagt inn (`createdAt`) og nye kolleger
+  (`joinedAt`). Logikk i `src/lib/sinceLast.ts` med tester. `SinceLastCard.tsx`.
