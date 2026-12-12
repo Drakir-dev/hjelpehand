@@ -5,7 +5,7 @@
 // - «Kommer sent» og «Bytter vakt» fra chatten.
 // Gamle hendelser og fravær slettes når datoen er passert.
 import { absenceName, addDays, dayLabel, type Absence, type ChatMsg } from './chat';
-import { clock, weekdayOf } from './plan';
+import { clock, isDoneFor, weekdayOf } from './plan';
 import { meetingWhen, type Meeting } from './meetings';
 import { privacyProblem } from './privacy';
 
@@ -24,6 +24,18 @@ export type TeamEvent = {
   /** Siste dag for arrangement over flere dager (bare «Hele dagen»). */
   to?: string;
 };
+
+/**
+ * Er en linje i teamkalenderen ferdig for mer enn 30 min siden (samme regel som Min plan)?
+ * Gjelder arrangement med klokkeslett og faste teammøter; hele dagen og fravær står hele dagen.
+ * Bare visning for i dag, ingenting slettes.
+ */
+export function entryDoneFor(e: DayEntry, now: Date): boolean {
+  if (e.type === 'event' && e.event.start != null)
+    return isDoneFor({ start: e.event.start, minutes: e.event.minutes ?? 0 }, now);
+  if (e.type === 'fixed') return isDoneFor(e.meeting, now);
+  return false;
+}
 
 /** Hurtigvalg for varighet (valgt 8. des: «man må kunne sette hvor lenge noe varer»). */
 export const EVENT_DURATIONS = [30, 60, 90, 120, 180, 240];

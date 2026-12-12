@@ -10,51 +10,50 @@ import {
 
 const at = (iso: string) => new Date(iso);
 
-describe('arbeidsdag (vintertid, UTC+1)', () => {
-  it('kl. 02.59 hører til dagen før', () => {
-    expect(workDayFor(at('2026-12-08T01:59:00Z'))).toBe('2026-12-07');
+describe('arbeidsdag (vintertid, UTC+1), dagen skifter ved midnatt', () => {
+  it('kl. 23.59 hører til samme dato', () => {
+    expect(workDayFor(at('2026-12-07T22:59:00Z'))).toBe('2026-12-07');
   });
-  it('kl. 03.00 starter ny arbeidsdag', () => {
-    expect(workDayFor(at('2026-12-08T02:00:00Z'))).toBe('2026-12-08');
+  it('kl. 00.00 starter ny arbeidsdag', () => {
+    expect(workDayFor(at('2026-12-07T23:00:00Z'))).toBe('2026-12-08');
   });
-  it('rett før og etter midnatt er samme arbeidsdag', () => {
-    expect(workDayFor(at('2026-12-07T22:59:00Z'))).toBe('2026-12-07'); // 23.59
-    expect(workDayFor(at('2026-12-07T23:00:00Z'))).toBe('2026-12-07'); // 00.00
+  it('kl. 02.30 er også ny dag (ikke lenger dagen før)', () => {
+    expect(workDayFor(at('2026-12-08T01:30:00Z'))).toBe('2026-12-08');
   });
   it('midt på dagen er samme dato', () => {
     expect(workDayFor(at('2026-12-08T11:00:00Z'))).toBe('2026-12-08');
   });
   it('nyttår og månedsskifte', () => {
-    expect(workDayFor(at('2027-01-01T01:30:00Z'))).toBe('2026-12-31'); // 02.30 1. jan
-    expect(workDayFor(at('2027-03-01T01:00:00Z'))).toBe('2027-02-28'); // 02.00 1. mars
+    expect(workDayFor(at('2026-12-31T22:59:00Z'))).toBe('2026-12-31'); // 23.59 nyttårsaften
+    expect(workDayFor(at('2026-12-31T23:00:00Z'))).toBe('2027-01-01'); // 00.00 1. jan
+    expect(workDayFor(at('2027-02-28T23:00:00Z'))).toBe('2027-03-01'); // 00.00 1. mars
   });
 });
 
 describe('arbeidsdag (sommertid, UTC+2)', () => {
-  it('kl. 02.59 hører til dagen før', () => {
-    expect(workDayFor(at('2027-06-15T00:59:00Z'))).toBe('2027-06-14');
+  it('kl. 23.59 hører til samme dato', () => {
+    expect(workDayFor(at('2027-06-14T21:59:00Z'))).toBe('2027-06-14');
   });
-  it('kl. 03.00 starter ny arbeidsdag', () => {
-    expect(workDayFor(at('2027-06-15T01:00:00Z'))).toBe('2027-06-15');
+  it('kl. 00.00 starter ny arbeidsdag', () => {
+    expect(workDayFor(at('2027-06-14T22:00:00Z'))).toBe('2027-06-15');
   });
 });
 
 describe('overgang til sommertid (28. mars 2027, 02.00 → 03.00)', () => {
-  it('01.59 norsk tid er fortsatt dagen før', () => {
-    expect(workDayFor(at('2027-03-28T00:59:00Z'))).toBe('2027-03-27');
-  });
-  it('03.00 norsk tid (rett etter hoppet) er ny dag', () => {
-    expect(workDayFor(at('2027-03-28T01:00:00Z'))).toBe('2027-03-28');
+  it('rundt hoppet er det samme dag', () => {
+    expect(workDayFor(at('2027-03-28T00:59:00Z'))).toBe('2027-03-28'); // 01.59
+    expect(workDayFor(at('2027-03-28T01:00:00Z'))).toBe('2027-03-28'); // 03.00
   });
 });
 
 describe('overgang til vintertid (25. okt. 2026, 03.00 → 02.00)', () => {
-  it('begge gangene klokken er 02.30 hører til dagen før', () => {
-    expect(workDayFor(at('2026-10-25T00:30:00Z'))).toBe('2026-10-24'); // 02.30 sommertid
-    expect(workDayFor(at('2026-10-25T01:30:00Z'))).toBe('2026-10-24'); // 02.30 vintertid
+  it('begge gangene klokken er 02.30 er samme dag', () => {
+    expect(workDayFor(at('2026-10-25T00:30:00Z'))).toBe('2026-10-25'); // 02.30 sommertid
+    expect(workDayFor(at('2026-10-25T01:30:00Z'))).toBe('2026-10-25'); // 02.30 vintertid
   });
-  it('03.00 vintertid er ny dag', () => {
-    expect(workDayFor(at('2026-10-25T02:00:00Z'))).toBe('2026-10-25');
+  it('midnatt (sommertid) starter dagen', () => {
+    expect(workDayFor(at('2026-10-24T21:59:00Z'))).toBe('2026-10-24');
+    expect(workDayFor(at('2026-10-24T22:00:00Z'))).toBe('2026-10-25');
   });
 });
 
@@ -112,7 +111,10 @@ describe('nattlig nullstilling', () => {
   it('trengs når egen arbeidsdag er gammel', () => {
     expect(needsDailyReset('2026-12-07', at('2026-12-08T06:00:00Z'))).toBe(true);
   });
-  it('trengs ikke samme arbeidsdag, heller ikke etter midnatt', () => {
-    expect(needsDailyReset('2026-12-07', at('2026-12-07T23:30:00Z'))).toBe(false);
+  it('trengs ikke samme arbeidsdag, sent på kvelden', () => {
+    expect(needsDailyReset('2026-12-07', at('2026-12-07T22:30:00Z'))).toBe(false); // 23.30
+  });
+  it('trengs rett etter midnatt', () => {
+    expect(needsDailyReset('2026-12-07', at('2026-12-07T23:30:00Z'))).toBe(true); // 00.30
   });
 });

@@ -81,6 +81,8 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   og avtalene som tidslinje (tid · fargestrek · navn og sted) med skillelinjer i ett kort.
 - Erstatter «I dag»-kortet og de lukkede kortene «Resten av uka» og «Neste uke og senere».
   Ferdige avtaler skjules fortsatt fra i dag 30 min etter slutt.
+- 12. des: i Plan › Team skjules også gjennomførte arrangementer (med klokkeslett) og faste
+  teammøter 30 min etter slutt (`entryDoneFor` i `calendar.ts`). Hele dagen og fravær står dagen ut.
 - 11. des (PR 124): Min plan er nå fanen **Plan › Meg**; **Plan › Team** er teamkalenderen. Raden
   «Teamkalender» i Min plan er fjernet. Se `teamchat.md`.
 

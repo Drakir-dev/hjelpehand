@@ -66,8 +66,9 @@ med byggesteg ligger i `docs/plan.md`.
   tilbakemeldinger, slette i chat og kalender, styre faste teammøter. Rikard er eneste admin.
 
 ## Arbeidsdag og nattlig nullstilling
-- `workDay` = datoen i Europe/Oslo, der klokkeslett før 03.00 hører til dagen før. Regnes fra
-  norsk klokke (sommertid blir riktig). All logikk i `src/lib/workDay.ts` med tester.
+- `workDay` = datoen i Europe/Oslo; dagen skifter ved midnatt (`DAY_SHIFT_HOUR = 0`, én konstant
+  i `src/lib/workDay.ts`, kan settes høyere for kveldsvakter). Regnes fra norsk klokke (sommertid
+  blir riktig). All logikk i `src/lib/workDay.ts` med tester; plan, kalender, DIPS og varsler bruker den.
 - Medlem med gammel `workDay` vises som Borte, og forespørsler fra en annen arbeidsdag vises ikke.
   Når appen starter eller kommer tilbake og egen `workDay` er gammel: skriv `ikke_pa_jobb` og ny dag.
 - Er status Ledig/Opptatt/Pause eldre enn 3 timer, vises personen som «Usikker» i grått, og man

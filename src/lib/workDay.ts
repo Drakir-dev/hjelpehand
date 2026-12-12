@@ -1,10 +1,15 @@
 // All logikk for arbeidsdag og «usikker» status. Se CLAUDE.md («Arbeidsdag» og «Glemt status»).
 //
-// Arbeidsdag: datoen (YYYY-MM-DD) i Europe/Oslo, der dagen skifter kl. 03.00 norsk tid.
-// Tidspunkter før 03.00 hører til dagen før. Regnes ut fra norsk klokke, så overgang til
-// og fra sommertid håndteres riktig.
+// Arbeidsdag: datoen (YYYY-MM-DD) i Europe/Oslo, der dagen skifter kl. DAY_SHIFT_HOUR norsk tid
+// (nå midnatt). Regnes ut fra norsk klokke, så overgang til og fra sommertid håndteres riktig.
 
-export const DAY_SHIFT_HOUR = 3;
+/**
+ * Klokketimen (norsk tid) da arbeidsdagen skifter: status nullstilles, forespørsler fra i går
+ * forsvinner, DIPS «sist sjekket», plan og kalender går til ny dag. 0 = midnatt (Rikard 12. des:
+ * teamet jobber 08.00–15.12). Settes høyere (f.eks. 3) hvis et team får kveldsvakter over midnatt;
+ * da hører tidspunkter før denne timen til dagen før.
+ */
+export const DAY_SHIFT_HOUR = 0;
 export const UNCERTAIN_AFTER_MS = 3 * 60 * 60 * 1000;
 
 export type Status = 'ledig' | 'opptatt' | 'pause' | 'ikke_pa_jobb';
@@ -38,7 +43,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 /** Arbeidsdagen for et tidspunkt (standard: nå), som 'YYYY-MM-DD'. */
 export function workDayFor(date: Date = new Date()): string {
   const t = oslo(date);
-  // Kalenderregning uten tidssone: trekk fra én dag hvis klokken er før 03.00.
+  // Kalenderregning uten tidssone: trekk fra én dag hvis klokken er før DAY_SHIFT_HOUR.
   const d = new Date(Date.UTC(t.year, t.month - 1, t.day));
   if (t.hour < DAY_SHIFT_HOUR) d.setUTCDate(d.getUTCDate() - 1);
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;

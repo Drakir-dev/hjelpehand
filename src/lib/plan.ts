@@ -290,7 +290,7 @@ export const DONE_HIDE_AFTER = 30;
 
 /**
  * Er avtalen ferdig for mer enn `DONE_HIDE_AFTER` min siden? Bare visning: gjentakende avtaler
- * kommer igjen neste gang. Klokka før 03.00 hører til arbeidsdagen før (teller som 24:xx).
+ * kommer igjen neste gang. Klokka før DAY_SHIFT_HOUR hører til arbeidsdagen før (teller som 24:xx).
  */
 export function isDoneFor(item: { start: number; minutes: number }, now: Date): boolean {
   const m = osloMinutes(now);

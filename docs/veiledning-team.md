@@ -42,7 +42,7 @@ Du kan slå det av og på under ⚙ (tannhjulet øverst).
 **Start dagen:** trykk den grønne **Start vakt – sett meg Ledig**.
 
 **Status:** i det blå feltet øverst velger du **Ledig**, **Opptatt**, **Pause** eller **Borte**.
-Ett trykk lagrer. Alle settes til Borte kl. 03.00 hver natt.
+Ett trykk lagrer. Alle settes til Borte ved midnatt.
 
 **Sted:** trykk stedsknappen øverst (f.eks. «S205 ▾»), velg post og gjerne rom (01–20), og trykk
 **Ferdig**.
