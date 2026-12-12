@@ -5,7 +5,8 @@ import { Pressable, StyleSheet, Text, TextInput, View, type HostInstance } from 
 import { ChevronDown, HelpIcon, Icon } from '@/components/icons';
 import { PlaceButtons, RoomRow } from '@/components/PlaceButtons';
 import { Replies } from '@/components/Replies';
-import { BigButton, CallButton, colors, radius, shadow } from '@/components/ui';
+import { Avatar, BigButton, CallButton, colors, radius, shadow } from '@/components/ui';
+import { personHex } from '@/lib/personColor';
 import {
   HELPER_COUNTS,
   HELP_KINDS,
@@ -221,6 +222,28 @@ export function HelpSection({
 
   const placeName = (id: string) => placeNameFrom(places, id);
   const phoneOf = (memberUid: string) => members.find((m) => m.uid === memberUid)?.phone;
+
+  /** Ansiktet (eller forbokstavene) til en kollega, så man ser hvem det er (Rikard 12. des). */
+  const face = (memberUid: string, name: string, size = 36) => (
+    <Avatar
+      key={memberUid}
+      uid={memberUid}
+      name={name}
+      size={size}
+      color={personHex(memberUid, members.find((m) => m.uid === memberUid)?.color)}
+    />
+  );
+
+  /** Rad med ansiktene til de som kommer / tar. */
+  const helperFaces = (r: HelpRequest) =>
+    r.helperUids.length > 0 && (
+      <View
+        style={styles.faces}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants">
+        {r.helperUids.map((u, i) => face(u, r.helperNames[i] ?? '?'))}
+      </View>
+    );
   const anyoneFree = members.some((m) => m.uid !== uid && shownStatus(m, now) === 'ledig');
   const kindText = (r: HelpRequest) => helpKindName(r.kind, shownCount(r), r.helpersNeeded);
   /** Kan bare noen av pasientene tas (Rikard 9. des)? Gamle forespørsler har ikke `left`. */
@@ -443,6 +466,7 @@ export function HelpSection({
     const missing = r.helpersNeeded - r.helperUids.length;
     return (
       <View style={[styles.card, done ? styles.cardDone : styles.cardWaiting]}>
+        {helperFaces(r)}
         <Text style={styles.bigLine}>
           {r.helperNames.length > 0
             ? takenLine(r)
@@ -1256,6 +1280,7 @@ export function HelpSection({
                         : 'TRENGER HJELP NÅ'}
                 </Text>
                 <View style={styles.nameRow}>
+                  {face(r.fromUid, r.fromName, 40)}
                   <Text style={[styles.bigLine, styles.flex, strong && styles.onStrong]}>
                     {r.fromName} · {kindText(r)}
                   </Text>
@@ -1269,13 +1294,16 @@ export function HelpSection({
               </View>
               {r.note && <Text style={styles.note}>«{r.note}»</Text>}
               {r.helperNames.length > 0 && (
-                <Text style={styles.detail}>
-                  {partial(r)
-                    ? offer
-                      ? `Har allerede ${fromWhom(r)}`
-                      : `${takersText(r)} allerede`
-                    : `${helpersText(r.helperNames)}, trenger ${r.helpersNeeded - r.helperUids.length} til`}
-                </Text>
+                <View style={styles.nameRow}>
+                  {r.helperUids.map((u, i) => face(u, r.helperNames[i] ?? '?', 28))}
+                  <Text style={[styles.detail, styles.flex]}>
+                    {partial(r)
+                      ? offer
+                        ? `Har allerede ${fromWhom(r)}`
+                        : `${takersText(r)} allerede`
+                      : `${helpersText(r.helperNames)}, trenger ${r.helpersNeeded - r.helperUids.length} til`}
+                  </Text>
+                </View>
               )}
               {quiet && (
                 <Text style={styles.detail}>Du er Opptatt. Svar bare hvis du kan gå nå.</Text>
@@ -1680,6 +1708,7 @@ const styles = StyleSheet.create({
   },
   counter: { ...font.small, color: colors.muted },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  faces: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   flex: { flex: 1 },
   calls: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
