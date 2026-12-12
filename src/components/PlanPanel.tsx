@@ -1231,10 +1231,6 @@ export function PlanPanel({
           </Pressable>
         </View>
       )}
-
-      {items.length > 0 && !picked && (
-        <Text style={styles.hint}>Trykk på en avtale for å fjerne den.</Text>
-      )}
     </View>
   );
 }
@@ -1310,7 +1306,6 @@ const styles = StyleSheet.create({
   clinicHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
   clinicAction: { ...font.body, fontWeight: '700', color: colors.link },
   clinicDone: { color: colors.green },
-  hint: { ...font.small, color: colors.muted, textAlign: 'center' },
   item: { borderTopWidth: 1, borderTopColor: colors.border },
   itemOpen: { backgroundColor: colors.input },
   itemRow: {
