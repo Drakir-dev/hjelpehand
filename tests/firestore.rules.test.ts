@@ -2114,3 +2114,56 @@ describe('teamchat: avstemning', () => {
     );
   });
 });
+
+describe('faste dagsoppgaver', () => {
+  const taskRef = (as: string, id = 'task12345') => doc(db(as), 'teams', TEAM, 'tasks', id);
+  const dayRef = (as: string, day = '2026-12-14') => doc(db(as), 'teams', TEAM, 'taskDay', day);
+  const task = (uid: string, extra: Record<string, unknown> = {}) => ({
+    title: 'Vaske kjøkken',
+    createdByUid: uid,
+    createdAt: serverTimestamp(),
+    ...extra,
+  });
+  const take = (as: string, value: unknown, k = 'task12345') =>
+    setDoc(dayRef(as), { take: { [k]: value }, takeTask: k }, { merge: true });
+
+  it('alle i teamet kan lage, endre og fjerne', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    await assertSucceeds(setDoc(taskRef('kari'), task('kari', { time: '11:30', days: [1, 3] })));
+    await assertSucceeds(updateDoc(taskRef('ola'), { title: 'Vaske kjøkkenet', days: [2] }));
+    await assertSucceeds(updateDoc(taskRef('ola'), { time: deleteField() }));
+    await assertSucceeds(deleteDoc(taskRef('ola')));
+    await assertFails(setDoc(taskRef('fremmed', 'task99999'), task('fremmed')));
+  });
+
+  it('tittel 2–40 tegn, gyldig tid og dager, ingen ukjente felt', async () => {
+    await join('kari');
+    await assertFails(setDoc(taskRef('kari'), task('kari', { title: 'x' })));
+    await assertFails(setDoc(taskRef('kari'), task('kari', { title: 'x'.repeat(41) })));
+    await assertFails(setDoc(taskRef('kari'), task('kari', { title: 'Ring 01019912345' })));
+    await assertFails(setDoc(taskRef('kari'), task('kari', { time: '25:00' })));
+    await assertFails(setDoc(taskRef('kari'), task('kari', { days: [0] })));
+    await assertFails(setDoc(taskRef('kari'), task('kari', { pasient: 'x' })));
+    await assertFails(setDoc(taskRef('kari'), task('ola')));
+  });
+
+  it('jeg tar den, ferdig og angre: bare egen, ikke ta andres', async () => {
+    await join('kari');
+    await join('ola', 'Ola');
+    await assertSucceeds(take('kari', { uid: 'kari', name: 'Kari', done: false }));
+    await assertFails(take('ola', { uid: 'ola', name: 'Ola', done: false }));
+    await assertFails(take('ola', deleteField()));
+    await assertSucceeds(take('kari', { uid: 'kari', name: 'Kari', done: true }));
+    await assertSucceeds(take('kari', deleteField()));
+    await assertFails(take('ola', { uid: 'kari', name: 'Kari', done: false }));
+    await assertFails(take('ola', { uid: 'ola', name: 'Sjefen', done: false }));
+    await assertSucceeds(take('ola', { uid: 'ola', name: 'Ola', done: false }, 'task22222'));
+    await assertFails(
+      setDoc(dayRef('ola', 'i-dag'), {
+        take: { task33333: { uid: 'ola', name: 'Ola', done: false } },
+        takeTask: 'task33333',
+      }),
+    );
+  });
+});
