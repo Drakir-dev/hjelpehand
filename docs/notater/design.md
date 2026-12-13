@@ -14,7 +14,7 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   Sans (`public/fonts`, bare nett), toppen med stor statusring (100 px), stedslinje med «Bytt» og
   fire runde statusknapper (ikke valgte halvt gjennomsiktige i egen farge), båndet «Nytt i dag»
   (`NewsBand.tsx`, `src/lib/newsBand.ts`: DIPS, borte i dag, arrangementer; glir forbi, står stille
-  ved «mindre bevegelse»; «DIPS: ingen nye» til høyre) og mørkeblå flytende bunnmeny. «N ledige» i
+  ved «mindre bevegelse»; «Ingen nye i DIPS» som pilleknapp til høyre (13. des)) og mørkeblå flytende bunnmeny. «N ledige» i
   toppen, «I dag»-linja og DIPS-raden under hjelpen er fjernet (båndet tar over). Del 2: forespørsler,
   fliser, Tilby hjelp, «Ledige nå» og «Alle kolleger».
 - **Myk fargeovergang i toppen (Rikard 11. des):** toppen på Hjem har en svak radial overgang i
@@ -47,7 +47,8 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   Er hjelpetypene utenfor skjermen, står en fast blå knapp «Be om hjelp» nederst som hopper dit
   (valgt 8. des, UX-gjennomgang; `askRef` + `measureInWindow` i HomeScreen).
   Er man Borte (også rett etter «Bli med»), står kortet «Er du på jobb nå?» øverst med
-  «Ja – start vakt og sett meg Ledig»; står stedet på Annet, åpner «Hvor er du?» etterpå. Mens man
+  «Ja – start vakt og sett meg Ledig», som også setter stedet til Kontor (`START_PLACE` i
+  `src/config/places.ts`; Rikard 13. des: alle starter dagen på kontoret), uten stedsvelger. Mens man
   er Borte er andres forespørsler samlet i én linje «N kolleger trenger hjelp nå · Vis», og «Spør»
   vises ikke (UX-gjennomgang 8. des).
 - Kollegalisten viser alle i teamet (også Ikke på jobb, nedtonet nederst), med faner

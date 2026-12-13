@@ -150,7 +150,8 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 - Når andre har åpne forespørsler, står «Be om hjelp» kompakt øverst (seks fliser, tre i
   bredden) over forespørslene, så den aldri ligger to skjermer ned. Uten åpne forespørsler står
   de store flisene som før. Send-trinnet vises der flisene sto.
-- Varselbanneret er to korte linjer og forsvinner etter 8 sek (før 30 sek og 40 % av skjermen).
+- Varselbanneret er to korte linjer og forsvinner etter 6 sek eller ved trykk (13. des; før 8 sek,
+  og før det 30 sek og 40 % av skjermen). På PC ligger det midt over appens kolonne.
   Trykk ruller til toppen, der forespørslene står.
 - Står man på «Annet» (f.eks. ny i appen), er «Hvor?» åpen i Send-trinnet. «Annet» kan
   fortsatt velges.
@@ -170,8 +171,9 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 ## Faste dagsoppgaver (12. des)
 - Kort «Dagens oppgaver» på Hjem (etter «Be om hjelp», skjult når man er Borte): «Jeg tar den» →
   «Ferdig» (eller «Angre»). Viser hvem som tar/har gjort hver oppgave og «1 av 3 gjort».
-- VALGT 12. des: alle i teamet kan lage, endre og fjerne oppgaver («Endre» i kortet). Tom liste
-  viser «+ Ny oppgave» og «Legg inn forslagene» (Sjekke DIPS kl. 11:30, Vaske kjøkken, Rydde gymsal).
+- VALGT 12. des: alle i teamet kan lage, endre og fjerne oppgaver («Endre» i kortet).
+- VALGT 13. des: uten oppgaver vises ikke kortet på Hjem. De legges inn under Meny › Dagens
+  oppgaver («+ Ny oppgave» og «Legg inn forslagene»: Sjekke DIPS kl. 11:30, Vaske kjøkken, Rydde gymsal).
 - Oppgave: tittel 2–40 tegn, valgfritt «innen kl.», dager (standard hverdager).
 - Data: `tasks/{id}` og `taskDay/{YYYY-MM-DD}` med `take.{id}` = { uid, name, done }. Ny dag =
   nytt dokument, så alt nullstilles ved midnatt. Man kan ikke ta en oppgave noen andre har tatt;

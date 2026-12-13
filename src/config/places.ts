@@ -18,6 +18,12 @@ export const PLACES: readonly { id: string; navn: string; rom?: number }[] = [
 ];
 
 /**
+ * Stedet man settes på ved «Ja – start vakt» (Rikard 13. des: alle starter dagen på kontoret).
+ * Et annet team kan sette sitt eget startsted her senere.
+ */
+export const START_PLACE = 'kontor';
+
+/**
  * «Ingen bestemt plass» for «Noen må ta pasienter», der pasientene kan ligge over hele sykehuset
  * (valgt 8. des). Lagres som stedets id, så ingen regelendring trengs.
  */
