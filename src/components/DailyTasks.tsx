@@ -45,11 +45,13 @@ type Props = {
   members: Member[];
   /** Ventende medlem: kan ikke lese teamets data ennå. */
   enabled: boolean;
+  /** Meny › Dagens oppgaver: vis alltid lista for å legge til og endre. */
+  editOnly?: boolean;
 };
 
 type Draft = TaskInput & { id?: string };
 
-export function DailyTasks({ team, uid, name, today, now, members, enabled }: Props) {
+export function DailyTasks({ team, uid, name, today, now, members, enabled, editOnly }: Props) {
   const tasks = useDailyTasks(team, enabled);
   const todays = tasksForDay(tasks, today);
   const takes = useTaskTakes(team, today, enabled && todays.length > 0);
@@ -95,8 +97,9 @@ export function DailyTasks({ team, uid, name, today, now, members, enabled }: Pr
     if (ok) setDraft(null);
   }
 
-  // Ingen oppgaver i dag (f.eks. helg), men lista finnes: ikke vis kortet.
-  if (!editing && tasks.length > 0 && todays.length === 0) return null;
+  // Hjem: ingen oppgaver i dag (f.eks. helg) eller ingen oppgaver i det hele tatt (valgt 13. des):
+  // ikke vis kortet. Oppgavene legges inn fra Meny › Dagens oppgaver.
+  if (!editOnly && !editing && !draft && todays.length === 0) return null;
 
   if (draft) {
     const days = draft.days ?? WORK_WEEKDAYS;
@@ -173,7 +176,7 @@ export function DailyTasks({ team, uid, name, today, now, members, enabled }: Pr
     );
   }
 
-  if (editing || tasks.length === 0) {
+  if (editOnly || editing || tasks.length === 0) {
     const empty = tasks.length === 0;
     return (
       <Card style={styles.card}>
@@ -181,7 +184,7 @@ export function DailyTasks({ team, uid, name, today, now, members, enabled }: Pr
           <Text style={[styles.title, styles.flex]} accessibilityRole="header">
             {empty ? 'Faste dagsoppgaver' : 'Endre dagsoppgaver'}
           </Text>
-          {editing && (
+          {editing && !editOnly && (
             <Pressable
               accessibilityRole="button"
               onPress={() => setEditing(false)}

@@ -17,7 +17,7 @@ export type Banner = {
 };
 
 /** Banneret forsvinner etter 8 sek (gjennomgang 10. des; før 30 sek). Forespørselen står på Hjem. */
-const HIDE_AFTER_MS = 8_000;
+const HIDE_AFTER_MS = 6_000;
 
 /** Lyd + vibrasjon (vibrasjon virker på Android, ikke i iPhone-nettleser). */
 export function signal() {

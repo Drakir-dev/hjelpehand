@@ -59,6 +59,7 @@ import { cleanupOldRequests, useTodaysRequests, type HelpRequest } from '@/lib/r
 import { helpKindName } from '@/config/helpKinds';
 import { canTakeNow, shownCount } from '@/lib/requestTypes';
 import { STATUS_INFO } from '@/config/statuses';
+import { START_PLACE } from '@/config/places';
 import { placeNameFrom } from '@/lib/places';
 import { clearListenError, useConnectionProblem } from '@/lib/connection';
 import { useHelpAlerts } from '@/lib/useHelpAlerts';
@@ -561,9 +562,11 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
                 isAdmin={membership.isAdmin}
                 offDuty={myShown === 'ikke_pa_jobb'}
                 onStart={() => {
-                  // Første gang (eller sted «Annet»): spør hvor man er med en gang.
-                  if (me.place === 'annet') setShowPlace(true);
-                  write(() => setMyStatus(team, uid, 'ledig'));
+                  // Alle starter dagen på kontoret (13. des): ingen stedsvelger, sted byttes i toppen.
+                  write(async () => {
+                    await setMyPlace(team, uid, START_PLACE);
+                    await setMyStatus(team, uid, 'ledig');
+                  });
                 }}
                 onSetPlace={(p) => setMyPlace(team, uid, p)}
                 onAddPlace={(name) => addPlace(team, uid, name, places)}

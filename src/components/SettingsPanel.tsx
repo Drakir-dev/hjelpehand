@@ -8,6 +8,8 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { AdminMembers } from '@/components/AdminMembers';
 import { MeetingsAdmin } from '@/components/MeetingsAdmin';
 import { TeamInfoList } from '@/components/TeamInfo';
+import { DailyTasks } from '@/components/DailyTasks';
+import { workDayFor } from '@/lib/workDay';
 import type { TeamInfo } from '@/lib/teamInfo';
 import type { Meeting } from '@/lib/meetings';
 import { AdminFeedback, FeedbackSection } from '@/components/FeedbackSection';
@@ -72,6 +74,7 @@ type Props = {
 export type Page =
   | 'meny'
   | 'info'
+  | 'oppgaver'
   | 'profil'
   | 'varsler'
   | 'utseende'
@@ -236,6 +239,23 @@ export function SettingsPanel(props: Props) {
       </SubPage>
     );
   }
+  if (page === 'oppgaver') {
+    // Valgt 13. des: kortet på Hjem vises bare når det finnes oppgaver; her legges de inn.
+    return (
+      <SubPage title="Dagens oppgaver" onBack={back}>
+        <DailyTasks
+          team={team}
+          uid={uid}
+          name={currentName}
+          today={workDayFor(now)}
+          now={now}
+          members={members}
+          enabled
+          editOnly
+        />
+      </SubPage>
+    );
+  }
   if (page === 'steder') {
     return (
       <SubPage title="Steder teamet har lagt til" onBack={back}>
@@ -356,6 +376,13 @@ export function SettingsPanel(props: Props) {
           sub="Nøkler, utstyr og rutiner. Fint for nye."
           value={String(props.teamInfo?.length ?? 0)}
           onPress={() => setPage('info')}
+        />
+        <Row
+          icon="check"
+          color={GROUP.team}
+          label="Dagens oppgaver"
+          sub="Faste ting som skal gjøres, f.eks. vaske kjøkken."
+          onPress={() => setPage('oppgaver')}
         />
         <Row
           icon="userPlus"

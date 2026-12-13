@@ -1,6 +1,7 @@
 // Smalt banner øverst på skjermen (gjennomgang 10. des: før dekket det 40 % i 30 sek).
-// Trykk viser forespørselen; det forsvinner av seg selv etter noen sekunder.
-import { Pressable, StyleSheet, Text } from 'react-native';
+// Trykk viser forespørselen; det forsvinner av seg selv etter 6 sekunder (valgt 13. des).
+// På brede skjermer legges det midt over appens kolonne, ikke ute til venstre.
+import { Pressable, StyleSheet, Text, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Banner } from '@/lib/useHelpAlerts';
@@ -16,8 +17,13 @@ const BG = {
   test: fixedColors.alertTest,
 } as const;
 
+const MAX_WIDTH = 536;
+
 export function AlertBanner({ banner, onPress }: { banner: Banner; onPress: () => void }) {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // Samme bredde som bunnmenyen (536 px), midt på skjermen.
+  const side = Math.max(12, (width - MAX_WIDTH) / 2);
   return (
     <Pressable
       accessibilityRole="alert"
@@ -25,7 +31,7 @@ export function AlertBanner({ banner, onPress }: { banner: Banner; onPress: () =
       onPress={onPress}
       style={({ pressed }) => [
         styles.banner,
-        { backgroundColor: BG[banner.tone], top: insets.top + 8 },
+        { backgroundColor: BG[banner.tone], top: insets.top + 8, left: side, right: side },
         pressed && { opacity: 0.9 },
       ]}>
       <Text style={styles.title} numberOfLines={1}>
@@ -41,10 +47,6 @@ export function AlertBanner({ banner, onPress }: { banner: Banner; onPress: () =
 const styles = StyleSheet.create({
   banner: {
     position: 'absolute',
-    left: 12,
-    right: 12,
-    maxWidth: 536,
-    alignSelf: 'center',
     zIndex: 10,
     elevation: 10,
     borderRadius: 14,

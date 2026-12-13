@@ -1,7 +1,7 @@
 // Båndet «Nytt i dag» rett under toppen (skisse F, Rikard 10. des): DIPS, hvem som er borte og
 // dagens arrangementer glir forbi som tekst, rundt og rundt. Dempet sandfarge, så det ikke tar
 // oppmerksomheten fra forespørslene. Står stille hvis telefonen ber om mindre bevegelse.
-// Trykk på teksten åpner teamkalenderen; «DIPS: ingen nye» lagrer at DIPS er sjekket.
+// Trykk på teksten åpner teamkalenderen; «Ingen nye i DIPS» lagrer at DIPS er sjekket.
 import { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 
 import { colors } from '@/components/ui';
+import { Icon } from '@/components/icons';
 import { newsText, type NewsItem } from '@/lib/newsBand';
 import { font } from '@/config/typography';
 
@@ -117,7 +118,11 @@ export function NewsBand({ items, justSaved, onOpen, onDipsNone }: Props) {
           }
         }}
         style={({ pressed }) => [styles.dips, pressed && { opacity: 0.6 }]}>
-        <Text style={styles.dipsText}>{justSaved ? '✓ Lagret' : 'DIPS: ingen nye'}</Text>
+        {/* Ser ut som en knapp og sier hva den gjør (valgt 13. des). */}
+        <View style={styles.dipsPill}>
+          <Icon name="check" color={colors.link} size={16} />
+          <Text style={styles.dipsText}>{justSaved ? 'Lagret' : 'Ingen nye i DIPS'}</Text>
+        </View>
       </Pressable>
     </View>
   );
@@ -148,10 +153,21 @@ const styles = StyleSheet.create({
   dips: {
     minHeight: 48,
     justifyContent: 'center',
-    paddingHorizontal: 12,
+    paddingHorizontal: 8,
     backgroundColor: colors.band,
     // Myk overgang, så teksten som glir inn bak knappen ikke kuttes skarpt.
     ...(Platform.OS === 'web' ? ({ boxShadow: `-12px 0 12px ${colors.band}` } as ViewStyle) : {}),
+  },
+  dipsPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1.5,
+    borderColor: colors.link,
+    backgroundColor: colors.primarySoft,
   },
   dipsText: { ...font.small, fontWeight: '800', color: colors.link },
 });
