@@ -374,7 +374,7 @@ export function SettingsPanel(props: Props) {
           color={GROUP.team}
           label="Nyttig å vite"
           sub="Nøkler, utstyr og rutiner. Fint for nye."
-          value={String(props.teamInfo?.length ?? 0)}
+          value={props.teamInfo?.length ? String(props.teamInfo.length) : undefined}
           onPress={() => setPage('info')}
         />
         <Row
@@ -415,7 +415,7 @@ export function SettingsPanel(props: Props) {
             color={GROUP.team}
             label="Faste møter"
             sub="Bare admin. Kommer i planen til alle."
-            value={String(props.meetings?.length ?? 0)}
+            value={props.meetings?.length ? String(props.meetings.length) : undefined}
             onPress={() => setPage('moter')}
           />
         )}
