@@ -149,3 +149,9 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 - «Sist i bruk» huskes bare på telefonen (`useSinceLast.ts`, AsyncStorage), aldri i Firestore.
   Teller andres meldinger, arrangementer andre har lagt inn (`createdAt`) og nye kolleger
   (`joinedAt`). Logikk i `src/lib/sinceLast.ts` med tester. `SinceLastCard.tsx`.
+
+## Nyttig å vite (12. des)
+- Meny › Teamet › «Nyttig å vite»: korte notater (overskrift maks 40, tekst maks 300) som alle kan
+  lage, endre og fjerne. Lukket liste, trykk for å åpne. Søk når det er flere enn 5.
+- Nye i teamet (første 14 dager) får et lyseblått kort på Hjem: «Ny i teamet? Les Nyttig å vite».
+  Lukkes for godt med ✕ eller når det åpnes (lagres lokalt). Data: `teams/{team}/info/{id}`.
