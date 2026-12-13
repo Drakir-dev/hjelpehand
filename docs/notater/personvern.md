@@ -82,3 +82,17 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   regler), og gjelder også visningsnavn og navn på nytt sted.
 - Man kan ikke bytte til et navn en annen i teamet har (sjekkes i appen under Meny → Profil).
 - Admin kan fortsatt lese gjenopprettingskodene (bevisst: reserve når noen har mistet koden).
+
+## Sikkerhetsgjennomgang 13. des
+Ingen alvorlige hull. Rettet: appen kan ikke legges inn i andre nettsider (`X-Frame-Options: DENY`
+og `frame-ancestors 'none'` i `firebase.json`), og kommentaren ved Syk/Fravær står nå i listen over
+fritekstfelt i CLAUDE.md (det er helseopplysninger om en kollega; slettes etter datoen).
+Notert, ikke rettet (Rikards valg):
+- Profilbilde og Min plan blir liggende når noen fjernes eller forlater teamet. Greit, i tilfelle
+  noen slettes ved en feil.
+- Hvem som helst kan logge inn anonymt og bruke opp lesekvoten med vilje. Mulig tiltak senere:
+  Firebase App Check (gratis, settes opp i konsollen).
+- Navn likt en kollegas sjekkes bare i appen, ikke i reglene.
+- Admin kan lese alles gjenopprettingskoder (reserve). Greit med én admin.
+- Felles fartsgrense på gjenoppretting (10 per minutt) kan blokkeres et minutt av gangen.
+- `npm audit`: moderate varsler bare i byggeverktøy (Expo), ikke i appen.
