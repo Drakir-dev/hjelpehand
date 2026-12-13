@@ -105,6 +105,29 @@ describe('chatvarsel: hvem får varsel', () => {
     expect(p.ok && p.body).toBe('I dag');
   });
 
+  it('kommentaren til syk kommer med i varselet', () => {
+    const p = planChatPush(
+      {
+        type: 'abs',
+        abs: {
+          id: 'a1',
+          uid: 'ola',
+          name: 'Ola',
+          kind: 'syk',
+          from: today,
+          to: today,
+          note: 'Tilbake mandag',
+          at: now,
+        },
+      },
+      'ola',
+      members,
+      prefs,
+      now,
+    );
+    expect(p.ok && p.body).toBe('I dag · Tilbake mandag');
+  });
+
   it('bare den som skrev, og bare rett etter sending', () => {
     expect(planChatPush(msg(), 'anna', members, prefs, now)).toMatchObject({
       ok: false,

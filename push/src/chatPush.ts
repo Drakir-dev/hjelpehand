@@ -62,7 +62,17 @@ export function toChatAbsence(id: string, f: Record<string, unknown>): Absence |
   const to = str(f.to);
   if (!uid || !name || !from || !to || (f.kind !== 'syk' && f.kind !== 'fravaer')) return null;
   if (!(f.createdAt instanceof Date)) return null;
-  return { id, uid, name, kind: f.kind, sub: str(f.sub), from, to, at: f.createdAt };
+  return {
+    id,
+    uid,
+    name,
+    kind: f.kind,
+    sub: str(f.sub),
+    from,
+    to,
+    note: str(f.note),
+    at: f.createdAt,
+  };
 }
 
 export type ChatItem = { type: 'msg'; msg: ChatPushMsg } | { type: 'abs'; abs: Absence };
@@ -80,13 +90,10 @@ export function chatText(i: ChatItem, now: Date): { title: string; body: string;
   const today = workDayFor(now);
   if (i.type === 'abs') {
     const a = i.abs;
+    const body = `${absenceWhen(a, today)}${a.note ? ` · ${short(a.note)}` : ''}`;
     return a.kind === 'syk'
-      ? { title: `🤒 ${a.name} er syk`, body: absenceWhen(a, today), tag: `chat-a-${a.id}` }
-      : {
-          title: `🌴 ${a.name}: ${absenceName(a)}`,
-          body: absenceWhen(a, today),
-          tag: `chat-a-${a.id}`,
-        };
+      ? { title: `🤒 ${a.name} er syk`, body, tag: `chat-a-${a.id}` }
+      : { title: `🌴 ${a.name}: ${absenceName(a)}`, body, tag: `chat-a-${a.id}` };
   }
   const m = i.msg;
   const tag = `chat-${m.id}`;

@@ -1542,14 +1542,24 @@ describe('fravær', () => {
     await assertSucceeds(getDocs(collection(db('ola'), 'teams', TEAM, 'absences')));
   });
 
-  it('ikke for andre, ingen grunn-tekst, gyldige datoer', async () => {
+  it('frivillig kommentar: maks 100 tegn, uten fødselsnummer', async () => {
+    await join('kari');
+    await assertSucceeds(setDoc(absRef('kari'), abs('kari', 'Kari', { note: 'Tilbake mandag' })));
+    await assertFails(setDoc(absRef('kari', 'a2'), abs('kari', 'Kari', { note: 'x'.repeat(101) })));
+    await assertFails(
+      setDoc(absRef('kari', 'a3'), abs('kari', 'Kari', { note: 'Ring 01019912345' })),
+    );
+    await assertFails(setDoc(absRef('kari', 'a4'), abs('kari', 'Kari', { note: ' ' })));
+  });
+
+  it('ikke for andre, ingen ukjente felt, gyldige datoer', async () => {
     await join('kari');
     await join('ola', 'Ola');
     await assertFails(setDoc(absRef('kari'), abs('ola', 'Ola')));
     await assertFails(setDoc(absRef('kari'), abs('kari', 'Kari', { sub: 'lungebetennelse' })));
     await assertFails(setDoc(absRef('kari'), abs('kari', 'Kari', { kind: 'syk' })));
     await assertFails(setDoc(absRef('kari'), abs('kari', 'Kari', { to: '2026-12-01' })));
-    await assertFails(setDoc(absRef('kari'), abs('kari', 'Kari', { note: 'x' })));
+    await assertFails(setDoc(absRef('kari'), abs('kari', 'Kari', { grunn: 'x' })));
   });
 
   it('bare eier eller admin kan slette', async () => {

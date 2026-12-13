@@ -253,7 +253,7 @@ export function useAbsences(team: string): Absence[] {
 
 export async function addAbsence(
   { team, uid, name }: Sender,
-  a: { kind: AbsenceKind; sub?: string; from: string; to: string },
+  a: { kind: AbsenceKind; sub?: string; from: string; to: string; note?: string },
 ) {
   const data: Record<string, unknown> = {
     uid,
@@ -264,6 +264,7 @@ export async function addAbsence(
     createdAt: serverTimestamp(),
   };
   if (a.kind === 'fravaer') data.sub = a.sub ?? 'annet';
+  if (a.note?.trim()) data.note = a.note.trim();
   const ref = await addDoc(collection(db, 'teams', team, 'absences'), data);
   notifyChat(team, { type: 'abs', id: ref.id });
 }

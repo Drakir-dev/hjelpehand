@@ -27,8 +27,8 @@ med byggesteg ligger i `docs/plan.md`.
 - **ENKELT OG RASKT:** færrest mulig trykk, store knapper (minst 48 px).
 - **ALDRI pasientinformasjon.** Fritekst finnes bare i: visningsnavn, navn på nytt sted, eget
   telefonnummer, kort tekst ved «Spørsmål»/«Annet»/«Jeg kan hjelpe», korte svar, teamchat
-  (maks 200; svar i avstemning maks 30), arrangement i kalenderen (maks 40), «Hva er det?» i Min plan (maks 40), «Nyttig å vite» (maks 40 + 300) og
-  tilbakemeldinger (maks 300). «Noen må ta pasienter» og «Nye i DIPS» har bare et antall, aldri hvem.
+  (maks 200; svar i avstemning maks 30), arrangement i kalenderen (maks 40), «Hva er det?» i Min plan (maks 40), kommentar ved
+  Syk/Fravær (maks 100), dagsoppgaver (maks 40), «Nyttig å vite» (maks 40 + 300) og tilbakemeldinger (maks 300). «Noen må ta pasienter» og «Nye i DIPS» har bare et antall, aldri hvem.
   - Hvert fritekstfelt viser «Ikke skriv pasientinformasjon».
   - Hvert fritekstfelt stopper noe som ligner fødselsnummer, både i appen (`src/lib/privacy.ts`)
     og i reglene (`noIdNumber`). Gjelder også nye felt.
