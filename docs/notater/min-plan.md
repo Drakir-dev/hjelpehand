@@ -12,7 +12,7 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   samme stil som Meny (ikke lenger et kort oppå Hjem). Rekkefølge: tittel + dato + info-ikon
   (forklaring om påminnelser), «I dag»-kort med «+ Legg til» (åpner skjemaet direkte),
   «Resten av uka» (bare til og med søndag, skjules når tom), «Neste uke» (mandag–søndag, «og senere»
-  når det finnes engangsavtaler lenger frem; begge lukket, `weekDays` i `plan.ts`), «Faste møter og poliklinikker» (lukket, ett trykk legger inn).
+  når det finnes engangsavtaler lenger frem; begge lukket, `weekDays` i `plan.ts`), «Faste møter og poliklinikker» (flyttet inn i «+ Legg til» 13. des, se under).
   Ferdige avtaler skjules fra «I dag» (og tallet i bunnmenyen) 30 min etter sluttid (`isDoneFor`,
   Rikard 10. des); bare visning, ingenting slettes. Da står «Ingen flere avtaler i dag».
   Ingen «Lukk». Strek-ikoner (`pin`, `note`, `info`, `calendar`, `people`) i stedet for emoji;
@@ -107,3 +107,10 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   møtet, slettes når Plan åpnes. Endrede kopier blir stående som egen versjon.
 - Ikke bygget (kan foreslås): varsel i chatten når admin endrer et møte, møter flere dager i uka
   (lag ett møte per dag), «ikke denne gangen» uten å endre tid.
+
+## Faste i «+ Legg til» (Rikard 13. des)
+- Det egne kortet «Faste møter og poliklinikker» nederst i Plan er fjernet. Lista ligger nå i
+  første steg av «+ Legg til» (under «Hva slags?») som «Fast hver uke» (lukket, ett trykk åpner).
+  Samme funksjon som før: velg dager og rom, «Legg inn … hver mandag». Skjemaet lukkes etterpå.
+  Vises bare for nye avtaler (ikke ved Endre). Lista kommer fortsatt fra `src/config/clinics.ts`
+  og skjules helt hvis den er tom (andre sektorer).

@@ -168,8 +168,8 @@ export function PlanPanel({
     return () => clearTimeout(t);
   }, [teamInfo]);
   const [recentPlaces, rememberPlace] = useRecentPlaces(team, uid);
-  /** «+ Legg til aktivitet» er åpnet (maler og egen avtale vises). */
-  const [adding, setAdding] = useState(false);
+  /** Faste møter og poliklinikker er åpnet i første steg av «+ Legg til» (Rikard 13. des). */
+  const [fixedOpen, setFixedOpen] = useState(false);
   /** Forklaringen vises bare når planen er tom, ellers bak ⓘ (Rikard 9. des). */
   const [showHelp, setShowHelp] = useState(false);
   /** Avtalen som er trykket på (viser «Fjern»). */
@@ -610,7 +610,11 @@ export function PlanPanel({
                     ),
                   ),
                 );
-                if (ok) setClinicPick(null);
+                if (ok) {
+                  setClinicPick(null);
+                  setFixedOpen(false);
+                  setDraft(null);
+                }
               }}
             />
           </View>
@@ -699,7 +703,6 @@ export function PlanPanel({
       if (ok) {
         if (d.place) rememberPlace(d.place);
         setDraft(null);
-        setAdding(false);
       }
     }
     function done(step: 1 | 2, label: string, value: string) {
@@ -744,6 +747,38 @@ export function PlanPanel({
               PLAN_TYPES.map((t) => ({ id: t.id, label: t.navn })),
               d.type,
               (type) => set({ type, step: 2 }),
+            )}
+            {/* Faste møter og poliklinikker hver uke (Rikard 13. des: én «+ Legg til» i stedet
+                for et eget kort nederst). Bare for nye avtaler. */}
+            {!d.editId && !d.fromMeeting && CLINICS.length > 0 && (
+              <View style={styles.fixedBox}>
+                <Pressable
+                  accessibilityRole="button"
+                  aria-expanded={fixedOpen}
+                  onPress={() => {
+                    setFixedOpen((v) => !v);
+                    setClinicPick(null);
+                  }}
+                  style={({ pressed }) => [styles.doneRow, pressed && styles.pressed]}>
+                  <View style={styles.flex}>
+                    <Text style={styles.rowLabel}>Fast hver uke</Text>
+                    <Text style={styles.itemSub}>Poliklinikker og møter med ett trykk</Text>
+                  </View>
+                  <ChevronDown color={colors.link} size={20} up={fixedOpen} />
+                </Pressable>
+                {fixedOpen && (
+                  <>
+                    {CLINICS.some((c) => c.type !== 'mote') && (
+                      <SectionLabel>Poliklinikker</SectionLabel>
+                    )}
+                    {CLINICS.filter((c) => c.type !== 'mote').map(clinicRow)}
+                    {CLINICS.some((c) => c.type === 'mote') && (
+                      <SectionLabel>Faste møter</SectionLabel>
+                    )}
+                    {CLINICS.filter((c) => c.type === 'mote').map(clinicRow)}
+                  </>
+                )}
+              </View>
             )}
           </>
         )}
@@ -935,7 +970,11 @@ export function PlanPanel({
         )}
         <Pressable
           accessibilityRole="button"
-          onPress={() => setDraft(null)}
+          onPress={() => {
+            setDraft(null);
+            setFixedOpen(false);
+            setClinicPick(null);
+          }}
           style={({ pressed }) => [styles.link, styles.center, pressed && { opacity: 0.6 }]}>
           <Text style={styles.linkText}>Avbryt</Text>
         </Pressable>
@@ -1192,31 +1231,6 @@ export function PlanPanel({
         {draft && !draft.editId && <View style={styles.formPad}>{form(draft)}</View>}
       </View>
 
-      <View style={styles.card}>
-        <Pressable
-          accessibilityRole="button"
-          aria-expanded={adding}
-          onPress={() => setAdding((v) => !v)}
-          style={({ pressed }) => [styles.rowHead, pressed && styles.pressed]}>
-          <View style={[styles.iconCircle, { backgroundColor: colors.purpleBg }]}>
-            <Icon name="people" color={colors.purple} size={20} />
-          </View>
-          <View style={styles.flex}>
-            <Text style={styles.rowLabel}>Faste møter og poliklinikker</Text>
-            <Text style={styles.itemSub}>Legg inn hver uke med ett trykk</Text>
-          </View>
-          <ChevronDown color={colors.link} size={20} up={adding} />
-        </Pressable>
-        {adding && (
-          <>
-            <SectionLabel>Faste møter</SectionLabel>
-            {CLINICS.filter((c) => c.type === 'mote').map(clinicRow)}
-            <SectionLabel>Poliklinikker</SectionLabel>
-            {CLINICS.filter((c) => c.type !== 'mote').map(clinicRow)}
-          </>
-        )}
-      </View>
-
       {onOpenCalendar && (
         <View style={styles.card}>
           <Pressable
@@ -1342,6 +1356,7 @@ const styles = StyleSheet.create({
   },
   addText: { ...font.body, fontWeight: '700', color: colors.link },
   dayCard: { paddingVertical: 4, gap: 0 },
+  fixedBox: { gap: 8, marginTop: 4 },
   dayList: { marginTop: -1, overflow: 'hidden' },
   emptyPad: { paddingVertical: 12 },
   formPad: { paddingVertical: 12 },
