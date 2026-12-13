@@ -689,6 +689,27 @@ describe('hjelpeforespørsler', () => {
       expect(d.state).toBe('open');
     });
 
+    it('hjelper nr. 10 kan også trekke seg (gjennomgang 13. des)', async () => {
+      const others = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'a9'];
+      await env.withSecurityRulesDisabled(async (ctx) => {
+        await setDoc(doc(ctx.firestore(), 'teams', TEAM, 'requests', 'r1'), {
+          ...request('anna', { kind: 'pasienter', count: 10, left: 0, takes: Array(10).fill(1) }),
+          helperUids: [...others, 'kari'],
+          helperNames: [...others, 'Kari'],
+          state: 'accepted',
+        });
+      });
+      await assertSucceeds(
+        updateDoc(reqRef('kari'), {
+          helperUids: others,
+          helperNames: others,
+          takes: Array(9).fill(1),
+          left: 1,
+          state: 'open',
+        }),
+      );
+    });
+
     it('vanlig «Jeg kommer» kan angres, men ikke av andre eller når den er lukket', async () => {
       await setDoc(reqRef('anna'), request('anna'));
       await updateDoc(reqRef('kari'), come('kari', 'Kari'));

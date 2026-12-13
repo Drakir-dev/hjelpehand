@@ -212,7 +212,8 @@ service cloud.firestore {
 
     // «Angre» / «Jeg kan likevel ikke» (Rikard 9. des): hjelper nr. i tar seg selv ut av
     // forespørselen. Samme plass fjernes fra helperUids, helperNames og takes, og det jeg tok
-    // legges tilbake i left. Reglene kan ikke finne plassen selv, så vi prøver plass 0–5.
+    // legges tilbake i left. Reglene kan ikke finne plassen selv, så vi prøver plass 0–9
+  // (opptil 10 kan ta én pasient hver, gjennomgang 13. des).
     function withoutAt(l, i) {
       return l.size() == 1 ? []
         : (i == 0 ? l[1:l.size()]
@@ -229,7 +230,9 @@ service cloud.firestore {
     }
     function validWithdraw(o, n) {
       return withdrawAt(o, n, 0) || withdrawAt(o, n, 1) || withdrawAt(o, n, 2)
-        || withdrawAt(o, n, 3) || withdrawAt(o, n, 4) || withdrawAt(o, n, 5);
+        || withdrawAt(o, n, 3) || withdrawAt(o, n, 4) || withdrawAt(o, n, 5)
+        || withdrawAt(o, n, 6) || withdrawAt(o, n, 7) || withdrawAt(o, n, 8)
+        || withdrawAt(o, n, 9);
     }
 
     // Navnet til et medlem, slik det står i medlemsdokumentet. Brukes så ingen kan sende

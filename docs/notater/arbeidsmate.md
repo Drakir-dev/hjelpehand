@@ -28,3 +28,14 @@ description: Les når du skal sjekke, teste, ta skjermbilder eller lage PR-er.
    `teams/<kode>` og noen medlemmer med emulatorens REST (`Authorization: Bearer owner`), åpne
    `/?team=<kode>`, skriv navn, ta bilder i 390×844 i lys og mørk (`colorScheme`).
    Chromium kan ikke abonnere på push: stubb `PushManager`.
+
+## Kodegjennomgang 13. des (teknisk gjeld, notert)
+Rettet: «Angre» for hjelper nr. 7–10 (reglene prøver nå plass 0–9) og opprydding av egne gamle
+forespørsler (henter bare egne). Notert, gjøres når det passer:
+- Store filer: `ChatScreen.tsx`, `HelpSection.tsx`, `PlanPanel.tsx` (1 500–1 900 linjer). Del opp
+  litt når de likevel endres.
+- Poliklinikker (`src/config/clinics.ts`) og postene i `places.ts` er Ortopedi-spesifikke og ligger i
+  koden. Flytt dem til databasen per team (som faste møter) når flere sektorer kommer.
+- Ingen lint-oppsett (`expo lint` vil hente oppsett fra nettet).
+- Chatmåned: tak på 2 000 meldinger; reaksjoner/stemmer på slettede meldinger blir liggende.
+- Farger og `fontSize` utenfor `theme.ts`/`typography.ts`: tas i tilgjengelighetsgjennomgangen.
