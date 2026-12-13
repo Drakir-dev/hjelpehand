@@ -24,6 +24,7 @@ import {
   joinTeam,
   normalizeTeamCode,
 } from '@/lib/team';
+import { fixedColors } from '@/config/theme';
 import { font } from '@/config/typography';
 
 type Props = {
@@ -316,7 +317,7 @@ const styles = StyleSheet.create({
     width: 13,
     height: 13,
     borderRadius: 7,
-    backgroundColor: '#FACC15',
+    backgroundColor: fixedColors.logoDot,
   },
   tagline: { ...font.heading, color: colors.muted, textAlign: 'center', marginTop: -8 },
   lead: { ...font.title, color: colors.text, textAlign: 'center' },

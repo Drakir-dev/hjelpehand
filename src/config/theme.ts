@@ -144,6 +144,42 @@ export const darkPalette: Palette = {
   overlay: 'rgba(18,28,46,0.94)',
 };
 
+/**
+ * Faste farger som er like i lys og mørk modus (gjennomgang 13. des): toppen, bunnmenyen og
+ * varselbanneret er mørk blå i begge, så fargene oppå dem endres ikke med modus.
+ * Kontrasten testes i tests/theme.test.ts.
+ */
+export const fixedColors = {
+  /** Lys tekst og stedsnål på den mørkeblå toppen. */
+  topText: '#D5EEF6',
+  topPin: '#6CADDF',
+  /** «Bytt» i toppen og ett svar på påminnelsen «Er du fortsatt Ledig?». */
+  topAccent: '#FECF8D',
+  topWarning: '#FEF3C7',
+  /** Lys kant rundt statusringen i toppen (Ahus -300-fargene). */
+  ringLedig: '#90BFAE',
+  ringOpptatt: '#FABAA6',
+  ringPause: '#FECF8D',
+  ringBorte: '#9AA3AD',
+  ringUsikker: '#C9C4B8',
+  /** Tall-merket i bunnmenyen. */
+  badge: '#6CADDF',
+  onBadge: '#002042',
+  badgeRed: '#AF2C2C',
+  /** Varselbanneret øverst (Ahus-farger), hvit tekst. */
+  alertNy: '#003087',
+  alertKommer: '#006651',
+  alertSvar: '#002042',
+  alertTest: '#424242',
+  /** Undertekst på det grønne «Jeg kan hjelpe»-kortet. */
+  onGreenSoft: '#E9F4EB',
+  /** Prikken i logoen på velkomstsiden. */
+  logoDot: '#FACC15',
+  /** Påskeegget (rødt lys og mørk boks). */
+  party: '#FF2A1A',
+  partyBg: '#120000E6',
+} as const;
+
 export type ThemeMode = 'system' | 'light' | 'dark';
 
 export const THEME_LABELS: Record<ThemeMode, string> = {

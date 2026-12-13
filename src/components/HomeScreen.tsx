@@ -73,6 +73,7 @@ import { skipMeeting, unskipMeeting, useMeetingSkips, useTeamMeetings } from '@/
 import { needsDailyReset, osloMinutes, shownStatus, workDayFor } from '@/lib/workDay';
 import { setErrorReporter } from '@/lib/errorReporter';
 import { tapFeedback } from '@/lib/haptics';
+import { fixedColors } from '@/config/theme';
 import { font } from '@/config/typography';
 
 type Props = { uid: string; membership: Membership; onLeft: () => void };
@@ -664,7 +665,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   staleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  stale: { flex: 1, color: '#FEF3C7', ...font.body, fontWeight: '700' },
+  stale: { flex: 1, color: fixedColors.topWarning, ...font.body, fontWeight: '700' },
   staleYes: {
     minWidth: 72,
     minHeight: 48,

@@ -8,7 +8,7 @@ import { Scanner, StatusGlow } from '@/components/StatusGlow';
 import { colors } from '@/components/ui';
 import { STATUS_INFO, STATUS_ORDER } from '@/config/statuses';
 import type { ShownStatus, Status } from '@/lib/workDay';
-import { brandGradient } from '@/config/theme';
+import { brandGradient, fixedColors } from '@/config/theme';
 import { font } from '@/config/typography';
 import { pickJingle, registerTap, sixteenth } from '@/lib/easterEgg';
 import { playJingle, primeSpeech, speakDark } from '@/lib/sound';
@@ -23,14 +23,14 @@ const SHORT: Record<Status, string> = {
 
 /** Lys kant rundt ringen (Ahus -300-fargene). Toppen er mørk blå i begge moduser. */
 const RING: Record<ShownStatus, string> = {
-  ledig: '#90BFAE',
-  opptatt: '#FABAA6',
-  pause: '#FECF8D',
-  ikke_pa_jobb: '#9AA3AD',
-  usikker: '#C9C4B8',
+  ledig: fixedColors.ringLedig,
+  opptatt: fixedColors.ringOpptatt,
+  pause: fixedColors.ringPause,
+  ikke_pa_jobb: fixedColors.ringBorte,
+  usikker: fixedColors.ringUsikker,
 };
 
-const LIGHT_TEXT = '#D5EEF6';
+const LIGHT_TEXT = fixedColors.topText;
 
 type Props = {
   name: string;
@@ -114,7 +114,11 @@ export function TopBar({
       </View>
 
       <View style={styles.ringWrap}>
-        <StatusGlow color={party ? '#FF2A1A' : RING[shown]} size={100} seconds={party ? 0.45 : 6} />
+        <StatusGlow
+          color={party ? fixedColors.party : RING[shown]}
+          size={100}
+          seconds={party ? 0.45 : 6}
+        />
         <Pressable
           onPress={onRingTap}
           style={[
@@ -122,6 +126,7 @@ export function TopBar({
             styles.noSelect,
             { backgroundColor: info.color, borderColor: RING[shown] },
           ]}
+          accessibilityRole="image"
           accessibilityLabel={unknown ? 'Status ukjent' : `Du er ${ringWord}`}>
           <Text style={[styles.ringSmall, { color: info.textOn }]}>{ringSmall}</Text>
           <Text style={[styles.ringWord, { color: info.textOn }]} numberOfLines={1}>
@@ -136,7 +141,7 @@ export function TopBar({
         aria-expanded={placeOpen}
         onPress={onPlace}
         style={({ pressed }) => [styles.place, pressed && styles.pressed]}>
-        <Icon name="pin" color="#6CADDF" size={18} />
+        <Icon name="pin" color={fixedColors.topPin} size={18} />
         <Text style={styles.placeText} numberOfLines={1}>
           {placeText}
         </Text>
@@ -155,12 +160,13 @@ export function TopBar({
               aria-checked={selected}
               onPress={() => onStatus(s)}
               style={({ pressed }) => [styles.status, pressed && styles.pressed]}>
-              {/* Ikke valgte er halvt gjennomsiktige i sin egen farge (Rikard 10. des). */}
+              {/* Ikke valgte er dempet i sin egen farge (Rikard 10. des), med lys kant så de
+                  synes mot den mørke toppen (gjennomgang 13. des). */}
               <View
                 style={[
                   styles.dot,
                   { backgroundColor: si.color },
-                  selected ? styles.dotOn : styles.dotOff,
+                  selected ? styles.dotOn : [styles.dotOff, { borderColor: RING[s] }],
                 ]}>
                 {selected && <Icon name="check" color={si.textOn} size={20} strokeWidth={3} />}
               </View>
@@ -226,7 +232,7 @@ const styles = StyleSheet.create({
   },
   placeText: { color: '#FFFFFF', ...font.body, fontWeight: '600', flexShrink: 1 },
   change: {
-    color: '#FECF8D',
+    color: fixedColors.topAccent,
     ...font.body,
     fontWeight: '700',
     textDecorationLine: 'underline',
@@ -241,7 +247,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dotOn: { borderWidth: 3, borderColor: '#FFFFFF' },
-  dotOff: { opacity: 0.45 },
+  dotOff: { opacity: 0.8, borderWidth: 2 },
   statusText: { color: LIGHT_TEXT, ...font.small, fontWeight: '600', textAlign: 'center' },
   statusTextOn: { color: '#FFFFFF', fontWeight: '800' },
   pressed: { opacity: 0.8 },
@@ -254,9 +260,9 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 12,
     borderRadius: 14,
-    backgroundColor: '#120000E6',
+    backgroundColor: fixedColors.partyBg,
     borderWidth: 2,
-    borderColor: '#FF2A1A',
+    borderColor: fixedColors.party,
     alignItems: 'center',
   },
   sayText: { ...font.title, color: '#FFFFFF', textAlign: 'center' },
