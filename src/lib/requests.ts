@@ -317,10 +317,16 @@ export async function cleanupOldRequests(
   const key = `hjelpehand.cleanup.${team}.${uid}`;
   if ((await AsyncStorage.getItem(key).catch(() => null)) === today) return;
   await AsyncStorage.setItem(key, today).catch(() => {});
+  const cutoff = requestCutoff(today);
+  // Vanlige brukere henter bare egne (gjennomgang 13. des): ellers kunne 50 gamle fra andre
+  // stå først i køen hver gang, så egne aldri ble slettet. Egne er få, så datoen sjekkes her
+  // (to felt i samme spørring ville krevd en egen indeks).
   const snap = await getDocs(
-    query(requestsCol(team), where('workDay', '<', requestCutoff(today)), limit(50)),
+    isAdmin
+      ? query(requestsCol(team), where('workDay', '<', cutoff), limit(50))
+      : query(requestsCol(team), where('fromUid', '==', uid), limit(50)),
   );
   for (const d of snap.docs) {
-    if (isAdmin || d.data().fromUid === uid) await deleteDoc(d.ref).catch(() => {});
+    if (String(d.data().workDay ?? '') < cutoff) await deleteDoc(d.ref).catch(() => {});
   }
 }
