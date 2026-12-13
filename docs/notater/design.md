@@ -154,5 +154,4 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 ## Nyttig å vite (12. des)
 - Meny › Teamet › «Nyttig å vite»: korte notater (overskrift maks 40, tekst maks 300) som alle kan
   lage, endre og fjerne. Lukket liste, trykk for å åpne. Søk når det er flere enn 5.
-- Nye i teamet (første 14 dager) får et lyseblått kort på Hjem: «Ny i teamet? Les Nyttig å vite».
-  Lukkes for godt med ✕ eller når det åpnes (lagres lokalt). Data: `teams/{team}/info/{id}`.
+- Ligger bare i Meny, ikke noe kort på Hjem (Rikard 13. des). Data: `teams/{team}/info/{id}`.

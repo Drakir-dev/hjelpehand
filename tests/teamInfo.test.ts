@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { infoProblem, isNewMember, searchInfo, sortInfo, toInfo } from '../src/lib/teamInfo';
+import { infoProblem, searchInfo, sortInfo, toInfo } from '../src/lib/teamInfo';
 
 const at = new Date('2026-12-01T09:00:00Z');
 const a = {
@@ -34,8 +34,4 @@ describe('nyttig å vite', () => {
     expect(infoProblem('Nøkler', 'Ring 01019912345')).not.toBeNull();
   });
 
-  it('ny i teamet de første 14 dagene', () => {
-    expect(isNewMember(at, new Date('2026-12-10T09:00:00Z'))).toBe(true);
-    expect(isNewMember(at, new Date('2026-12-20T09:00:00Z'))).toBe(false);
-  });
 });

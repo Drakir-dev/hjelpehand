@@ -6,8 +6,6 @@ import { privacyProblem } from './privacy';
 export const MAX_INFO_TITLE = 40;
 export const MAX_INFO_TEXT = 300;
 export const MAX_INFO = 30;
-/** Hvor lenge man regnes som ny i teamet (og får kortet på Hjem). */
-export const NEW_MEMBER_DAYS = 14;
 
 export type TeamInfo = { id: string; title: string; text: string; byName: string; updatedAt: Date };
 
@@ -38,8 +36,6 @@ export function infoProblem(title: string, text: string): string | null {
 }
 
 /** Er medlemmet nytt i teamet (de første 14 dagene)? */
-export const isNewMember = (joinedAt: Date, now: Date) =>
-  now.getTime() - joinedAt.getTime() < NEW_MEMBER_DAYS * 24 * 60 * 60 * 1000;
 
 /** Søk i overskrift og tekst (små og store bokstaver likt). */
 export function searchInfo(list: TeamInfo[], query: string): TeamInfo[] {
