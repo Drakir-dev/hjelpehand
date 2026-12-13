@@ -67,8 +67,6 @@ type Props = {
   onAddPlace?: (name: string) => Promise<string>;
   /** «Nyttig å vite» (Rikard 12. des). */
   teamInfo?: TeamInfo[];
-  /** Åpne Meny rett på en underside (f.eks. «Nyttig å vite» fra kortet for nye). */
-  startPage?: Page;
 };
 
 export type Page =
@@ -97,7 +95,7 @@ export function SettingsPanel(props: Props) {
   const { team, teamName, uid, currentName, currentPhone, recoveryCode, places, isAdmin } = props;
   const { members, now, onTestAlert, onLeft, currentColor } = props;
   const myColor = PERSON_COLORS[personColorId(uid, currentColor)];
-  const [page, setPageState] = useState<Page>(props.startPage ?? 'meny');
+  const [page, setPageState] = useState<Page>('meny');
   const setPage = (p: Page) => {
     setPageState(p);
     props.onPageChange?.();

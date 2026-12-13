@@ -1,7 +1,6 @@
 // «Nyttig å vite» (Rikard 12. des: «spesielt for nye folk»). Under Meny › Nyttig å vite, og
 // et kort på Hjem de første 14 dagene for nye i teamet. Alle kan lage, endre og fjerne notater.
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icons';
@@ -198,60 +197,6 @@ export function TeamInfoList({
   );
 }
 
-const DISMISS_KEY = (team: string, uid: string) => `hjelpehand.nyttigLukket.${team}.${uid}`;
-
-/** Kort på Hjem for nye i teamet: «Ny her? Les Nyttig å vite». Kan lukkes for godt. */
-export function NewMemberInfoCard({
-  team,
-  uid,
-  count,
-  onOpen,
-}: {
-  team: string;
-  uid: string;
-  count: number;
-  onOpen: () => void;
-}) {
-  const [closed, setClosed] = useState(true);
-  useEffect(() => {
-    AsyncStorage.getItem(DISMISS_KEY(team, uid))
-      .then((v) => setClosed(v === '1'))
-      .catch(() => setClosed(false));
-  }, [team, uid]);
-  if (closed || count === 0) return null;
-  const close = () => {
-    setClosed(true);
-    AsyncStorage.setItem(DISMISS_KEY(team, uid), '1').catch(() => {});
-  };
-  return (
-    <View style={styles.newCard}>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => {
-          close();
-          onOpen();
-        }}
-        style={({ pressed }) => [styles.newMain, pressed && styles.pressed]}>
-        <Icon name="info" color={colors.link} size={22} />
-        <View style={styles.flex}>
-          <Text style={styles.itemTitle}>Ny i teamet?</Text>
-          <Text style={styles.sub}>
-            Les «Nyttig å vite» ({count} {count === 1 ? 'notat' : 'notater'})
-          </Text>
-        </View>
-        <Icon name="chevronRight" color={colors.link} size={20} />
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Lukk"
-        onPress={close}
-        style={({ pressed }) => [styles.close, pressed && styles.pressed]}>
-        <Icon name="close" color={colors.muted} size={20} />
-      </Pressable>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   wrap: { gap: 10 },
   card: { gap: 10 },
@@ -282,15 +227,6 @@ const styles = StyleSheet.create({
   link: { minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: 8 },
   linkText: { ...font.small, fontWeight: '700', color: colors.link },
   danger: { ...font.small, fontWeight: '700', color: colors.danger, textAlign: 'center' },
-  newCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.primarySoft,
-    borderRadius: radius.md,
-    paddingLeft: 14,
-  },
-  newMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56 },
-  close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   rotated: { transform: [{ rotate: '90deg' }] },
   pressed: { opacity: 0.7 },
 });

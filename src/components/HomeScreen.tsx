@@ -26,9 +26,7 @@ import { PlanTabs, type PlanTab } from '@/components/PlanTeam';
 import { PlanPrompt } from '@/components/PlanPrompt';
 import { NewsBand } from '@/components/NewsBand';
 import { SinceLastCard } from '@/components/SinceLastCard';
-import { NewMemberInfoCard } from '@/components/TeamInfo';
 import { useTeamInfo } from '@/lib/teamInfoStore';
-import { isNewMember } from '@/lib/teamInfo';
 import { DailyTasks } from '@/components/DailyTasks';
 import { PushControl } from '@/components/PushControl';
 import { SettingsPanel } from '@/components/SettingsPanel';
@@ -166,8 +164,6 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   }, [showChat, dismissSince]);
   const [showSettings, setShowSettings] = useState(false);
   const [menyKey, setMenyKey] = useState(0);
-  /** Meny åpnes rett på «Nyttig å vite» fra kortet for nye. */
-  const [menyStart, setMenyStart] = useState<'info' | undefined>(undefined);
   const [showPlace, setShowPlace] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const insets = useSafeAreaInsets();
@@ -286,21 +282,8 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
     setShowPlan(t === 'plan');
     // Meny er en egen side (10. des). Trykk på Meny igjen går tilbake til Meny-forsiden.
     setShowSettings(t === 'meny');
-    if (t === 'meny') {
-      setMenyStart(undefined);
-      setMenyKey((k) => k + 1);
-    }
+    if (t === 'meny') setMenyKey((k) => k + 1);
     scrollRef.current?.scrollTo({ y: 0, animated: true });
-  };
-
-  /** «Nyttig å vite» fra kortet for nye i teamet. */
-  const openInfo = () => {
-    setShowChat(false);
-    setShowPlan(false);
-    setShowSettings(true);
-    setMenyStart('info');
-    setMenyKey((k) => k + 1);
-    scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
 
   /** Teamets kalender ligger i Plan › Team (sammen med min plan, 11. des). */
@@ -383,7 +366,6 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
             <ConnectionBanner problem={problem} onReload={onLeft} />
             <SettingsPanel
               key={menyKey}
-              startPage={menyStart}
               teamInfo={teamInfo}
               team={team}
               teamName={membership.teamName}
@@ -526,15 +508,6 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
                     onPress={() => setShowPlace(false)}
                   />
                 </Card>
-              )}
-
-              {isNewMember(me.joinedAt, now) && (
-                <NewMemberInfoCard
-                  team={team}
-                  uid={uid}
-                  count={teamInfo.length}
-                  onOpen={openInfo}
-                />
               )}
 
               {planPrompt}
