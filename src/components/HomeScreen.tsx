@@ -29,6 +29,7 @@ import { SinceLastCard } from '@/components/SinceLastCard';
 import { NewMemberInfoCard } from '@/components/TeamInfo';
 import { useTeamInfo } from '@/lib/teamInfoStore';
 import { isNewMember } from '@/lib/teamInfo';
+import { DailyTasks } from '@/components/DailyTasks';
 import { PushControl } from '@/components/PushControl';
 import { SettingsPanel } from '@/components/SettingsPanel';
 import { BottomNav, NAV_GAP, NAV_HEIGHT, type NavTab } from '@/components/BottomNav';
@@ -576,6 +577,18 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
                   scrollRef.current?.scrollTo({ y: 0, animated: true });
                 }}
               />
+
+              {myShown !== 'ikke_pa_jobb' && (
+                <DailyTasks
+                  team={team}
+                  uid={uid}
+                  name={me.displayName}
+                  today={today}
+                  now={now}
+                  members={members}
+                  enabled={!membership.pending}
+                />
+              )}
 
               <FreeNow
                 free={shownMembers.filter((m) => m.uid !== uid && shownStatus(m, now) === 'ledig')}

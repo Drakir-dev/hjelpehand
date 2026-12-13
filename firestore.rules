@@ -116,6 +116,36 @@ service cloud.firestore {
                   && after.get(k, {})[request.auth.uid] <= 3));
     }
 
+    // Én fast dagsoppgave: tittel 2–40 tegn, valgfritt «til kl.» og ukedager 1–7.
+    function validTask(d) {
+      return d.title is string
+        && d.title.trim().size() >= 2
+        && d.title.size() <= 40
+        && noIdNumber(d.title)
+        && (!('time' in d) || (d.time is string && d.time.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (!('days' in d) || (d.days is list && d.days.size() >= 1 && d.days.size() <= 7
+              && d.days.hasOnly([1, 2, 3, 4, 5, 6, 7])));
+    }
+
+    // Endring av én oppgave i dagens fordeling (se /taskDay).
+    function validTake(team, before, after, k) {
+      return after is map
+        && k is string
+        && k.matches('^[a-z0-9]{8,20}$')
+        && after.diff(before).affectedKeys().hasOnly([k])
+        && after.size() <= 50
+        // Før: ledig, eller min.
+        && (!(k in before) || before[k].uid == request.auth.uid
+              || (isAdmin(team) && !(k in after)))
+        // Etter: fjernet, eller min med riktig navn.
+        && (!(k in after)
+              || (after[k] is map
+                  && after[k].keys().hasOnly(['uid', 'name', 'done'])
+                  && after[k].uid == request.auth.uid
+                  && after[k].name == memberName(team, request.auth.uid)
+                  && after[k].done is bool));
+    }
+
     // Én chatmelding: kort tekst, eller en hurtigknapp (bytter vakt / kommer sent) med dato.
     // I mitt navn, med klokkeslett nær servertiden.
     function validChatMsg(team, m) {
@@ -424,6 +454,37 @@ service cloud.firestore {
           && request.resource.data.byName == memberName(team, request.auth.uid)
           && request.resource.data.updatedAt == request.time;
         allow delete: if isMember(team);
+      }
+
+      // Faste dagsoppgaver (Rikard 12. des). Alle i teamet kan lage, endre og fjerne dem.
+      match /tasks/{taskId} {
+        allow read: if isMember(team);
+        allow create: if isMember(team)
+          && taskId.matches('^[a-z0-9]{8,20}$')
+          && request.resource.data.keys().hasOnly(['title', 'time', 'days', 'createdByUid', 'createdAt'])
+          && request.resource.data.keys().hasAll(['title', 'createdByUid', 'createdAt'])
+          && validTask(request.resource.data)
+          && request.resource.data.createdByUid == request.auth.uid
+          && request.resource.data.createdAt == request.time;
+        allow update: if isMember(team)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'time', 'days'])
+          && validTask(request.resource.data);
+        allow delete: if isMember(team);
+      }
+
+      // Hvem som tar dagens oppgaver: `take.{oppgave-id}` = { uid, name, done }. Én dag per
+      // dokument, så alt starter på nytt neste dag. Man tar bare ledige oppgaver i eget navn,
+      // og endrer eller angrer bare sin egen. `takeTask` sier hvilken oppgave som endres.
+      match /taskDay/{day} {
+        allow read: if isMember(team);
+        allow create: if isMember(team)
+          && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && request.resource.data.keys().hasOnly(['take', 'takeTask'])
+          && validTake(team, {}, request.resource.data.take, request.resource.data.takeTask);
+        allow update: if isMember(team)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['take', 'takeTask'])
+          && validTake(team, resource.data.get('take', {}), request.resource.data.take,
+                       request.resource.data.takeTask);
       }
 
       match /places/{placeId} {

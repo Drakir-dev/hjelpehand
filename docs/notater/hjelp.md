@@ -166,3 +166,13 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 - «Trenger hjelp nå» viser rundingen/bildet til den som spør ved navnet, og små rundinger
   for de som allerede kommer. Min egen forespørsel viser rundingene til de som kommer øverst.
 - Bruker `Avatar uid=` (profilbilde fra `photos/{uid}`, ellers forbokstaver i personens farge).
+
+## Faste dagsoppgaver (12. des)
+- Kort «Dagens oppgaver» på Hjem (etter «Be om hjelp», skjult når man er Borte): «Jeg tar den» →
+  «Ferdig» (eller «Angre»). Viser hvem som tar/har gjort hver oppgave og «1 av 3 gjort».
+- VALGT 12. des: alle i teamet kan lage, endre og fjerne oppgaver («Endre» i kortet). Tom liste
+  viser «+ Ny oppgave» og «Legg inn forslagene» (Sjekke DIPS kl. 11:30, Vaske kjøkken, Rydde gymsal).
+- Oppgave: tittel 2–40 tegn, valgfritt «innen kl.», dager (standard hverdager).
+- Data: `tasks/{id}` og `taskDay/{YYYY-MM-DD}` med `take.{id}` = { uid, name, done }. Ny dag =
+  nytt dokument, så alt nullstilles ved midnatt. Man kan ikke ta en oppgave noen andre har tatt;
+  admin kan frigjøre. Logikk i `src/lib/dailyTasks.ts`.

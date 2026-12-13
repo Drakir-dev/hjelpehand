@@ -148,5 +148,7 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   Egen samling, så bildene ikke sendes på nytt hver gang noen bytter status. Slettes når man
   forlater teamet eller fjernes. Bare i nettversjonen (`pickPhoto.web.ts`).
 - `teams/{team}/info/{id}`: `{ title, text, byName, updatedAt }`, «Nyttig å vite» (12. des), alle kan endre.
+- `teams/{team}/tasks/{id}`: `{ title, time?, days?, createdByUid, createdAt }`, faste dagsoppgaver (12. des), alle kan endre.
+- `teams/{team}/taskDay/{YYYY-MM-DD}`: `{ take: { [id]: { uid, name, done } }, takeTask }`, hvem som tar dagens oppgaver.
 - `teams/{team}/chatSeen/{uid}`: `{ at }` (servertid). «Sett av N» i chatten, bare antall (10. des).
   Reglene: medlem leser; bare eget dokument, bare `at == request.time`.
