@@ -196,3 +196,8 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   for reglene (som reaksjoner). Trykk på eget svar igjen = angre. Alle ser hvem som har stemt hva.
 - Varsel som vanlig melding («📊 Kari spør teamet»), ikke som «viktig» (fravær/bytte).
 - Logikk i `src/lib/poll.ts` med tester.
+
+## Kommentar på Syk og Fravær (13. des)
+- Rikard: «fint å skrive en kommentar, så en slipper å gjøre begge deler». Syk- og Fravær-skjemaet
+  har et frivillig felt (maks 100 tegn, `note` på fraværet). Vises i chatten og i varselet, og
+  slettes sammen med fraværet når datoen er passert.

@@ -28,6 +28,7 @@ import { addEventAndAnnounce, useTeamEvents } from '@/lib/calendarStore';
 import {
   ABSENCE_TYPES,
   LATE_TIMES,
+  MAX_ABSENCE_NOTE,
   MAX_TEXT,
   absenceName,
   absenceWhen,
@@ -85,6 +86,7 @@ import { clock, HUSK_MINUTES } from '@/lib/plan';
 import { addPlanItem } from '@/lib/planStore';
 import { remindChoices, remindTitle, type RemindChoice } from '@/lib/remindMe';
 import { personHex } from '@/lib/personColor';
+import { privacyProblem } from '@/lib/privacy';
 import { cleanOpts, MAX_OPT, MAX_OPTS, pollProblem, pollRows, votedText } from '@/lib/poll';
 import { font, textScale } from '@/config/typography';
 
@@ -261,6 +263,13 @@ export function ChatScreen({
     const t = setTimeout(() => setInfo(null), 6000);
     return () => clearTimeout(t);
   }, [info]);
+
+  /** Kommentaren til Syk/Fravær: stopp fødselsnummer o.l. før sending. */
+  function noteOk(note: string) {
+    const p = note.trim() ? privacyProblem(note) : null;
+    if (p) setError(p);
+    return !p;
+  }
 
   async function run(action: () => Promise<void>, done?: string) {
     setError(null);
@@ -485,6 +494,7 @@ export function ChatScreen({
             {a.name} – {absenceName(a).toLowerCase()}
           </Text>
           <Text style={styles.eventSub}>{absenceWhen(a, today)}</Text>
+          {a.note ? <Text style={styles.text}>{a.note}</Text> : null}
         </>
       );
     } else if (i.msg.kind === 'bytte') {
@@ -1225,16 +1235,18 @@ export function ChatScreen({
                 today={today}
                 busy={busy}
                 onCancel={() => setMode(null)}
-                onSyk={(day, setBorte) =>
+                onSyk={(day, setBorte, note) =>
+                  noteOk(note) &&
                   run(async () => {
-                    await addAbsence(me, { kind: 'syk', from: day, to: day });
+                    await addAbsence(me, { kind: 'syk', from: day, to: day, note });
                     if (setBorte && day === today)
                       await onSetStatus('ikke_pa_jobb').catch(() => {});
                   }, 'Sendt. Husk å si fra til leder som vanlig.')
                 }
-                onFravaer={(sub, from, to) =>
+                onFravaer={(sub, from, to, note) =>
+                  noteOk(note) &&
                   run(
-                    () => addAbsence(me, { kind: 'fravaer', sub, from, to }),
+                    () => addAbsence(me, { kind: 'fravaer', sub, from, to, note }),
                     'Sendt. Fraværet vises i ukelinja og slettes når det er over.',
                   )
                 }
@@ -1337,8 +1349,8 @@ function QuickForm({
   today: string;
   busy: boolean;
   onCancel: () => void;
-  onSyk: (day: string, setBorte: boolean) => void;
-  onFravaer: (sub: string, from: string, to: string) => void;
+  onSyk: (day: string, setBorte: boolean, note: string) => void;
+  onFravaer: (sub: string, from: string, to: string, note: string) => void;
   onBytte: (day: string) => void;
   onSent: (day: string, time: string) => void;
 }) {
@@ -1352,16 +1364,32 @@ function QuickForm({
   const [to, setTo] = useState(addDays(today, 1));
   const [day, setDay] = useState(mode === 'sent' ? addDays(today, 1) : addDays(today, 1));
   const [time, setTime] = useState('09:00');
+  /** Frivillig kommentar til Syk og Fravær (Rikard 13. des), så man slipper en egen melding. */
+  const [note, setNote] = useState('');
   const short = (d: string) =>
     dayLabel(d, today).replace(/\. (jan|feb|mar|apr|mai|jun|jul|aug|sep|okt|nov|des)$/, '.');
 
   let content: React.ReactNode = null;
   let action = '';
   let onSend = () => {};
+  const noteField = (
+    <>
+      <TextInput
+        value={note}
+        onChangeText={setNote}
+        placeholder="Kommentar (frivillig), f.eks. Tilbake på mandag"
+        placeholderTextColor={colors.muted}
+        maxLength={MAX_ABSENCE_NOTE}
+        style={styles.input}
+        accessibilityLabel="Kommentar"
+      />
+      <Text style={styles.warn}>Ikke skriv pasientinformasjon</Text>
+    </>
+  );
   if (mode === 'syk') {
     const isToday = sykDay === today;
     action = isToday ? 'Send «Syk i dag»' : 'Send «Syk i morgen»';
-    onSend = () => onSyk(sykDay, setBorte);
+    onSend = () => onSyk(sykDay, setBorte, note);
     content = (
       <>
         <Text style={styles.formTitle}>Syk</Text>
@@ -1369,9 +1397,8 @@ function QuickForm({
           <Chip label="I dag" selected={isToday} onPress={() => setSykDay(today)} />
           <Chip label="I morgen" selected={!isToday} onPress={() => setSykDay(addDays(today, 1))} />
         </View>
-        <Text style={styles.muted}>
-          Teamet får beskjed med en gang. Du trenger ikke skrive noe mer.
-        </Text>
+        <Text style={styles.muted}>Teamet får beskjed med en gang. Kommentaren er frivillig.</Text>
+        {noteField}
         {isToday ? (
           <Pressable
             accessibilityRole="checkbox"
@@ -1388,7 +1415,7 @@ function QuickForm({
     );
   } else if (mode === 'fravaer') {
     action = 'Send fravær';
-    onSend = () => onFravaer(sub, from, to < from ? from : to);
+    onSend = () => onFravaer(sub, from, to < from ? from : to, note);
     content = (
       <>
         <Text style={styles.formTitle}>Fravær</Text>
@@ -1428,6 +1455,7 @@ function QuickForm({
             />
           ))}
         </ScrollView>
+        {noteField}
       </>
     );
   } else if (mode === 'bytte') {

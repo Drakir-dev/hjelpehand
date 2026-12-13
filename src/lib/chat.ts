@@ -8,6 +8,8 @@ import { weekdayOf } from './plan';
 import { privacyProblem } from './privacy';
 
 export const MAX_TEXT = 200;
+/** Kommentar til Syk og Fravær (Rikard 13. des). */
+export const MAX_ABSENCE_NOTE = 100;
 export const MAX_PER_MONTH = 2000;
 
 export type ChatKind = 'bytte' | 'sent' | 'avstemning';
@@ -54,6 +56,8 @@ export type Absence = {
   from: string;
   to: string;
   at: Date;
+  /** Frivillig kort kommentar (Rikard 13. des), f.eks. «Er tilbake på mandag». */
+  note?: string;
   /** Reaksjoner: uid → reaksjon (felt `reacts` i fraværsdokumentet). */
   reacts?: Reacts;
 };
@@ -323,6 +327,7 @@ export function toAbsence(id: string, d: Record<string, unknown>): Absence | nul
     sub: typeof d.sub === 'string' ? d.sub : undefined,
     from: d.from,
     to: d.to,
+    note: typeof d.note === 'string' && d.note.trim() ? d.note : undefined,
     reacts: toReacts(d.reacts),
     // createdAt er null rett etter sending (servertid kommer straks).
     at: at && typeof at.toDate === 'function' ? at.toDate() : new Date(),
