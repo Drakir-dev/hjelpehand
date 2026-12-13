@@ -244,7 +244,10 @@ service cloud.firestore {
         && d.from.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && d.to is string
         && d.to.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && d.to >= d.from;
+        && d.to >= d.from
+        // Frivillig kort kommentar (Rikard 13. des), slettes sammen med fraværet.
+        && (!('note' in d) || (d.note is string && d.note.trim().size() >= 1
+              && d.note.size() <= 100 && noIdNumber(d.note)));
     }
 
     // Arrangement i teamkalenderen: kort tittel (2–40 tegn, uten fødselsnummer), dag og
@@ -611,7 +614,7 @@ service cloud.firestore {
       match /absences/{absId} {
         allow read: if isMember(team);
         allow create: if isMember(team)
-          && request.resource.data.keys().hasOnly(['uid', 'name', 'kind', 'sub', 'from', 'to', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'kind', 'sub', 'from', 'to', 'note', 'createdAt'])
           && request.resource.data.keys().hasAll(['uid', 'name', 'kind', 'from', 'to', 'createdAt'])
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.name == memberName(team, request.auth.uid)
@@ -623,7 +626,7 @@ service cloud.firestore {
           && (resource.data.uid == request.auth.uid || isAdmin(team))
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['kind', 'sub', 'from', 'to', 'editedAt'])
-          && request.resource.data.keys().hasOnly(['uid', 'name', 'kind', 'sub', 'from', 'to', 'createdAt', 'reacts', 'editedAt'])
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'kind', 'sub', 'from', 'to', 'note', 'createdAt', 'reacts', 'editedAt'])
           && validAbsence(request.resource.data)
           && request.resource.data.editedAt == request.time;
         // Bare min reaksjon (f.eks. ❤️ på «Syk») kan endres.
