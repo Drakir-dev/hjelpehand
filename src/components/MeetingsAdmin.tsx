@@ -254,7 +254,7 @@ export function MeetingsAdmin({ team, uid, meetings, places, onAddPlace }: Props
                 value={d.name}
                 onChangeText={(name) => set({ name })}
                 placeholder="f.eks. Fagmøte"
-                placeholderTextColor={colors.faint}
+                placeholderTextColor={colors.muted}
                 maxLength={MAX_MEETING_NAME}
                 autoCorrect={false}
                 accessibilityLabel="Hva heter møtet?"

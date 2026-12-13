@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   brandGradient,
   darkPalette,
+  fixedColors,
   isDark,
   lightPalette,
   themeCss,
@@ -55,6 +56,9 @@ const PAIRS: [keyof Palette, keyof Palette][] = [
   ['blue', 'primarySoft'],
   ['heading', 'neutralBg'],
   ['text3', 'neutralBg'],
+  // Gjennomgang 13. des: ikoner og tekst i blått i chatten og på «Venter»-skjermen.
+  ['link', 'primarySoft'],
+  ['muted', 'input'],
 ];
 
 describe('fargetema', () => {
@@ -77,6 +81,7 @@ describe('fargetema', () => {
       expect(contrast(p.brand, p.onBrand)).toBeGreaterThanOrEqual(4.5);
       expect(contrast('#FFFFFF', p.greenSolid)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(p.onPrimary, p.primary)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(p.onPrimary, p.greenSolid)).toBeGreaterThanOrEqual(4.5);
     });
     it(`${name}: teksten i toppen holder 4,5:1 over hele fargeovergangen`, () => {
       for (const bg of [p.brand, p.brandGlow, p.brandEdge]) {
@@ -86,6 +91,25 @@ describe('fargetema', () => {
       }
     });
   }
+
+  it('faste farger på den mørkeblå toppen og i banneret holder kontrasten', () => {
+    const f = fixedColors;
+    for (const bg of [lightPalette.brand, darkPalette.brand, darkPalette.brandGlow]) {
+      for (const fg of [f.topText, f.topAccent, f.topWarning]) {
+        expect(contrast(fg, bg), `${fg} på ${bg}`).toBeGreaterThanOrEqual(4.5);
+      }
+      // Kant rundt statusknappene og stedsnåla: minst 3:1 (ikke tekst).
+      for (const fg of [f.ringLedig, f.ringOpptatt, f.ringPause, f.ringBorte, f.topPin]) {
+        expect(contrast(fg, bg), `${fg} på ${bg}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+    for (const bg of [f.alertNy, f.alertKommer, f.alertSvar, f.alertTest, f.badgeRed]) {
+      expect(contrast('#FFFFFF', bg), `hvit på ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrast(f.onBadge, f.badge)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(f.onGreenSoft, lightPalette.greenSolid)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(f.onGreenSoft, darkPalette.greenSolid)).toBeGreaterThanOrEqual(4.5);
+  });
 
   it('CSS har lyse farger, mørke for telefonen og for valget Mørk', () => {
     const css = themeCss();

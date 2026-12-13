@@ -4,15 +4,16 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Banner } from '@/lib/useHelpAlerts';
+import { fixedColors } from '@/config/theme';
 import { font } from '@/config/typography';
 
 const BG = {
   // Ahus-farger (10. des): logoblå, grønn og mørk blå.
-  ny: '#003087',
-  kommer: '#006651',
-  svar: '#002042',
-  plan: '#002042',
-  test: '#424242',
+  ny: fixedColors.alertNy,
+  kommer: fixedColors.alertKommer,
+  svar: fixedColors.alertSvar,
+  plan: fixedColors.alertSvar,
+  test: fixedColors.alertTest,
 } as const;
 
 export function AlertBanner({ banner, onPress }: { banner: Banner; onPress: () => void }) {

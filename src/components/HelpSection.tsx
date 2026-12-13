@@ -45,6 +45,7 @@ import { privacyProblem } from '@/lib/privacy';
 import { ago } from '@/lib/time';
 import { shownStatus } from '@/lib/workDay';
 import { tapFeedback } from '@/lib/haptics';
+import { fixedColors } from '@/config/theme';
 import { font } from '@/config/typography';
 import { splitPlaces, useRecentPlaces } from '@/lib/recentPlaces';
 
@@ -1470,7 +1471,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     ...shadow,
   },
-  startText: { color: colors.onSolid, ...font.heading, textAlign: 'center' },
+  startText: { color: colors.onPrimary, ...font.heading, textAlign: 'center' },
   sendButton: {
     minHeight: 64,
     borderRadius: radius.md,
@@ -1549,7 +1550,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   offerText: { ...font.heading, fontWeight: '800', color: '#FFFFFF' },
-  offerSub: { ...font.small, color: '#E9F4EB' },
+  offerSub: { ...font.small, color: fixedColors.onGreenSoft },
   offerArrow: { color: '#FFFFFF', fontSize: 28, fontWeight: '700' },
   canTakeHint: {
     ...font.body,

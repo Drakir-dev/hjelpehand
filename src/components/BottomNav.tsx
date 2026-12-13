@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icons';
 import { colors, shadow } from '@/components/ui';
+import { fixedColors } from '@/config/theme';
 import { font } from '@/config/typography';
 
 export type NavTab = 'hjem' | 'plan' | 'chat' | 'meny';
@@ -122,10 +123,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     overflow: 'hidden',
     textAlign: 'center',
-    backgroundColor: '#6CADDF',
-    color: '#002042',
+    backgroundColor: fixedColors.badge,
+    color: fixedColors.onBadge,
     ...font.label,
     lineHeight: 18,
   },
-  badgeRed: { backgroundColor: '#AF2C2C', color: '#FFFFFF' },
+  badgeRed: { backgroundColor: fixedColors.badgeRed, color: '#FFFFFF' },
 });

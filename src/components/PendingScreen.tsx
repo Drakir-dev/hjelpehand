@@ -87,5 +87,5 @@ const styles = StyleSheet.create({
   text: { ...font.body, color: colors.text, lineHeight: 23 },
   small: { ...font.body, color: colors.muted, lineHeight: 22 },
   wait: { paddingVertical: 8 },
-  waitText: { ...font.heading, color: colors.primary },
+  waitText: { ...font.heading, color: colors.link },
 });
