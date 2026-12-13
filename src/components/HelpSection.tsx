@@ -1470,7 +1470,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     ...shadow,
   },
-  startText: { color: colors.onSolid, ...font.heading, textAlign: 'center' },
+  startText: { color: colors.onPrimary, ...font.heading, textAlign: 'center' },
   sendButton: {
     minHeight: 64,
     borderRadius: radius.md,

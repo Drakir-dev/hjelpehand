@@ -890,7 +890,7 @@ export function PlanPanel({
               value={d.title}
               onChangeText={(title) => set({ title })}
               placeholder={d.type ? `f.eks. ${TITLE_EXAMPLES[d.type]}` : 'f.eks. Kurs'}
-              placeholderTextColor={colors.faint}
+              placeholderTextColor={colors.muted}
               maxLength={MAX_PLAN_TITLE}
               autoCorrect={false}
               accessibilityLabel={

@@ -561,7 +561,7 @@ export function ChatScreen({
                 ]}>
                 <View style={[styles.pollFill, { width: `${Math.round(r.share * 100)}%` }]} />
                 <View style={styles.pollTop}>
-                  {r.mine && <Icon name="check" color={colors.primary} size={18} />}
+                  {r.mine && <Icon name="check" color={colors.link} size={18} />}
                   <Text style={[styles.pollLabel, r.mine && styles.pollLabelMine]}>{r.label}</Text>
                   <Text style={styles.pollCount}>{r.uids.length}</Text>
                 </View>
@@ -659,7 +659,7 @@ export function ChatScreen({
               accessibilityLabel="Svar"
               onPress={() => startReply(i.msg)}
               style={({ pressed }) => [styles.barBtn, pressed && styles.pressed]}>
-              <Icon name="reply" color={colors.primary} size={22} />
+              <Icon name="reply" color={colors.link} size={22} />
             </Pressable>
           )}
           {deletable && (
@@ -1185,7 +1185,7 @@ export function ChatScreen({
                         setMode('avstemning');
                       }}
                       style={({ pressed }) => [styles.pollBtn, pressed && styles.pressed]}>
-                      <Icon name="poll" color={colors.primary} size={22} />
+                      <Icon name="poll" color={colors.link} size={22} />
                     </Pressable>
                   )}
                   <TextInput
@@ -1640,7 +1640,7 @@ const styles = StyleSheet.create({
     borderColor: colors.primary,
     backgroundColor: colors.card,
   },
-  remindChipText: { ...font.small, fontWeight: '700', color: colors.primary },
+  remindChipText: { ...font.small, fontWeight: '700', color: colors.link },
   ordnet: { ...font.body, fontWeight: '700', color: colors.green },
   quote: {
     borderLeftWidth: 3,

@@ -55,6 +55,9 @@ const PAIRS: [keyof Palette, keyof Palette][] = [
   ['blue', 'primarySoft'],
   ['heading', 'neutralBg'],
   ['text3', 'neutralBg'],
+  // Gjennomgang 13. des: ikoner og tekst i blått i chatten og på «Venter»-skjermen.
+  ['link', 'primarySoft'],
+  ['muted', 'input'],
 ];
 
 describe('fargetema', () => {
@@ -77,6 +80,7 @@ describe('fargetema', () => {
       expect(contrast(p.brand, p.onBrand)).toBeGreaterThanOrEqual(4.5);
       expect(contrast('#FFFFFF', p.greenSolid)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(p.onPrimary, p.primary)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(p.onPrimary, p.greenSolid)).toBeGreaterThanOrEqual(4.5);
     });
     it(`${name}: teksten i toppen holder 4,5:1 over hele fargeovergangen`, () => {
       for (const bg of [p.brand, p.brandGlow, p.brandEdge]) {
