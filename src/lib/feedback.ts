@@ -7,9 +7,10 @@ import { privacyProblem } from './privacy';
 
 export type FeedbackKind = 'forslag' | 'feil';
 
-export const FEEDBACK_KINDS: { kind: FeedbackKind; label: string }[] = [
-  { kind: 'forslag', label: '💡 Forslag' },
-  { kind: 'feil', label: '🐞 Noe virker ikke' },
+// Strek-ikon i stedet for emoji (Rikard 14. des), navnene er fra `Icon` i components/icons.tsx.
+export const FEEDBACK_KINDS: { kind: FeedbackKind; label: string; icon: 'bulb' | 'alert' }[] = [
+  { kind: 'forslag', label: 'Forslag', icon: 'bulb' },
+  { kind: 'feil', label: 'Noe virker ikke', icon: 'alert' },
 ];
 
 export const FEEDBACK_MIN = 3;

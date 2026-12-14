@@ -521,7 +521,7 @@ service cloud.firestore {
           && uid == request.auth.uid
           && request.resource.data.keys().hasOnly(['endpoint', 'p256dh', 'auth', 'updatedAt', 'chat'])
           && request.resource.data.keys().hasAll(['endpoint', 'p256dh', 'auth', 'updatedAt'])
-          // Varsel fra teamchatten (valgt 8. des): alltid / viktig (standard) / jobb / aldri.
+          // Varsel fra teamchatten (valgt 8. des): alltid (standard fra 14. des) / viktig / jobb / aldri.
           && (!('chat' in request.resource.data)
                 || request.resource.data.chat in ['alltid', 'viktig', 'jobb', 'aldri'])
           && request.resource.data.endpoint is string

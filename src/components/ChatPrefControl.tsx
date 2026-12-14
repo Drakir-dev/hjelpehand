@@ -10,9 +10,9 @@ import { getChatPref, setChatPref } from '@/lib/push';
 import { font } from '@/config/typography';
 
 const PREF_TEXT: Record<ChatPref, { label: string; help: string }> = {
-  alltid: { label: 'Alle meldinger', help: 'Hele døgnet.' },
+  alltid: { label: 'Alle meldinger (anbefalt)', help: 'Hele døgnet.' },
   viktig: {
-    label: 'Fravær og bytter (anbefalt)',
+    label: 'Fravær og bytter',
     help: 'Syk, fravær, vaktbytte og «kommer sent» hele døgnet. Andre meldinger bare når du er på jobb.',
   },
   jobb: { label: 'Bare når jeg er på jobb', help: 'Ingen varsler når du står som Borte.' },

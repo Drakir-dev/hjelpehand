@@ -43,14 +43,17 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   bakerst i eget navn (`validChatMsg`), eller fjern én (egen, eller admin). Maks 2000 per måned.
   `teams/{team}/absences/{id}` = `{ uid, name, kind: 'syk'|'fravaer', sub?, from, to, createdAt, reacts? }`.
 - Logikk i `src/lib/chat.ts` (med tester), Firestore i `src/lib/chatStore.ts`.
-- **Varsel på låst skjerm fra chatten (8. des):** Meny › Varsler (før 10. des: 🔔 i chatten) velger «Alle meldinger» / «Fravær
-  og bytter» (standard, `viktig`: syk, fravær, vaktbytte og «kommer sent» hele døgnet, andre
+- **Varsel på låst skjerm fra chatten (8. des):** Meny › Varsler (før 10. des: 🔔 i chatten) velger «Alle meldinger» (standard
+  fra 14. des, `alltid`: hele døgnet) / «Fravær og bytter» (standard til 14. des, `viktig`: syk, fravær, vaktbytte og «kommer sent» hele døgnet, andre
   meldinger bare på jobb) / «Bare når jeg er på jobb» / «Aldri». Lagres som `chat` i
   `pushSubs/{uid}` (krever at varsler er slått på under ⚙; `save()` bruker merge så valget beholdes).
   Etter sending kaller `sendChat`/`addAbsence` `notifyChat` (event `chat`, `{type:'msg', month, id}`
   eller `{type:'abs', id}`). Tjenesten leser meldingen med avsenderens innlogging; bare avsenderen,
   innen 3 min. Logikk i `push/src/chatPush.ts` (`planChatPush`, med tester), valgene i
   `src/lib/chatPref.ts`. «Jeg kan» på et vaktbytte er en vanlig melding (ikke «viktig»).
+  Rikard 14. des: varsel skal gjelde chatten hele døgnet → `DEFAULT_CHAT_PREF = 'alltid'`. `chat`
+  lagres bare når man selv velger, så alle som aldri har valgt flyttes automatisk (app og tjeneste);
+  de som aktivt valgte noe annet beholder valget.
 - Leder er foreløpig ikke med, og én admin (Rikard) holder (Rikard 8. des).
 - **Chatforbedringer etter beste praksis (Rikard 9. des, rapport https://claude.ai/artifact/RWExF4G2BH8KxSgPHVNQQ1):**
   - Reaksjoner 👍 ✅ ❤️ 😂 🙏: trykk på en melding (eller et fravær) → velg. Vises som «👍 2» under;
