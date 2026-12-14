@@ -74,7 +74,7 @@ import { activeItem, busyText, isDoneFor, itemsForDay, restOfDayLines } from '@/
 import { useTeamPlan } from '@/lib/planStore';
 import { withMeetings } from '@/lib/meetings';
 import { skipMeeting, unskipMeeting, useMeetingSkips, useTeamMeetings } from '@/lib/meetingStore';
-import { needsDailyReset, osloMinutes, shownStatus, workDayFor } from '@/lib/workDay';
+import { needsDailyReset, onDutyToday, osloMinutes, shownStatus, workDayFor } from '@/lib/workDay';
 import { setErrorReporter } from '@/lib/errorReporter';
 import { tapFeedback } from '@/lib/haptics';
 import { fixedColors } from '@/config/theme';
@@ -176,6 +176,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const myShownStatus = me ? shownStatus(me, now) : 'ikke_pa_jobb';
+  const myOnDuty = me ? onDutyToday(me, now) : false;
   // Kortet når man trykker på en kollega (Rikard 10. des).
   const [openUid, setOpenUid] = useState<string | null>(null);
   const [askTarget, setAskTarget] = useState<{
@@ -192,6 +193,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
     myShownStatus,
     describeRequest,
     hidden.ready ? hidden.hidden : null,
+    myOnDuty,
   );
   const [error, setError] = useState<string | null>(null);
   const problem = useConnectionProblem();
@@ -243,6 +245,8 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   }
 
   const myShown = shownStatus(me, now);
+  // Satt status i dag, men ikke oppdatert på 3 timer: vises som Borte (Rikard 14. des).
+  const stale = myShown === 'ikke_pa_jobb' && onDutyToday(me, now);
   const oldMe = notMe === null ? null : possibleOldMe(me, members, notMe, now);
   // «Møte til 10:00» ved navnet til kolleger med en avtale som pågår nå.
   const nowMin = osloMinutes(now);
@@ -443,20 +447,6 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
                 onPlace={() => setShowPlace((v) => !v)}
                 onStatus={(st) => write(() => setMyStatus(team, uid, st))}
                 topInset={insets.top}>
-                {myShown === 'usikker' && (
-                  <View style={styles.staleRow}>
-                    <Text style={styles.stale}>
-                      Velg status over, eller trykk Ja hvis du fortsatt er{' '}
-                      {STATUS_INFO[me.status].label}.
-                    </Text>
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => write(() => setMyStatus(team, uid, me.status))}
-                      style={({ pressed }) => [styles.staleYes, pressed && { opacity: 0.8 }]}>
-                      <Text style={styles.staleYesText}>Ja</Text>
-                    </Pressable>
-                  </View>
-                )}
               </TopBar>
               <NewsBand
                 items={newsItems(dipsCheck, todayEntries, now)}
@@ -541,7 +531,10 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
                 onShowHidden={hidden.showAll}
                 isAdmin={membership.isAdmin}
                 offDuty={myShown === 'ikke_pa_jobb'}
+                staleLabel={stale ? STATUS_INFO[me.status].label : undefined}
                 onStart={() => {
+                  // Gammel status (over 3 timer): «Ja» setter samme status og sted igjen.
+                  if (stale) return write(() => setMyStatus(team, uid, me.status));
                   // Alle starter dagen på kontoret (13. des): ingen stedsvelger, sted byttes i toppen.
                   write(async () => {
                     await setMyPlace(team, uid, START_PLACE);
@@ -678,17 +671,6 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
-  staleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  stale: { flex: 1, color: fixedColors.topWarning, ...font.body, fontWeight: '700' },
-  staleYes: {
-    minWidth: 72,
-    minHeight: 48,
-    borderRadius: 14,
-    backgroundColor: colors.onBrand,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  staleYesText: { color: colors.brand, ...font.heading },
   listCard: { gap: 8 },
   flex: { flex: 1 },
   allHead: {

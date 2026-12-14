@@ -8,7 +8,7 @@ import {
   tookAt,
   type HelpRequest,
 } from '../../src/lib/requestTypes';
-import { shownStatus, type Status } from '../../src/lib/workDay';
+import { onDutyToday, shownStatus, type Status } from '../../src/lib/workDay';
 import {
   answerTitle,
   helpKindName,
@@ -138,7 +138,7 @@ export function planPush(
     }
     const recipients = members
       .filter((m) => m.uid !== r.fromUid && !r.helperUids.includes(m.uid))
-      .filter((m) => shouldAlertMe(r, m.uid, shownStatus(m, now)))
+      .filter((m) => shouldAlertMe(r, m.uid, shownStatus(m, now), onDutyToday(m, now)))
       .map((m) => m.uid);
     return {
       ok: true,

@@ -23,7 +23,7 @@ const members = [
   m('anna', 'ledig'),
   m('kari', 'ledig'),
   m('per', 'opptatt'),
-  m('ola', 'ledig', 4 * 60), // glemt status: usikker
+  m('ola', 'ledig', 4 * 60), // glemt status: vises som Borte
   { ...m('lise', 'ledig'), workDay: '2026-12-07' }, // gårsdagen: ikke på jobb
 ];
 const req = (o: Partial<HelpRequest> = {}): HelpRequest => ({
@@ -85,7 +85,7 @@ describe('planPush «svar»', () => {
 });
 
 describe('planPush «ny»', () => {
-  it('varsler bare de som er Ledig (ikke meg selv, usikre eller gårsdagens)', () => {
+  it('varsler bare de som er Ledig (ikke meg selv, glemt status eller gårsdagens)', () => {
     const p = planPush('ny', req(), 'anna', members, 'Treningssal', now);
     expect(p).toMatchObject({
       ok: true,
@@ -95,7 +95,7 @@ describe('planPush «ny»', () => {
       tag: 'ny-r1',
     });
   });
-  it('«Varsle alle på jobb» tar med Opptatt og Usikker', () => {
+  it('«Varsle alle på jobb» tar med Opptatt og glemt status', () => {
     const p = planPush('ny', req({ notifyAll: true }), 'anna', members, 'X', now);
     expect(p.ok && p.recipients.sort()).toEqual(['kari', 'ola', 'per']);
   });

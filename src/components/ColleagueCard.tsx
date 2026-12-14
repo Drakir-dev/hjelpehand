@@ -25,17 +25,16 @@ type Props = {
   onClose: () => void;
 };
 
-/** Ringfarge og stiplet ring for en vist status (Borte = ingen ring). */
+/** Ringfarge for en vist status (Borte = ingen ring). */
 export function statusRing(shown: ReturnType<typeof shownStatus>) {
-  if (shown === 'ikke_pa_jobb') return { ring: 'transparent', ringDashed: false };
+  if (shown === 'ikke_pa_jobb') return { ring: 'transparent' };
   // Temafargene, så ringen er tydelig også i mørk modus (lysere grønn og rød der).
   const ring = {
     ledig: colors.green,
     opptatt: colors.red,
     pause: colors.urgent,
-    usikker: colors.faint,
   }[shown];
-  return { ring, ringDashed: shown === 'usikker' };
+  return { ring };
 }
 
 export function ColleagueCard({
@@ -51,7 +50,7 @@ export function ColleagueCard({
   const shown = m ? shownStatus(m, now) : 'ikke_pa_jobb';
   const info = STATUS_INFO[shown];
   const away = shown === 'ikke_pa_jobb';
-  const active = shown !== 'usikker' && !away;
+  const active = !away;
   return (
     <Modal visible={!!m} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable
@@ -108,9 +107,6 @@ export function ColleagueCard({
               </View>
             )}
             {away && <Text style={styles.hint}>Ikke på jobb nå.</Text>}
-            {shown === 'usikker' && (
-              <Text style={styles.hint}>Har ikke oppdatert statusen på over 3 timer.</Text>
-            )}
 
             <View style={styles.buttons}>
               {onAsk && !away && (

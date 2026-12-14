@@ -36,6 +36,8 @@ export function useHelpAlerts(
   describe: (r: HelpRequest) => string,
   /** null = ikke lest fra lagringen ennå: vent med å regne ut varsler. */
   hidden: string[] | null = [],
+  /** Satt status i dag (også gammel): får varsler til «alle på jobb». */
+  onDuty = myStatus !== 'ikke_pa_jobb',
 ) {
   const memory = useRef(emptyMemory());
   const [banner, setBanner] = useState<Banner | null>(null);
@@ -50,7 +52,7 @@ export function useHelpAlerts(
 
   useEffect(() => {
     if (hidden === null) return;
-    const result = computeAlerts(memory.current, requests, myUid, myStatus, hidden);
+    const result = computeAlerts(memory.current, requests, myUid, myStatus, hidden, new Date(), onDuty);
     memory.current = result.memory;
     const last: Alert | undefined = result.alerts[result.alerts.length - 1];
     if (!last) return;
@@ -76,7 +78,7 @@ export function useHelpAlerts(
     }
     // describe endres ved hver visning; varsler skal bare regnes ut når dataene endres.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [requests, myUid, myStatus, show, hidden]);
+  }, [requests, myUid, myStatus, show, hidden, onDuty]);
 
   // Skjul banneret av seg selv etter en stund.
   useEffect(() => {

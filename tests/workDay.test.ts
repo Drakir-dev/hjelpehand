@@ -4,6 +4,7 @@ import {
   isUncertain,
   needsDailyReset,
   osloClock,
+  onDutyToday,
   shownStatus,
   workDayFor,
 } from '../src/lib/workDay';
@@ -64,17 +65,17 @@ describe('klokkeslett', () => {
   });
 });
 
-describe('usikker status', () => {
+describe('gammel status (over 3 timer)', () => {
   const now = at('2026-12-08T12:00:00Z');
-  it('akkurat 3 timer gammel er ikke usikker', () => {
+  it('akkurat 3 timer gammel er ikke gammel', () => {
     expect(isUncertain('ledig', at('2026-12-08T09:00:00Z'), now)).toBe(false);
   });
-  it('mer enn 3 timer gammel er usikker', () => {
+  it('mer enn 3 timer gammel er gammel', () => {
     expect(isUncertain('ledig', at('2026-12-08T08:59:00Z'), now)).toBe(true);
     expect(isUncertain('opptatt', at('2026-12-08T08:59:00Z'), now)).toBe(true);
     expect(isUncertain('pause', at('2026-12-08T08:59:00Z'), now)).toBe(true);
   });
-  it('Ikke på jobb blir aldri usikker', () => {
+  it('Borte blir aldri gammel', () => {
     expect(isUncertain('ikke_pa_jobb', at('2026-12-07T08:00:00Z'), now)).toBe(false);
   });
 });
@@ -97,13 +98,20 @@ describe('vist status', () => {
       ),
     ).toBe('ikke_pa_jobb');
   });
-  it('gammel status i dag vises som usikker', () => {
-    expect(
-      shownStatus(
-        { status: 'opptatt', workDay: '2026-12-08', updatedAt: at('2026-12-08T07:00:00Z') },
-        now,
-      ),
-    ).toBe('usikker');
+  it('gammel status i dag vises som Borte (ingen «Ukjent»)', () => {
+    const stale = {
+      status: 'opptatt' as const,
+      workDay: '2026-12-08',
+      updatedAt: at('2026-12-08T07:00:00Z'),
+    };
+    expect(shownStatus(stale, now)).toBe('ikke_pa_jobb');
+    // …men regnes fortsatt som på jobb i dag (varsler til «alle på jobb»).
+    expect(onDutyToday(stale, now)).toBe(true);
+  });
+  it('på jobb i dag: ikke Borte og ikke en annen dag', () => {
+    expect(onDutyToday({ status: 'ikke_pa_jobb', workDay: '2026-12-08' }, now)).toBe(false);
+    expect(onDutyToday({ status: 'ledig', workDay: '2026-12-07' }, now)).toBe(false);
+    expect(onDutyToday({ status: 'pause', workDay: '2026-12-08' }, now)).toBe(true);
   });
 });
 

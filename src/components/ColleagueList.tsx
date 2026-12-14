@@ -7,15 +7,14 @@ import { STATUS_INFO } from '@/config/statuses';
 import type { Member } from '@/lib/members';
 import { personHex } from '@/lib/personColor';
 import { placeNameFrom, type Place } from '@/lib/places';
-import { osloClock, shownStatus, workDayFor, type ShownStatus } from '@/lib/workDay';
+import { shownStatus, workDayFor, type ShownStatus } from '@/lib/workDay';
 import { font } from '@/config/typography';
 
 const SORT: Record<ShownStatus, number> = {
   ledig: 0,
   pause: 1,
   opptatt: 2,
-  usikker: 3,
-  ikke_pa_jobb: 4,
+  ikke_pa_jobb: 3,
 };
 
 /** «post» er beholdt for kompatibilitet («Bare min post» er fjernet, Rikard 9. des). */
@@ -64,9 +63,8 @@ export function ColleagueList({
     { id: 'alle', label: `Alle (${scope.length})` },
     { id: 'ledige', label: `Ledige (${free.length})` },
   ];
-  /** Usikker og Borte samles nederst under egen overskrift. */
-  const isActive = (r: { shown: ShownStatus }) =>
-    r.shown !== 'usikker' && r.shown !== 'ikke_pa_jobb';
+  /** Borte samles nederst under egen overskrift. */
+  const isActive = (r: { shown: ShownStatus }) => r.shown !== 'ikke_pa_jobb';
   const inactive = tab === 'ledige' ? [] : rows.filter((r) => !isActive(r));
   const activeRows = tab === 'ledige' ? rows : rows.filter(isActive);
 
@@ -76,9 +74,7 @@ export function ColleagueList({
 
   function renderRow({ m, shown }: { m: Member; shown: ShownStatus }, i: number) {
     const info = STATUS_INFO[shown];
-    const uncertain = shown === 'usikker';
-    const away = shown === 'ikke_pa_jobb';
-    const active = !uncertain && !away;
+    const active = shown !== 'ikke_pa_jobb';
     const isNew = showNew && workDayFor(m.joinedAt) === today;
     const where = placeNameFrom(places, m.place);
     // Skjermleseren får status og sted med en gang, siden ringen bare er farge.
@@ -86,7 +82,6 @@ export function ColleagueList({
       m.displayName,
       info.label,
       active ? where : null,
-      uncertain ? `sist kl. ${osloClock(m.updatedAt)}` : null,
       planText[m.uid] ?? null,
     ]
       .filter(Boolean)
@@ -126,8 +121,6 @@ export function ColleagueList({
               {planText[m.uid] && <Text style={styles.planBadge}>{planText[m.uid]}</Text>}
             </View>
           )}
-          {/* Ukjent: bare tidspunktet, ingen egen merkelapp (ringen er stiplet). */}
-          {uncertain && <Text style={styles.time}>Ukjent · sist kl. {osloClock(m.updatedAt)}</Text>}
         </View>
         <Icon name="chevronRight" color={colors.faint} size={20} />
       </Pressable>
@@ -169,7 +162,7 @@ export function ColleagueList({
         </Text>
       )}
       {activeRows.map((r, i) => renderRow(r, i))}
-      {/* Ett nivå (Rikard 10. des): «Alle kolleger» er allerede et nedtrekk, så Usikker og Borte
+      {/* Ett nivå (Rikard 10. des): «Alle kolleger» er allerede et nedtrekk, så Borte
           vises med en gang under en enkel overskrift, ikke i en egen lukket gruppe. */}
       {inactive.length > 0 && (
         <Text
@@ -209,7 +202,6 @@ const styles = StyleSheet.create({
   // telefonen), brytes det under navnet i stedet for å klemme navn og status (tilbakemelding 8. des).
   // Sted og rom på egen linje under navnet, så rommet aldri klippes bort (tilbakemelding 8. des).
   where: { ...font.body, fontWeight: '600', color: colors.text2, flexShrink: 1 },
-  time: { ...font.small, color: colors.muted },
   groupHead: {
     ...font.small,
     fontWeight: '700',

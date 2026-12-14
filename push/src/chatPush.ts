@@ -5,7 +5,7 @@
 // - jobb: alt, men bare når jeg er på jobb (ikke Borte / Ikke på jobb)
 // - aldri: ingen varsler fra chatten
 import { absenceName, absenceWhen, dayLabel, type Absence } from '../../src/lib/chat';
-import { shownStatus, workDayFor } from '../../src/lib/workDay';
+import { onDutyToday, workDayFor } from '../../src/lib/workDay';
 import type { PushMember } from './logic';
 
 import { toChatPref, type ChatPref } from '../../src/lib/chatPref';
@@ -163,7 +163,7 @@ export function planChatPush(
       if (pref === 'aldri') return false;
       if (pref === 'alltid' || m.uid === replyToUid) return true;
       if (pref === 'viktig' && important) return true;
-      return shownStatus(m, now) !== 'ikke_pa_jobb';
+      return onDutyToday(m, now);
     })
     .map((m) => m.uid);
   const name = i.type === 'msg' ? i.msg.name : i.abs.name;

@@ -8,9 +8,9 @@ describe('oppsummering under «Alle kolleger»', () => {
     expect(parts.map((p) => p.text).join(' · ')).toBe('3 ledige · 1 opptatt · 1 pause · 1 borte');
   });
   it('bruker entall der det trengs', () => {
-    expect(colleagueSummary(['ledig', 'usikker']).map((p) => p.text)).toEqual([
+    expect(colleagueSummary(['ledig', 'ikke_pa_jobb']).map((p) => p.text)).toEqual([
       '1 ledig',
-      '1 ukjent',
+      '1 borte',
     ]);
     expect(colleagueSummary([])).toEqual([]);
   });

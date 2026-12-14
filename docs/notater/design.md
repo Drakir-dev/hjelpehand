@@ -55,14 +55,14 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   Alle / Ledige («Bare min post» er fjernet, Rikard 9. des: den ble ikke brukt). Rydding av listen (tilbakemelding 8. des):
   to linjer per person (navn + klokkeslett for siste oppdatering; status + sted), «Spør» er en smal
   kantknapp (har noen i lista telefonnummer, står det tom plass der 📞 mangler, så «Spør» står på
-  linje; Rikard 9. des), Usikker og Borte samles nederst i «Ikke aktive nå (N)» som er lukket til man åpner den,
+  linje; Rikard 9. des), Borte samles nederst i «Ikke aktive nå (N)» som er lukket til man åpner den,
   og merket «Ny» vises bare når de fleste i teamet ikke er nye. Ikke på jobb heter «Borte» overalt i appen. Initialer i
   statusfarge, «Spør»-knapp ved de som er Ledig, og 📞 når nummer finnes.
 - **Rundingen med forbokstav (Rikard 10. des, erstatter linjen over om initialer, Spør og 📞):**
   rundingen har personens egen farge (`PERSON_COLORS` i `theme.ts`, velges under Meny › «Navn,
   farge og telefon»; uten valg en fast farge ut fra uid), og en **statusring** rundt: grønn Ledig,
-  rød Opptatt, gul Pause, grå stiplet Usikker, ingen ring Borte. Radene har ikke lenger Spør/Ring
-  eller merkelapp for Usikker/Borte, bare en pil. **Trykk på en rad (og på en person i «Ledige
+  rød Opptatt, gul Pause, ingen ring Borte (grå stiplet Usikker fjernet 14. des). Radene har ikke lenger Spør/Ring
+  eller merkelapp for Borte, bare en pil. **Trykk på en rad (og på en person i «Ledige
   nå») åpner et kort** (`ColleagueCard.tsx`) med status, sted, resten av dagens plan, «Spør … om
   hjelp» og «Ring». Samme farge brukes i chatten.
 - **App-ikon (Rikard 9. des, forslag 2 på lerretet https://claude.ai/artifact/2p2CNXrz4vfmC9cP5RD1q2):**
@@ -101,7 +101,7 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   tekst øverst til høyre, så «Hei», så sted + «N ledige nå» på egen rad), hjelpetypene blir én
   kolonne under ca. 340 px (`minWidth: 165`), og kollegaradene har fast høyre kolonne (under
   380 px står «Spør» over 📞; klokkeslettet står i statuslinja). Test med 360 px og 130 % skrift.
-- Kontrast (WCAG AA): grå tekst `muted` #556274, Usikker #78716C, mørk tekst på gule initialer
+- Kontrast (WCAG AA): grå tekst `muted` #556274, mørk tekst på gule initialer
   (`Avatar textColor`), statusstripen har mørk bakgrunn bak hvit tekst, «Spør» er 44 px høy.
 - **Mørk modus (valgt 8. des, UX-gjennomgang nr. 6):** følger telefonen («Som telefonen»), med valget
   Som telefonen / Lys / Mørk under ⚙ «Meny» → «Utseende» (huskes bare på enheten, `hh-theme` i

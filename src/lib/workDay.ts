@@ -1,4 +1,4 @@
-// All logikk for arbeidsdag og «usikker» status. Se CLAUDE.md («Arbeidsdag» og «Glemt status»).
+// All logikk for arbeidsdag og gammel status. Se CLAUDE.md («Arbeidsdag og nattlig nullstilling»).
 //
 // Arbeidsdag: datoen (YYYY-MM-DD) i Europe/Oslo, der dagen skifter kl. DAY_SHIFT_HOUR norsk tid
 // (nå midnatt). Regnes ut fra norsk klokke, så overgang til og fra sommertid håndteres riktig.
@@ -13,8 +13,11 @@ export const DAY_SHIFT_HOUR = 0;
 export const UNCERTAIN_AFTER_MS = 3 * 60 * 60 * 1000;
 
 export type Status = 'ledig' | 'opptatt' | 'pause' | 'ikke_pa_jobb';
-/** Det som vises: lagret status, eller «usikker» når den er gammel. */
-export type ShownStatus = Status | 'usikker';
+/**
+ * Det som vises. Bare fire statuser (Rikard 14. des): gammel status vises som Borte, ikke som en
+ * egen «Ukjent».
+ */
+export type ShownStatus = Status;
 
 const osloParts = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Europe/Oslo',
@@ -61,7 +64,7 @@ export function osloMinutes(date: Date): number {
   return t.hour * 60 + t.minute;
 }
 
-/** Ledig, Opptatt eller Pause som ikke er oppdatert på 3 timer, regnes som usikker. */
+/** Ledig, Opptatt eller Pause som ikke er oppdatert på 3 timer, er gammel og vises som Borte. */
 export function isUncertain(status: Status, updatedAt: Date, now: Date = new Date()): boolean {
   if (status === 'ikke_pa_jobb') return false;
   return now.getTime() - updatedAt.getTime() > UNCERTAIN_AFTER_MS;
@@ -69,16 +72,28 @@ export function isUncertain(status: Status, updatedAt: Date, now: Date = new Dat
 
 /**
  * Statusen som skal vises for et medlem:
- * - annen arbeidsdag enn i dag → Ikke på jobb (nattlig nullstilling)
- * - gammel Ledig/Opptatt/Pause → Usikker
+ * - annen arbeidsdag enn i dag → Borte (nattlig nullstilling)
+ * - Ledig/Opptatt/Pause som ikke er oppdatert på 3 timer → Borte (Rikard 14. des: ingen «Ukjent»)
  */
 export function shownStatus(
   member: { status: Status; workDay: string; updatedAt: Date },
   now: Date = new Date(),
 ): ShownStatus {
   if (member.workDay !== workDayFor(now)) return 'ikke_pa_jobb';
-  if (isUncertain(member.status, member.updatedAt, now)) return 'usikker';
+  if (isUncertain(member.status, member.updatedAt, now)) return 'ikke_pa_jobb';
   return member.status;
+}
+
+/**
+ * Har satt Ledig, Opptatt eller Pause i dag, også om det er over 3 timer siden. Brukes for varsler
+ * til «alle på jobb» og chatvarsel «bare på jobb», så den som glemmer å oppdatere statusen fortsatt
+ * får dem, selv om kollegene ser henne som Borte.
+ */
+export function onDutyToday(
+  member: { status: Status; workDay: string },
+  now: Date = new Date(),
+): boolean {
+  return member.workDay === workDayFor(now) && member.status !== 'ikke_pa_jobb';
 }
 
 /** Sant når egen lagrede arbeidsdag er gammel, og appen skal skrive Ikke på jobb + ny dag. */

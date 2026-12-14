@@ -117,8 +117,11 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 
 ## Glemt status
 - Er status Ledig, Opptatt eller Pause og `updatedAt` eldre enn 3 timer, vises personen som
-  «Usikker (sist oppdatert kl. HH:MM)» i grått, og regnes ikke som Ledig.
-- Selv får man «Er du fortsatt Ledig?» med en «Ja»-knapp i toppen (skriver samme status på nytt).
+  Borte (14. des: «Ukjent/Usikker» er fjernet, så det finnes bare fire statuser) og regnes ikke
+  som Ledig. `onDutyToday` (satt status i dag) gjør at hun likevel får varsler til «alle på jobb»
+  og chatvarsel «bare på jobb».
+- Selv får man kortet «Er du fortsatt på jobb?» med «Ja – jeg er fortsatt Ledig» (skriver samme
+  status på nytt, stedet beholdes).
 
 ## Gratisgrenser
 - Spark kan aldri gi regning, men går kvoten tom stopper appen til kvoten nullstilles
