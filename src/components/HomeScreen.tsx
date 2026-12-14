@@ -45,6 +45,7 @@ import { useAbsences, useChatMonths, useChatSeen } from '@/lib/chatStore';
 import {
   resetForNewDay,
   setMyCanHelp,
+  clearMyCanHelp,
   setMyCanTake,
   setMyPlace,
   setMyStatus,
@@ -56,6 +57,7 @@ import { addPlace, useTeamPlaces } from '@/lib/places';
 import { cleanupOldRequests, useTodaysRequests, type HelpRequest } from '@/lib/requests';
 import { helpKindName } from '@/config/helpKinds';
 import { canTakeNow, shownCount } from '@/lib/requestTypes';
+import { badgeLive } from '@/lib/offers';
 import { STATUS_INFO } from '@/config/statuses';
 import { START_PLACE } from '@/config/places';
 import { placeNameFrom } from '@/lib/places';
@@ -102,7 +104,12 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
     cleanupOldRequests(team, uid, !!membership.isAdmin, today).catch(() => {});
   }, [team, uid, membership.isAdmin, today]);
   // «Kan ta X» følger tilbudet, også før eieren åpner appen igjen (Rikard 9. des).
+  // Tilbudet utløper etter OFFER_TTL_MIN minutter, eller når personen ikke er Ledig (Rikard 14. des).
   const withOffer = (m: Member) => {
+    if (!m.canTake && !m.canHelp) return m;
+    if (!badgeLive(shownStatus(m, now) === 'ledig', m.uid, m.updatedAt, requests, now)) {
+      return { ...m, canTake: undefined, canHelp: undefined };
+    }
     const n = canTakeNow(m.canTake, m.uid, requests);
     return n === m.canTake ? m : { ...m, canTake: n };
   };
@@ -542,6 +549,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
                 }}
                 onSetCanTake={(n) => setMyCanTake(team, uid, n)}
                 onSetCanHelp={(on) => setMyCanHelp(team, uid, on)}
+                onClearCanHelp={() => clearMyCanHelp(team, uid)}
                 onAskMember={(memberUid, name) => {
                   setAskTarget({ uid: memberUid, name, offer: true });
                   scrollRef.current?.scrollTo({ y: 0, animated: true });

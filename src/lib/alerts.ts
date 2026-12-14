@@ -1,6 +1,7 @@
 // Varsler mens appen er åpen: hvem skal varsles om hva. Ren logikk, testes i tests/alerts.test.ts.
 import { tookAt, type HelpRequest } from './requestTypes';
 import type { ShownStatus } from './workDay';
+import { isOffer, offerExpired } from './offers';
 
 export type Alert =
   | { type: 'ny'; request: HelpRequest }
@@ -65,6 +66,8 @@ export function computeAlerts(
   myStatus: ShownStatus,
   /** Skjult med «Kan ikke nå»: ingen varsel om ny forespørsel eller svar (Rikard 9. des). */
   hidden: string[] = [],
+  now: Date = new Date(),
+  /** Satt status i dag (`onDutyToday`), også om den er gammel og vises som Borte. */
   onDuty = myStatus !== 'ikke_pa_jobb',
 ): { alerts: Alert[]; memory: AlertMemory } {
   const alerts: Alert[] = [];
@@ -113,7 +116,9 @@ export function computeAlerts(
       alerted.add(r.id);
       continue;
     }
-    const needsMe = r.state === 'open' && !r.helperUids.includes(myUid);
+    // Utløpte tilbud om hjelp varsler ikke (Rikard 14. des), f.eks. når jeg åpner appen senere.
+    const stale = isOffer(r) && offerExpired(r.createdAt, now);
+    const needsMe = r.state === 'open' && !stale && !r.helperUids.includes(myUid);
     if (needsMe && shouldAlertMe(r, myUid, myStatus, onDuty) && !alerted.has(r.id)) {
       alerts.push({ type: 'ny', request: r });
       alerted.add(r.id);

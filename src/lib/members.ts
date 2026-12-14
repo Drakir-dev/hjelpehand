@@ -105,6 +105,8 @@ export function useAllMembers(team: string): Member[] {
 export function setMyStatus(team: string, uid: string, status: Status) {
   return updateDoc(memberRef(team, uid), {
     status,
+    // Tilbud om hjelp gjelder bare mens jeg er Ledig (Rikard 14. des): merket fjernes i samme skriv.
+    ...(status !== 'ledig' ? { canTake: deleteField(), canHelp: deleteField() } : {}),
     workDay: workDayFor(),
     updatedAt: serverTimestamp(),
   });
@@ -157,6 +159,16 @@ export function setMyCanHelp(team: string, uid: string, on: boolean) {
   return updateDoc(memberRef(team, uid), {
     canHelp: on ? true : deleteField(),
     ...(on ? { canTake: deleteField() } : {}),
+    workDay: workDayFor(),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+/** Tilbudet mitt er utløpt (Rikard 14. des): fjern merket «Kan hjelpe»/«Kan ta X». */
+export function clearMyCanHelp(team: string, uid: string) {
+  return updateDoc(memberRef(team, uid), {
+    canTake: deleteField(),
+    canHelp: deleteField(),
     workDay: workDayFor(),
     updatedAt: serverTimestamp(),
   });

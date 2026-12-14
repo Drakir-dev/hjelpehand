@@ -52,7 +52,7 @@ export function useHelpAlerts(
 
   useEffect(() => {
     if (hidden === null) return;
-    const result = computeAlerts(memory.current, requests, myUid, myStatus, hidden, onDuty);
+    const result = computeAlerts(memory.current, requests, myUid, myStatus, hidden, new Date(), onDuty);
     memory.current = result.memory;
     const last: Alert | undefined = result.alerts[result.alerts.length - 1];
     if (!last) return;

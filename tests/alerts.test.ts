@@ -142,7 +142,7 @@ describe('hvem varsles', () => {
   it('gammel status (vises som Borte) får «alle på jobb», men ikke «ledige»', () => {
     const all = r('a', 'kari', { notifyAll: true });
     const free = r('b', 'kari');
-    const res = computeAlerts(emptyMemory(), [all, free], 'meg', 'ikke_pa_jobb', [], true);
+    const res = computeAlerts(emptyMemory(), [all, free], 'meg', 'ikke_pa_jobb', [], new Date(), true);
     expect(res.alerts.map((a) => a.request.id)).toEqual(['a']);
   });
 });
@@ -245,5 +245,19 @@ describe('fritekstsvar', () => {
     expect(came.alerts).toEqual([
       expect.objectContaining({ type: 'kommer', name: 'Kari', text: 'Kommer om 5 min' }),
     ]);
+  });
+});
+
+describe('utløpte tilbud om hjelp varsler ikke (Rikard 14. des)', () => {
+  it('nytt tilbud varsler, men ikke når det er over en time gammelt', () => {
+    const now = new Date();
+    const fresh = r('a', 'zerina', { kind: 'kanhjelpe', notifyAll: true, createdAt: now });
+    const old = r('b', 'zerina', {
+      kind: 'kanhjelpe',
+      notifyAll: true,
+      createdAt: new Date(now.getTime() - 61 * 60_000),
+    });
+    const res = computeAlerts(emptyMemory(), [fresh, old], 'meg', 'ledig', [], now);
+    expect(res.alerts.map((a) => a.request.id)).toEqual(['a']);
   });
 });
