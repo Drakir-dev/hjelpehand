@@ -1070,6 +1070,20 @@ describe('telefonnummer', () => {
     await assertFails(updateDoc(ref, { canHelp: 'ja', updatedAt: serverTimestamp() }));
   });
 
+  it('tilbud utløper (Rikard 14. des): status og merket endres i samme skriv', async () => {
+    await join('kari');
+    const ref = doc(db('kari'), 'teams', TEAM, 'members', 'kari');
+    await assertSucceeds(updateDoc(ref, { canTake: 2, updatedAt: serverTimestamp() }));
+    await assertSucceeds(
+      updateDoc(ref, {
+        status: 'opptatt',
+        canTake: deleteField(),
+        canHelp: deleteField(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  });
+
   it('kan ikke endre andres nummer', async () => {
     await join('kari');
     await join('per', 'Per');

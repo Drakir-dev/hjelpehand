@@ -49,6 +49,14 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   Andrea» (hjelpetypene rettet direkte til henne, `askTarget.offer`). Kortet og merket vises bare
   mens hun er Ledig. Varsel: «🙋 Andrea er ledig og kan hjelpe». Tidligere skrev folk «Noen som
   trenger hjelp?» under «Spørsmål», som ble en forespørsel med «Jeg kommer» (feil vei).
+- **Tilbud utløper av seg selv (Rikard 14. des):** før sto «Jeg kan hjelpe»/«Kan ta X» til det ble
+  trukket tilbake eller dagen byttet. Nå forsvinner tilbudskortet og merket ved navnet etter
+  `OFFER_TTL_MIN` (60 min, én konstant i `src/lib/offers.ts`), eller med en gang tilbyderen ikke er
+  Ledig (Opptatt, Pause, Borte, Usikker). Andre skjuler det på egen skjerm med en gang (`offerLive`,
+  `badgeLive`; merket regnes fra nyeste åpne tilbud, ellers medlemmets `updatedAt`). Tilbyderens egen
+  app avslutter tilbudene og fjerner merket (`clearMyCanHelp`); bytter hun status, fjernes merket i
+  samme skriv (`setMyStatus`). Utløpte tilbud gir ikke varsel i åpen app. Å tilby hjelp setter deg
+  Ledig. «Du viser»-kortet sier «til kl. 13:40». Varsel på låst skjerm er allerede sendt og påvirkes ikke.
 - **Ta noen av pasientene (Rikard 9. des):** på «Noen må ta 3 pasienter» og «Kan ta 2 pasienter»
   velger den som svarer hvor mange («Hvor mange tar du?» / «Hvor mange skal Vilde ta?» med knappene
   «Ta 1 · Ta 2 · Alle 3»; ett trykk). Er det bare 1 igjen: «Jeg tar pasienten» / «Ja, ta 1 av mine».
