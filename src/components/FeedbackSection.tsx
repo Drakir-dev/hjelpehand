@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Icon } from '@/components/icons';
 import { BigButton, colors, radius } from '@/components/ui';
 import {
   FEEDBACK_KINDS,
@@ -89,6 +90,11 @@ export function FeedbackSection({ team, uid, name, isAdmin, now, startOpen = fal
                     on && styles.chipOn,
                     pressed && { opacity: 0.7 },
                   ]}>
+                  <Icon
+                    name={k.icon}
+                    color={on ? colors.primaryDark : colors.text2}
+                    size={20}
+                  />
                   <Text style={[styles.chipText, on && styles.chipTextOn]}>{k.label}</Text>
                 </Pressable>
               );
@@ -286,6 +292,8 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: colors.borderStrong,
     backgroundColor: colors.card,
+    flexDirection: 'row',
+    gap: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },

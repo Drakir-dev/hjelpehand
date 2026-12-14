@@ -154,7 +154,7 @@ describe('chatvarsel: tekst og lesing', () => {
     expect(chatText(msg({ text: 'x'.repeat(300) }), now).body.length).toBe(120);
   });
 
-  it('leser melding og fravær fra Firestore, og ukjent valg blir «viktig»', () => {
+  it('leser melding og fravær fra Firestore, og ukjent valg blir «alltid» (standard fra 14. des)', () => {
     expect(toChatMsgPush({ id: 'm1', uid: 'u', name: 'N', at: now, text: 'Hei' })).toMatchObject({
       id: 'm1',
       text: 'Hei',
@@ -181,7 +181,8 @@ describe('chatvarsel: tekst og lesing', () => {
         createdAt: now,
       }),
     ).toBeNull();
-    expect(toChatPref(undefined)).toBe('viktig');
+    expect(toChatPref(undefined)).toBe('alltid');
+    expect(toChatPref('viktig')).toBe('viktig');
     expect(toChatPref('aldri')).toBe('aldri');
   });
 });

@@ -152,7 +152,9 @@ export type IconName =
   | 'trash'
   | 'edit'
   | 'close'
-  | 'poll';
+  | 'poll'
+  | 'bulb'
+  | 'alert';
 
 // Stiene er tegnet i 24 × 24 med strek 2 (samme stil som Feather og hjelpe-ikonene over).
 const PATHS: Record<IconName, string[]> = {
@@ -204,6 +206,9 @@ const PATHS: Record<IconName, string[]> = {
   poll: ['M5 20V11M12 20V4M19 20v-7'],
   edit: ['M4 20h4L19 9l-4-4L4 16z', 'M13 7l4 4'],
   close: ['M6 6l12 12M18 6L6 18'],
+  // Forslag (lyspære) og «Noe virker ikke» (varseltrekant) i tilbakemeldingen (14. des).
+  bulb: ['M9 18h6M10 21h4', 'M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z'],
+  alert: ['M12 4L2.5 20h19z', 'M12 10v4.5M12 17.5h.01'],
 };
 
 /** Ett strek-ikon etter navn. Brukes i stedet for emoji i knapper og merkelapper. */
