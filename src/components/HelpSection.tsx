@@ -43,7 +43,8 @@ import { markDipsChecked } from '@/lib/dipsStore';
 import { notifyPush } from '@/lib/push';
 import { privacyProblem } from '@/lib/privacy';
 import { ago } from '@/lib/time';
-import { shownStatus } from '@/lib/workDay';
+import { osloClock, shownStatus } from '@/lib/workDay';
+import { badgeLive, badgeSince, isOffer, OFFER_TTL_MIN, offerLive } from '@/lib/offers';
 import { tapFeedback } from '@/lib/haptics';
 import { fixedColors } from '@/config/theme';
 import { font } from '@/config/typography';
@@ -100,6 +101,8 @@ type Props = {
   onSetCanTake: (count: number | null) => Promise<void>;
   /** «Kan hjelpe» av/på (Rikard 9. des). */
   onSetCanHelp: (on: boolean) => Promise<void>;
+  /** Tilbudet mitt er utløpt: fjern merket ved navnet (Rikard 14. des). */
+  onClearCanHelp: () => Promise<void>;
   /** «Ja, trenger hjelp» på et generelt tilbud: spør den kollegaen direkte. */
   onAskMember: (uid: string, name: string) => void;
   /** Peker på «Be om hjelp», så den faste knappen nederst vet om den synes (valgt 8. des). */
@@ -129,6 +132,7 @@ export function HelpSection({
   onSetStatus,
   onSetCanTake,
   onSetCanHelp,
+  onClearCanHelp,
   onAskMember,
   askRef,
   hidden,
@@ -138,13 +142,13 @@ export function HelpSection({
 }: Props) {
   const { mine, open: openAll, helping: helpingAll, helped } = splitRequests(requests, uid);
   // «Kan ikke nå» (Rikard 9. des): skjult bare for meg, på denne enheten.
-  // «Kan hjelpe» gjelder bare mens hun er Ledig (f.eks. ikke etter at hun sa «Jeg kommer» til noen).
+  // Tilbud om hjelp gjelder bare mens tilbyderen er Ledig, og i OFFER_TTL_MIN minutter (Rikard 14. des).
   const freeNow = (fromUid: string) => {
     const m = members.find((x) => x.uid === fromUid);
     return !m || shownStatus(m, now) === 'ledig';
   };
   const open = openAll.filter(
-    (r) => !hidden.includes(r.id) && (r.kind !== 'kanhjelpe' || freeNow(r.fromUid)),
+    (r) => !hidden.includes(r.id) && (!isOffer(r) || offerLive(r, freeNow(r.fromUid), now)),
   );
   const hiddenCount = openAll.filter((r) => hidden.includes(r.id)).length;
   const [memory, updateMemory] = useHelpMemory(team, uid);
@@ -200,6 +204,22 @@ export function HelpSection({
       }
     }
   }
+  // Tilbudet mitt utløper (Rikard 14. des): etter OFFER_TTL_MIN minutter, eller når jeg ikke lenger
+  // er Ledig. Da avsluttes tilbudene og merket fjernes, ett skriv hver (ikke i løkke: etterpå er
+  // det ingenting igjen å rydde).
+  const myFree = shownStatus(me, now) === 'ledig';
+  const hasMyOffer = requests.some((r) => r.fromUid === uid && isOffer(r) && r.state !== 'closed');
+  const myOfferStale =
+    (!!me.canTake || !!me.canHelp || hasMyOffer) &&
+    !badgeLive(myFree, uid, me.updatedAt, requests, now);
+  useEffect(() => {
+    if (!myOfferStale) return;
+    closeMyOffers();
+    if (me.canTake || me.canHelp) onClearCanHelp().catch(() => {});
+    // Bare overgangen til «utløpt» skal styre.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myOfferStale]);
+
   useEffect(() => {
     if (!me.canTake || myCanTakeNow === me.canTake) return;
     onSetCanTake(myCanTakeNow ?? null).catch(() => {});
@@ -538,6 +558,8 @@ export function HelpSection({
     run('kapasitet', async () => {
       // Nytt tilbud: gamle avsluttes, så de ikke trekker merket ned igjen.
       closeMyOffers();
+      // Å tilby hjelp betyr at jeg er Ledig (tilbudet gjelder bare da; Rikard 14. des).
+      if (!myFree) await onSetStatus('ledig');
       if (form.count) await onSetCanTake(form.count);
       else await onSetCanHelp(true);
       if (notify) await sendCapacity(form.count ?? 0, note);
@@ -625,7 +647,13 @@ export function HelpSection({
           Du viser:{' '}
           {me.canTake ? helpKindName('kapasitet', me.canTake).toLowerCase() : 'kan hjelpe'}
         </Text>
-        <Text style={styles.detail}>Kollegene ser det ved navnet ditt.</Text>
+        <Text style={styles.detail}>
+          Kollegene ser det ved navnet ditt til kl.{' '}
+          {osloClock(
+            new Date(badgeSince(uid, me.updatedAt, requests).getTime() + OFFER_TTL_MIN * 60_000),
+          )}
+          , eller til du ikke er Ledig.
+        </Text>
         {!mine && (
           <BigButton
             title="Varsle alle på jobb"

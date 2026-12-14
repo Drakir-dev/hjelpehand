@@ -240,3 +240,17 @@ describe('fritekstsvar', () => {
     ]);
   });
 });
+
+describe('utløpte tilbud om hjelp varsler ikke (Rikard 14. des)', () => {
+  it('nytt tilbud varsler, men ikke når det er over en time gammelt', () => {
+    const now = new Date();
+    const fresh = r('a', 'zerina', { kind: 'kanhjelpe', notifyAll: true, createdAt: now });
+    const old = r('b', 'zerina', {
+      kind: 'kanhjelpe',
+      notifyAll: true,
+      createdAt: new Date(now.getTime() - 61 * 60_000),
+    });
+    const res = computeAlerts(emptyMemory(), [fresh, old], 'meg', 'ledig', [], now);
+    expect(res.alerts.map((a) => a.request.id)).toEqual(['a']);
+  });
+});
