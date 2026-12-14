@@ -72,10 +72,16 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 
 ## Testbank Fysio (8. des)
 - Rikards egen testside (CFS, Berg, TUG, SPPB m.m. med normverdier og ferdig DIPS-tekst) utvikles i
-  hans eget repo og ligger på https://drakir-dev.github.io/testbank/. «🧪 Åpne Testbank» under ⚙
-  (`src/lib/testbank.ts`) åpner den adressen, så teamet alltid får nyeste versjon.
+  hans eget repo og ligger på https://drakir-dev.github.io/testbank/. «Testbank Fysio» under Meny › Verktøy
+  (lenkelista i `src/config/externalLinks.ts`) åpner den adressen, så teamet alltid får nyeste versjon.
   `public/testbank.html` sender bare videre dit (for gamle lenker).
 - Testbanken skal **aldri** kobles til Hjelpe(h)ånd sin Firebase eller sende pasientdata.
+
+## Eksterne lenker i Meny › Verktøy (14. des)
+- Lenkene står i `src/config/externalLinks.ts` (navn, forklaring, adresse, ikon, ev. `sectors`).
+  Nye lenker legges bare til der. Knappen åpner adressen i ny fane; ingen data sendes.
+- CareToTranslate (medisinske fraser på mange språk): nettappen https://app.caretotranslate.com/.
+  Vi kan ikke hoppe rett til en frase eller et språk.
 
 ## Småting fra gjennomgangen 10. des
 - Fødselsnummer-sperren tar nå også 010190-12345, 01.01.90 12345 og 01/01/90 12345 (app og

@@ -140,6 +140,7 @@ export type IconName =
   | 'inbox'
   | 'feedback'
   | 'testbank'
+  | 'translate'
   | 'external'
   | 'leave'
   | 'chevronRight'
@@ -193,6 +194,14 @@ const PATHS: Record<IconName, string[]> = {
     'M9 4V3h6v1',
     'M9 13l2 2 4-4',
   ],
+  // Snakkeboble med «A» og et tegn: oversetting.
+  translate: [
+    'M3 5h9M7.5 3v2',
+    'M5 5c.5 3 2.5 5.5 5.5 7',
+    'M10 5c-.6 3.4-2.8 6-6 7.5',
+    'M12 21l4.5-10 4.5 10',
+    'M13.6 17.5h5.8',
+  ],
   external: ['M14 4h6v6M20 4l-9 9', 'M18 14v6H4V6h6'],
   leave: ['M15 4h4v16h-4', 'M10 8l-4 4 4 4M6 12h10'],
   chevronRight: ['M9 6l6 6-6 6'],
@@ -207,7 +216,10 @@ const PATHS: Record<IconName, string[]> = {
   edit: ['M4 20h4L19 9l-4-4L4 16z', 'M13 7l4 4'],
   close: ['M6 6l12 12M18 6L6 18'],
   // Forslag (lyspære) og «Noe virker ikke» (varseltrekant) i tilbakemeldingen (14. des).
-  bulb: ['M9 18h6M10 21h4', 'M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z'],
+  bulb: [
+    'M9 18h6M10 21h4',
+    'M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z',
+  ],
   alert: ['M12 4L2.5 20h19z', 'M12 10v4.5M12 17.5h.01'],
 };
 
