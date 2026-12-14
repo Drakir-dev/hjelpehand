@@ -27,7 +27,6 @@ const RING: Record<ShownStatus, string> = {
   opptatt: fixedColors.ringOpptatt,
   pause: fixedColors.ringPause,
   ikke_pa_jobb: fixedColors.ringBorte,
-  usikker: fixedColors.ringUsikker,
 };
 
 const LIGHT_TEXT = fixedColors.topText;
@@ -42,7 +41,7 @@ type Props = {
   onStatus: (s: Status) => void;
   /** Plass til klokka/statuslinja øverst (iPhone), så fargeovergangen går helt opp. */
   topInset?: number;
-  /** Vises under statusknappene (f.eks. «Er du fortsatt Ledig?»). */
+  /** Vises under statusknappene. */
   children?: ReactNode;
 };
 
@@ -58,9 +57,7 @@ export function TopBar({
   children,
 }: Props) {
   const info = STATUS_INFO[shown];
-  // Gammel status (over 3 timer): «Status ukjent» i stedet for «Du er …» (Rikard 10. des).
-  const unknown = shown === 'usikker';
-  const ringSmall = unknown ? 'Status' : 'Du er';
+  const ringSmall = 'Du er';
   const ringWord = info.label;
 
   // Påskeegg (Rikard 11. des): fem raske trykk på ringen spiller en tilfeldig 8-bit-melodi, og lyset
@@ -127,7 +124,7 @@ export function TopBar({
             { backgroundColor: info.color, borderColor: RING[shown] },
           ]}
           accessibilityRole="image"
-          accessibilityLabel={unknown ? 'Status ukjent' : `Du er ${ringWord}`}>
+          accessibilityLabel={`Du er ${ringWord}`}>
           <Text style={[styles.ringSmall, { color: info.textOn }]}>{ringSmall}</Text>
           <Text style={[styles.ringWord, { color: info.textOn }]} numberOfLines={1}>
             {ringWord}

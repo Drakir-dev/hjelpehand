@@ -94,7 +94,6 @@ export function Avatar({
   textColor = '#FFFFFF',
   size = 44,
   ring,
-  ringDashed = false,
   uid,
 }: {
   name: string;
@@ -106,8 +105,6 @@ export function Avatar({
   size?: number;
   /** Statusring rundt rundingen (Rikard 10. des). 'transparent' = plass til ring, men ingen. */
   ring?: string;
-  /** Stiplet ring («Usikker»). */
-  ringDashed?: boolean;
 }) {
   const initials = name
     .trim()
@@ -142,7 +139,6 @@ export function Avatar({
         borderRadius: outer / 2,
         borderWidth: 3,
         borderColor: ring,
-        borderStyle: ringDashed ? 'dashed' : 'solid',
         alignItems: 'center',
         justifyContent: 'center',
       }}>

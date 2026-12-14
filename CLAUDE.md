@@ -71,8 +71,9 @@ med byggesteg ligger i `docs/plan.md`.
   blir riktig). All logikk i `src/lib/workDay.ts` med tester; plan, kalender, DIPS og varsler bruker den.
 - Medlem med gammel `workDay` vises som Borte, og forespørsler fra en annen arbeidsdag vises ikke.
   Når appen starter eller kommer tilbake og egen `workDay` er gammel: skriv `ikke_pa_jobb` og ny dag.
-- Er status Ledig/Opptatt/Pause eldre enn 3 timer, vises personen som «Usikker» i grått, og man
-  får selv «Er du fortsatt Ledig?» med «Ja».
+- Bare fire statuser. Er Ledig/Opptatt/Pause eldre enn 3 timer, vises personen som Borte (ingen
+  «Ukjent», 14. des), men får fortsatt varsler til «alle på jobb» (`onDutyToday`). Selv får man
+  «Er du fortsatt på jobb?» med «Ja – jeg er fortsatt Ledig».
 
 ## Sikkerhet og data (kort)
 - Alt krever innlogging. Bare medlemmer leser teamets data; hver skriver bare i eget navn

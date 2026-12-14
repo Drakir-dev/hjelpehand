@@ -4,12 +4,11 @@ import type { ShownStatus } from './workDay';
 
 export type SummaryPart = { status: ShownStatus; text: string };
 
-const ORDER: ShownStatus[] = ['ledig', 'opptatt', 'pause', 'usikker', 'ikke_pa_jobb'];
+const ORDER: ShownStatus[] = ['ledig', 'opptatt', 'pause', 'ikke_pa_jobb'];
 const WORD: Record<ShownStatus, string> = {
   ledig: 'ledige',
   opptatt: 'opptatt',
   pause: 'pause',
-  usikker: 'ukjent',
   ikke_pa_jobb: 'borte',
 };
 

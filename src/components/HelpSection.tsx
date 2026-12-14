@@ -89,6 +89,11 @@ type Props = {
   onClearTarget: () => void;
   /** Ikke på jobb: vis «Start vakt» i stedet for hjelpeknappene. */
   offDuty: boolean;
+  /**
+   * Status jeg satte i dag, men ikke har oppdatert på 3 timer (vises som Borte for kollegene).
+   * Da spør kortet «Er du fortsatt på jobb?», og «Ja» setter samme status igjen.
+   */
+  staleLabel?: string;
   onStart: () => void;
   /** Bytter mitt sted (når forespørselen sendes fra et annet sted). */
   onSetPlace: (place: string) => Promise<void>;
@@ -123,6 +128,7 @@ export function HelpSection({
   askTarget,
   onClearTarget,
   offDuty,
+  staleLabel,
   onStart,
   onSetPlace,
   onAddPlace,
@@ -1110,14 +1116,22 @@ export function HelpSection({
       {offDuty && !mine && (
         <View style={[styles.card, styles.startCard]}>
           <Text style={styles.bigLine} accessibilityRole="header">
-            Er du på jobb nå?
+            {staleLabel ? 'Er du fortsatt på jobb?' : 'Er du på jobb nå?'}
           </Text>
-          <Text style={styles.detail}>Da ser kollegene at du er ledig, og du kan be om hjelp.</Text>
+          <Text style={styles.detail}>
+            {staleLabel
+              ? 'Du har ikke oppdatert statusen på over 3 timer, så kollegene ser deg som Borte.'
+              : 'Da ser kollegene at du er ledig, og du kan be om hjelp.'}
+          </Text>
           <Pressable
             accessibilityRole="button"
             onPress={onStart}
             style={({ pressed }) => [styles.startButton, pressed && { opacity: 0.85 }]}>
-            <Text style={styles.startText}>Ja – start vakt og sett meg Ledig</Text>
+            <Text style={styles.startText}>
+              {staleLabel
+                ? `Ja – jeg er fortsatt ${staleLabel}`
+                : 'Ja – start vakt og sett meg Ledig'}
+            </Text>
           </Pressable>
         </View>
       )}

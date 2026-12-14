@@ -138,6 +138,13 @@ describe('hvem varsles', () => {
     expect(computeAlerts(emptyMemory(), [req], 'meg', 'pause').alerts).toHaveLength(1);
     expect(computeAlerts(emptyMemory(), [req], 'meg', 'ikke_pa_jobb').alerts).toHaveLength(0);
   });
+
+  it('gammel status (vises som Borte) får «alle på jobb», men ikke «ledige»', () => {
+    const all = r('a', 'kari', { notifyAll: true });
+    const free = r('b', 'kari');
+    const res = computeAlerts(emptyMemory(), [all, free], 'meg', 'ikke_pa_jobb', [], true);
+    expect(res.alerts.map((a) => a.request.id)).toEqual(['a']);
+  });
 });
 
 describe('fritekstsvar', () => {

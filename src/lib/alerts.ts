@@ -39,9 +39,15 @@ export function inConversation(
 }
 
 /** Skal jeg varsles om denne (andres, åpne) forespørselen nå, gitt min status? */
-export function shouldAlertMe(r: HelpRequest, myUid: string, myStatus: ShownStatus): boolean {
+export function shouldAlertMe(
+  r: HelpRequest,
+  myUid: string,
+  myStatus: ShownStatus,
+  /** Satt status i dag (`onDutyToday`), også om den er gammel og vises som Borte. */
+  onDuty = myStatus !== 'ikke_pa_jobb',
+): boolean {
   if (r.toUid) return r.toUid === myUid;
-  if (r.notifyAll) return myStatus !== 'ikke_pa_jobb';
+  if (r.notifyAll) return onDuty;
   return myStatus === 'ledig';
 }
 
@@ -59,6 +65,7 @@ export function computeAlerts(
   myStatus: ShownStatus,
   /** Skjult med «Kan ikke nå»: ingen varsel om ny forespørsel eller svar (Rikard 9. des). */
   hidden: string[] = [],
+  onDuty = myStatus !== 'ikke_pa_jobb',
 ): { alerts: Alert[]; memory: AlertMemory } {
   const alerts: Alert[] = [];
   const alerted = new Set(memory.alerted);
@@ -107,7 +114,7 @@ export function computeAlerts(
       continue;
     }
     const needsMe = r.state === 'open' && !r.helperUids.includes(myUid);
-    if (needsMe && shouldAlertMe(r, myUid, myStatus) && !alerted.has(r.id)) {
+    if (needsMe && shouldAlertMe(r, myUid, myStatus, onDuty) && !alerted.has(r.id)) {
       alerts.push({ type: 'ny', request: r });
       alerted.add(r.id);
     }

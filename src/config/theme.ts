@@ -161,7 +161,6 @@ export const fixedColors = {
   ringOpptatt: '#FABAA6',
   ringPause: '#FECF8D',
   ringBorte: '#9AA3AD',
-  ringUsikker: '#C9C4B8',
   /** Tall-merket i bunnmenyen. */
   badge: '#6CADDF',
   onBadge: '#002042',
