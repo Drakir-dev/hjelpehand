@@ -1021,8 +1021,8 @@ export function HelpSection({
     : HELP_KINDS;
 
   /**
-   * «Be om hjelp» (flisene, eller Send-trinnet når en type er valgt). Når andre har åpne
-   * forespørsler, står den kompakt øverst (gjennomgang 10. des, V6), så den aldri er langt nede.
+   * «Be om hjelp» (flisene, eller Send-trinnet når en type er valgt). Står under forespørslene;
+   * kompakt når det finnes noen (Rikard 14. des, erstatter «kompakt øverst» fra 10. des).
    */
   function askBlock(compact: boolean) {
     if (mine) return null;
@@ -1079,8 +1079,10 @@ export function HelpSection({
     );
   }
 
-  // Kompakt «Be om hjelp» øverst når andres forespørsler ellers ville skjøvet den langt ned.
-  const askOnTop = !offDuty && !mine && !askTarget && open.length > 0;
+  // Forespørsler og tilbud står øverst, «Be om hjelp» under (Rikard 14. des): det som haster
+  // og må svares på kommer først. Uten forespørsler står «Be om hjelp» øverst som før.
+  // Kompakte fliser når det finnes forespørsler, så den ikke havner langt nede.
+  const askCompact = !askTarget && open.length > 0;
 
   return (
     <View style={styles.wrap}>
@@ -1121,8 +1123,6 @@ export function HelpSection({
       )}
 
       {mine && myRequest(mine)}
-
-      {askOnTop && askBlock(true)}
 
       {helping.map((r) => {
         const others = r.helperNames.filter((_, i) => r.helperUids[i] !== uid);
@@ -1429,7 +1429,7 @@ export function HelpSection({
         </View>
       )}
 
-      {!askOnTop && askBlock(false)}
+      {askBlock(askCompact)}
     </View>
   );
 }
