@@ -2,8 +2,8 @@
 // Egen side med tre grupper (Deg, Teamet, Verktøy). Hver ting er én rad med strek-ikon, navn,
 // nåverdi og pil; trykk åpner en liten egen side med skjemaet og forklaringen.
 // Skisse: https://claude.ai/artifact/1CwvvBtGiAmgM8guqjHRt1
-import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Children, useState, type ReactNode } from 'react';
+import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AdminMembers } from '@/components/AdminMembers';
 import { MeetingsAdmin } from '@/components/MeetingsAdmin';
@@ -34,7 +34,7 @@ import {
 import type { PushState } from '@/lib/push';
 import { shareInvite } from '@/lib/invite';
 import { AUDIO_CREDITS } from '@/lib/easterEgg';
-import { openTestbank } from '@/lib/testbank';
+import { linksFor } from '@/lib/externalLinks';
 import { formatRecoveryCode } from '@/lib/recovery';
 import { ID_NUMBER_MESSAGE, looksLikeIdNumber, sameNameTaken } from '@/lib/privacy';
 import { MAX_NAME_LENGTH, leaveTeam } from '@/lib/team';
@@ -434,14 +434,18 @@ export function SettingsPanel(props: Props) {
       </Group>
 
       <Group title="Verktøy">
-        <Row
-          icon="testbank"
-          color={GROUP.verktoy}
-          label="Testbank Fysio"
-          sub="Tester og tekst til DIPS. Ny fane."
-          external
-          onPress={openTestbank}
-        />
+        {linksFor().map((link) => (
+          <Row
+            key={link.id}
+            icon={link.icon}
+            color={GROUP.verktoy}
+            label={link.label}
+            sub={link.sub}
+            external
+            // Ny fane (eller nettleservindu fra hjemskjerm-appen). Ingen data sendes.
+            onPress={() => Linking.openURL(link.url)}
+          />
+        ))}
         <Row
           icon="feedback"
           color={GROUP.verktoy}
@@ -464,7 +468,8 @@ export function SettingsPanel(props: Props) {
 
 /** Overskrift utenfor kortet, og et hvitt kort med rader og skillelinjer. */
 function Group({ title, children }: { title: string; children: ReactNode }) {
-  const rows = (Array.isArray(children) ? children : [children]).filter(Boolean);
+  // toArray flater ut lister (f.eks. lenkene fra config) og fjerner tomme rader.
+  const rows = Children.toArray(children);
   return (
     <View style={styles.group}>
       <Text style={styles.groupTitle} accessibilityRole="header">
