@@ -1906,6 +1906,110 @@ describe('profilbilde (photos)', () => {
   });
 });
 
+describe('bilder i chatten (chatImages, 18. des)', () => {
+  const ID = 'aB3dE5fG7hJ9kL1mN2pQ';
+  const ref = (as: string, id = ID) => doc(db(as), 'teams', TEAM, 'chatImages', id);
+  const IMG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==';
+  const image = (uid: string, extra: Record<string, unknown> = {}) => ({
+    uid,
+    img: IMG,
+    w: 1280,
+    h: 960,
+    at: serverTimestamp(),
+    ...extra,
+  });
+  const chatRef = (uid: string) => doc(db(uid), 'teams', TEAM, 'chat', '2026-12');
+  const msg = (extra: Record<string, unknown>) => ({
+    id: 'abc12345anna',
+    uid: 'anna',
+    name: 'Anna',
+    at: Timestamp.now(),
+    ...extra,
+  });
+  const send = (m: Record<string, unknown>) =>
+    setDoc(chatRef('anna'), { msgs: arrayUnion(m) }, { merge: true });
+
+  beforeEach(async () => {
+    await join('anna', 'Anna');
+    await join('kari', 'Kari');
+  });
+
+  it('medlem lagrer et bilde, teamet leser det, ingen kan endre det', async () => {
+    await assertSucceeds(setDoc(ref('anna'), image('anna')));
+    await assertSucceeds(getDoc(ref('kari')));
+    await assertFails(getDoc(ref('ola')));
+    await assertFails(updateDoc(ref('anna'), { w: 10 }));
+  });
+
+  it('stort bilde (opptil 400 000 tegn) går, men ikke større', async () => {
+    const big = IMG + 'A'.repeat(399_000);
+    await assertSucceeds(setDoc(ref('anna'), image('anna', { img: big })));
+    await assertFails(
+      setDoc(
+        ref('anna', 'zB3dE5fG7hJ9kL1mN2pQ'),
+        image('anna', { img: IMG + 'A'.repeat(400_000) }),
+      ),
+    );
+  });
+
+  it('ikke i andres navn, ikke annet enn JPEG, ikke egen tid eller ukjente felt', async () => {
+    await assertFails(setDoc(ref('anna'), image('kari')));
+    await assertFails(setDoc(ref('anna'), image('anna', { img: 'data:image/png;base64,AAAA' })));
+    await assertFails(setDoc(ref('anna'), image('anna', { img: 'https://x/a.jpg' })));
+    await assertFails(setDoc(ref('anna'), image('anna', { at: new Date() })));
+    await assertFails(setDoc(ref('anna'), image('anna', { tekst: 'x' })));
+    await assertFails(setDoc(ref('anna'), image('anna', { w: 5000 })));
+    await assertFails(setDoc(ref('anna', 'kort'), image('anna')));
+    await assertFails(setDoc(ref('ola'), image('ola')));
+  });
+
+  it('eieren og admin sletter; andre bare når bildet er eldre enn 7 dager', async () => {
+    await setDoc(ref('anna'), image('anna'));
+    await assertFails(deleteDoc(ref('kari')));
+    await assertSucceeds(deleteDoc(ref('anna')));
+
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const old = Timestamp.fromMillis(Date.now() - 8 * 24 * 3600 * 1000);
+      await setDoc(doc(ctx.firestore(), 'teams', TEAM, 'chatImages', ID), {
+        ...image('anna'),
+        at: old,
+      });
+    });
+    await assertFails(deleteDoc(ref('ola')));
+    await assertSucceeds(getDocs(collection(db('kari'), 'teams', TEAM, 'chatImages')));
+    await assertSucceeds(deleteDoc(ref('kari')));
+
+    await setDoc(ref('anna'), image('anna'));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'teams', TEAM), { name: 'Fysio Ahus', admins: ['kari'] });
+    });
+    await assertSucceeds(deleteDoc(ref('kari')));
+  });
+
+  it('melding med bilde: teksten er frivillig, men bare i vanlige meldinger', async () => {
+    await assertSucceeds(send(msg({ img: ID })));
+    await assertSucceeds(send(msg({ id: 'abc12345ann2', img: ID, text: 'Ny benk i gymsalen' })));
+    await assertFails(send(msg({ id: 'abc12345ann3', img: 'ugyldig/id' })));
+    await assertFails(send(msg({ id: 'abc12345ann4', img: ID, kind: 'bytte', day: '2026-12-20' })));
+    await assertFails(send(msg({ id: 'abc12345ann5' })));
+  });
+
+  it('endre teksten på en bildemelding beholder bildet', async () => {
+    const m = msg({ img: ID, text: 'Hei' });
+    await send(m);
+    await assertSucceeds(
+      updateDoc(chatRef('anna'), { msgs: [{ ...m, text: 'Hei igjen', edited: true }], editAt: 0 }),
+    );
+    const now = (await getDoc(chatRef('anna'))).data()!.msgs[0];
+    await assertFails(
+      updateDoc(chatRef('anna'), {
+        msgs: [{ ...now, img: 'zB3dE5fG7hJ9kL1mN2pQ', text: 'Bytt', edited: true }],
+        editAt: 0,
+      }),
+    );
+  });
+});
+
 describe('godkjenning av nye og sperring (gjennomgang 10. des)', () => {
   const TEAM2 = 'admin-elg-trapp-48';
   const ref = (uid: string, as = uid) => doc(db(as), 'teams', TEAM2, 'members', uid);

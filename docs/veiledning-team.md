@@ -67,6 +67,9 @@ Ikke skriv pasientinformasjon.
 **Ledig kapasitet:** trykk **🙋 Jeg kan ta pasienter** og velg antall. Da står «Kan ta 2 pas.» ved
 navnet ditt. Vil du si fra med en gang, trykk **Varsle alle på jobb**. Fjern det når du er full.
 
+**Bilde i chatten:** trykk bildeknappen ved skrivefeltet, ta et bilde eller velg ett, kryss av for at
+det ikke viser pasienter eller pasientinfo, og trykk Send. Bildet slettes etter 7 dager.
+
 **📅 Min plan:** trykk 📅 øverst. Poliklinikkene fra arbeidsplanen ligger klare: trykk din og
 **Legg inn**, så kommer den hver uke. Andre møter, poliklinikk og fleks legger du inn selv (type, klokkeslett,
 hvor lenge, hvilke dager, sted). Du får påminnelse 10 min før (også på låst skjerm hvis du har

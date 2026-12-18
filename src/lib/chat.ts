@@ -36,6 +36,8 @@ export type ChatMsg = {
   to?: string[];
   /** Vaktbytte som er ordnet (`ordnet.{id}` i månedsdokumentet). */
   ordnet?: boolean;
+  /** Bilde (id i `chatImages`, Rikard 18. des). Bare i vanlige meldinger; teksten er da frivillig. */
+  img?: string;
   /** Teksten er endret etterpå (Rikard 11. des). Vises som «endret». */
   edited?: boolean;
   /** Plassen i månedens liste (reglene trenger den for «Ordnet»). */
@@ -156,7 +158,7 @@ function searchText(i: TimelineItem): string {
   if (i.type === 'abs') return `${i.abs.name} ${absenceName(i.abs)} ${dayLabel(i.abs.from)}`;
   const m = i.msg;
   const kind = m.kind === 'bytte' ? 'bytter vakt' : m.kind === 'sent' ? 'kommer sent' : '';
-  return `${m.name} ${m.text ?? ''} ${kind} ${m.day ? dayLabel(m.day) : ''}`;
+  return `${m.name} ${m.text ?? ''} ${kind} ${m.img ? 'bilde' : ''} ${m.day ? dayLabel(m.day) : ''}`;
 }
 
 /** Søk: alle ordene må finnes (store/små bokstaver likegyldig). Nyeste først. */
@@ -252,7 +254,9 @@ export function msgPreview(m: ChatMsg, today?: string): string {
         ? `⏰ Kommer sent ${m.day ? dayLabel(m.day, today).toLowerCase() : ''}`.trim()
         : m.kind === 'avstemning'
           ? `📊 ${m.text ?? ''}`
-          : (m.text ?? '');
+          : m.img
+            ? `📷 ${m.text ?? 'Bilde'}`
+            : (m.text ?? '');
   return t.length > 60 ? `${t.slice(0, 59)}…` : t;
 }
 
@@ -300,6 +304,7 @@ export function toChatMsg(
     sub: typeof r.sub === 'string' ? r.sub : undefined,
     reacts: toReacts(extra.reacts),
     re: typeof r.re === 'string' && !r.kind ? r.re : undefined,
+    img: typeof r.img === 'string' && !r.kind ? r.img : undefined,
     to: Array.isArray(r.to) ? r.to.filter((x): x is string => typeof x === 'string') : undefined,
     ordnet: r.kind === 'bytte' && extra.ordnet === true ? true : undefined,
     opts:

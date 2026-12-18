@@ -4,7 +4,7 @@ import { centerSquare, MAX_PHOTO_CHARS, PHOTO_SIZE, validPhoto } from './photo';
 
 export const photoAvailable = typeof document !== 'undefined';
 
-function chooseFile(): Promise<File | null> {
+export function chooseFile(): Promise<File | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -24,7 +24,7 @@ function chooseFile(): Promise<File | null> {
   });
 }
 
-function loadImage(file: File): Promise<HTMLImageElement> {
+export function loadImage(file: File): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
