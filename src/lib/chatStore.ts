@@ -105,6 +105,8 @@ export function sendChatNow(
     re?: string;
     to?: string[];
     opts?: string[];
+    /** Bilde (id i `chatImages`). Bare i vanlige meldinger. */
+    img?: string;
   },
 ): { id: string; done: Promise<void> } {
   const msg: Record<string, unknown> = { id: newMsgId(), uid, name, at: Timestamp.now() };
@@ -114,6 +116,7 @@ export function sendChatNow(
   if (content.sub) msg.sub = content.sub;
   if (content.re && !content.kind) msg.re = content.re;
   if (content.to?.length && !content.kind) msg.to = content.to;
+  if (content.img && !content.kind) msg.img = content.img;
   if (content.kind === 'avstemning' && content.opts) msg.opts = content.opts.map((o) => o.trim());
   const month = monthOf(workDayFor());
   const id = msg.id as string;

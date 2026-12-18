@@ -87,6 +87,10 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 - Fødselsnummer-sperren tar nå også 010190-12345, 01.01.90 12345 og 01/01/90 12345 (app og
   regler), og gjelder også visningsnavn og navn på nytt sted.
 - Man kan ikke bytte til et navn en annen i teamet har (sjekkes i appen under Meny → Profil).
+- **Bilder i chatten (Rikard 18. des):** et bilde fra jobb kan få med en pasient, en DIPS-skjerm eller
+  en tavle med navn. Derfor: avkryssing «Ingen pasienter, pasientskjermer eller lister med navn i
+  bildet» før sending, bildet slettes etter 7 dager, eier og admin kan slette før. Bildet tegnes på
+  nytt på telefonen, så GPS-posisjon og kameradata blir ikke med. Ingen video (for stort gratis).
 - Admin kan fortsatt lese gjenopprettingskodene (bevisst: reserve når noen har mistet koden).
 
 ## Sikkerhetsgjennomgang 13. des

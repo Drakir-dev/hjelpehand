@@ -26,6 +26,8 @@ export type ChatPushMsg = {
   re?: string;
   /** Nevnt med @navn (uid-er). */
   to?: string[];
+  /** Har bilde (id i `chatImages`). Bildet sendes aldri i varselet. */
+  img?: string;
 };
 
 const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
@@ -48,6 +50,7 @@ export function toChatMsgPush(raw: unknown): ChatPushMsg | null {
     day: str(r.day),
     sub: str(r.sub),
     re: str(r.re),
+    img: str(r.img),
     to: Array.isArray(r.to)
       ? r.to.filter((x): x is string => typeof x === 'string').slice(0, 5)
       : undefined,
@@ -114,6 +117,7 @@ export function chatText(i: ChatItem, now: Date): { title: string; body: string;
   if (m.kind === 'avstemning') {
     return { title: `📊 ${m.name} spør teamet`, body: short(m.text ?? ''), tag };
   }
+  if (m.img) return { title: `💬 ${m.name}`, body: `📷 ${m.text ? short(m.text) : 'Bilde'}`, tag };
   return { title: `💬 ${m.name}`, body: short(m.text ?? ''), tag };
 }
 

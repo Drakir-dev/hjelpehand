@@ -154,6 +154,12 @@ describe('chatvarsel: tekst og lesing', () => {
     expect(chatText(msg({ text: 'x'.repeat(300) }), now).body.length).toBe(120);
   });
 
+  it('bilde: varselet sier «📷 Bilde», aldri selve bildet', () => {
+    const img = 'aB3dE5fG7hJ9kL1mN2pQ';
+    expect(chatText(msg({ text: undefined, img }), now).body).toBe('📷 Bilde');
+    expect(chatText(msg({ text: 'Ny benk', img }), now).body).toBe('📷 Ny benk');
+  });
+
   it('leser melding og fravær fra Firestore, og ukjent valg blir «alltid» (standard fra 14. des)', () => {
     expect(toChatMsgPush({ id: 'm1', uid: 'u', name: 'N', at: now, text: 'Hei' })).toMatchObject({
       id: 'm1',

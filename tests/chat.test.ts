@@ -239,6 +239,15 @@ describe('svar og ordnet', () => {
     expect(toChatMsg('2026-12', raw({ text: 'Hei' }), { ordnet: true })?.ordnet).toBeUndefined();
   });
 
+  it('leser bilde bare på vanlige meldinger, og viser «📷 Bilde»', () => {
+    const img = 'aB3dE5fG7hJ9kL1mN2pQ';
+    const m = toChatMsg('2026-12', raw({ img }));
+    expect(m?.img).toBe(img);
+    expect(m && msgPreview(m)).toBe('📷 Bilde');
+    expect(msgPreview(msg({ text: 'Ny benk', img }))).toBe('📷 Ny benk');
+    expect(toChatMsg('2026-12', raw({ kind: 'bytte', day: TUE, img }))?.img).toBeUndefined();
+  });
+
   it('kort forhåndsvisning og oppslag', () => {
     const long = msg({ text: 'x'.repeat(80) });
     expect(msgPreview(long)).toHaveLength(60);

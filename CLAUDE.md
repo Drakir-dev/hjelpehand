@@ -60,8 +60,9 @@ med byggesteg ligger i `docs/plan.md`.
   ledige eller alle på jobb, Angre, skjul, svar med kort tekst, ta noen av pasientene.
 - **Min plan:** egne møter, poliklinikker og huskelapper med påminnelse; synlig for teamet.
   Faste teammøter styres av admin (Meny › Faste møter) og kommer i planen til alle.
-- **Teamchat:** én felles tråd, fravær/syk, vaktbytte. **Teamkalender** (arrangementer, fravær,
-  faste teammøter dempet) vises sammen med egen plan i Plan › Team.
+- **Teamchat:** én felles tråd, fravær/syk, vaktbytte, bilder (slettes etter 7 dager, ingen video).
+  **Teamkalender** (arrangementer, fravær, faste teammøter dempet) vises sammen med egen plan i
+  Plan › Team.
 - **Admin** (`admins` i team-dokumentet, settes for hånd i konsollen): fjerne kolleger, lese
   tilbakemeldinger, slette i chat og kalender, styre faste teammøter. Rikard er eneste admin.
 

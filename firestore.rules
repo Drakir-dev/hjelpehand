@@ -150,7 +150,7 @@ service cloud.firestore {
     // I mitt navn, med klokkeslett nær servertiden.
     function validChatMsg(team, m) {
       return m is map
-        && m.keys().hasOnly(['id', 'uid', 'name', 'at', 'text', 'kind', 'day', 'sub', 're', 'to', 'opts'])
+        && m.keys().hasOnly(['id', 'uid', 'name', 'at', 'text', 'kind', 'day', 'sub', 're', 'to', 'opts', 'img'])
         && m.keys().hasAll(['id', 'uid', 'name', 'at'])
         && m.id is string
         && m.id.matches('^[a-z0-9]{8,20}$')
@@ -165,8 +165,10 @@ service cloud.firestore {
         && (!('re' in m) || (m.re is string && m.re.matches('^[a-z0-9]{8,20}$') && !('kind' in m)))
         // @navn (Rikard 12. des): bare uid-er, høyst 5, bare i tekstmeldinger.
         && (!('to' in m) || (m.to is list && m.to.size() >= 1 && m.to.size() <= 5 && !('kind' in m)))
+        // Bilde (Rikard 18. des): bare id-en til et dokument i `chatImages`, bare i vanlige meldinger.
+        && (!('img' in m) || (m.img is string && m.img.matches('^[A-Za-z0-9]{20}$') && !('kind' in m)))
         && (!('kind' in m)
-              ? ('text' in m && !('day' in m) && !('sub' in m) && !('opts' in m))
+              ? (('text' in m || 'img' in m) && !('day' in m) && !('sub' in m) && !('opts' in m))
               : m.kind == 'avstemning'
                 ? ('text' in m && 'opts' in m && validOpts(m.opts) && !('day' in m) && !('sub' in m))
               : m.kind == 'bytte'
@@ -185,13 +187,14 @@ service cloud.firestore {
       return before.uid == request.auth.uid
         && !('kind' in before)
         && after is map
-        && after.keys().hasOnly(['id', 'uid', 'name', 'at', 'text', 're', 'to', 'edited'])
+        && after.keys().hasOnly(['id', 'uid', 'name', 'at', 'text', 're', 'to', 'img', 'edited'])
         && after.id == before.id
         && after.uid == before.uid
         && after.name == before.name
         && after.at == before.at
         && after.get('re', '') == before.get('re', '')
         && after.get('to', []) == before.get('to', [])
+        && after.get('img', '') == before.get('img', '')
         && after.edited == true
         && after.text is string
         && after.text.trim().size() >= 1
@@ -681,6 +684,29 @@ service cloud.firestore {
           && request.resource.data.img.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')
           && request.resource.data.at == request.time;
         allow delete: if signedIn() && (uid == request.auth.uid || isAdmin(team));
+      }
+
+      // Bilder i teamchatten (Rikard 18. des): forminsket JPEG som data-adresse (Storage krever
+      // betalt plan), maks ca. 300 kB. Meldingen har bare id-en. Bildet endres aldri. Slettes av
+      // eieren eller admin, og av hvem som helst i teamet når det er eldre enn 7 dager (appen
+      // rydder når chatten åpnes, siden gratisplanen ikke har planlagte jobber).
+      match /chatImages/{imgId} {
+        allow read: if isMember(team);
+        allow create: if isMember(team)
+          && imgId.matches('^[A-Za-z0-9]{20}$')
+          && request.resource.data.keys().hasOnly(['uid', 'img', 'w', 'h', 'at'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.img is string
+          && request.resource.data.img.size() <= 400000
+          && request.resource.data.img.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')
+          && request.resource.data.w is int && request.resource.data.w >= 1 && request.resource.data.w <= 1280
+          && request.resource.data.h is int && request.resource.data.h >= 1 && request.resource.data.h <= 1280
+          && request.resource.data.at == request.time;
+        allow update: if false;
+        allow delete: if isMember(team)
+          && (resource.data.uid == request.auth.uid
+                || isAdmin(team)
+                || resource.data.at < request.time - duration.value(7, 'd'));
       }
 
       match /chatSeen/{uid} {

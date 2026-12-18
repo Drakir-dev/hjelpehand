@@ -153,5 +153,10 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 - `teams/{team}/info/{id}`: `{ title, text, byName, updatedAt }`, «Nyttig å vite» (12. des), alle kan endre.
 - `teams/{team}/tasks/{id}`: `{ title, time?, days?, createdByUid, createdAt }`, faste dagsoppgaver (12. des), alle kan endre.
 - `teams/{team}/taskDay/{YYYY-MM-DD}`: `{ take: { [id]: { uid, name, done } }, takeTask }`, hvem som tar dagens oppgaver.
+- `teams/{team}/chatImages/{id}`: `{ uid, img, w, h, at }` (Rikard 18. des). Bilde i teamchatten som
+  JPEG-data-adresse (maks 400 000 tegn ≈ 300 kB, lengste side 1280 px; Storage krever betalt plan).
+  Meldingen i månedslista har bare id-en (`img`, 20 tegn), og teksten er da frivillig. Reglene:
+  medlem leser; bare eget, `at == request.time`; aldri endres; eier og admin sletter, og alle i
+  teamet sletter bilder eldre enn 7 dager (appen rydder når chatten åpnes).
 - `teams/{team}/chatSeen/{uid}`: `{ at }` (servertid). «Sett av N» i chatten, bare antall (10. des).
   Reglene: medlem leser; bare eget dokument, bare `at == request.time`.

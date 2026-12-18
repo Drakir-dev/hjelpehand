@@ -155,7 +155,8 @@ export type IconName =
   | 'close'
   | 'poll'
   | 'bulb'
-  | 'alert';
+  | 'alert'
+  | 'image';
 
 // Stiene er tegnet i 24 × 24 med strek 2 (samme stil som Feather og hjelpe-ikonene over).
 const PATHS: Record<IconName, string[]> = {
@@ -215,6 +216,8 @@ const PATHS: Record<IconName, string[]> = {
   poll: ['M5 20V11M12 20V4M19 20v-7'],
   edit: ['M4 20h4L19 9l-4-4L4 16z', 'M13 7l4 4'],
   close: ['M6 6l12 12M18 6L6 18'],
+  // Bilde i chatten (18. des).
+  image: ['M4 5h16v14H4z', 'M4 16l5-5 4 4 3-3 4 4', 'M15.5 8.5h.01'],
   // Forslag (lyspære) og «Noe virker ikke» (varseltrekant) i tilbakemeldingen (14. des).
   bulb: [
     'M9 18h6M10 21h4',

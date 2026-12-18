@@ -207,3 +207,13 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 - Rikard: «fint å skrive en kommentar, så en slipper å gjøre begge deler». Syk- og Fravær-skjemaet
   har et frivillig felt (maks 100 tegn, `note` på fraværet). Vises i chatten og i varselet, og
   slettes sammen med fraværet når datoen er passert.
+- **Bilder (Rikard 18. des, valgt «bilder som slettes etter 7 dager»):** bildeknapp ved skrivefeltet
+  (bare nettversjonen). Bildet gjøres mindre på telefonen (lengste side 1280 px, JPEG, maks ca.
+  300 kB) og lagres i `chatImages/{id}`; meldingen har bare `img` = id-en, og teksten er frivillig
+  bildetekst. Før sending vises bildet lite med «Slettes av seg selv etter 7 dager» og en avkryssing
+  «Ingen pasienter, pasientskjermer eller lister med navn i bildet» (Send stopper uten den).
+  Trykk på bildet åpner det i hele skjermen med «Lukk». Bilder eldre enn 7 dager slettes når noen
+  åpner chatten (`cleanExpiredChatImages`), og meldingen viser da «Bildet er slettet». Sletter man
+  meldingen, slettes bildet også. Varselet sier «📷 Bilde» (+ tekst), aldri selve bildet.
+  Ingen video: Storage krever betalt plan og et Firestore-dokument er maks 1 MiB. Logikk i
+  `src/lib/chatImage.ts`, Firestore i `chatImageStore.ts`, visning i `ChatImage.tsx`.

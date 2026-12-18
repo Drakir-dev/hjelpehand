@@ -20,6 +20,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ChatImage, ImageViewer } from '@/components/ChatImage';
 import { AddForm } from '@/components/TeamCalendar';
 import { Icon, type IconName } from '@/components/icons';
 import { Avatar, BigButton, Card, colors, radius, shadow } from '@/components/ui';
@@ -72,6 +73,14 @@ import {
   useChatSeenBy,
   voteInPoll,
 } from '@/lib/chatStore';
+import { CHAT_IMG_DAYS } from '@/lib/chatImage';
+import {
+  cleanExpiredChatImages,
+  deleteChatImage,
+  saveChatImage,
+  type ChatImageData,
+} from '@/lib/chatImageStore';
+import { chatImageAvailable, pickChatImage, type PickedImage } from '@/lib/pickChatImage';
 import { osloClock, osloMinutes, workDayFor, type Status } from '@/lib/workDay';
 import { useKeyboardOpen } from '@/lib/keyboard';
 import {
@@ -112,7 +121,14 @@ type Props = {
   navSpace: number;
 };
 
-type PendingMsg = { state: 'sending' | 'slow' | 'failed'; text: string; at: Date; re?: string };
+type PendingMsg = {
+  state: 'sending' | 'slow' | 'failed';
+  text: string;
+  at: Date;
+  re?: string;
+  /** Bilde (id i `chatImages`), så «Prøv igjen» sender det samme bildet. */
+  img?: string;
+};
 
 /** Så lenge venter vi på serveren før vi sier «Venter på nett». */
 const OFFLINE_MS = 4000;
@@ -217,6 +233,17 @@ export function ChatScreen({
   const didFirstScroll = useRef(false);
   const unreadY = useRef<number | null>(null);
   const [newBelow, setNewBelow] = useState(false);
+  /** Bilde som er valgt, men ikke sendt (Rikard 18. des). */
+  const [draftImg, setDraftImg] = useState<PickedImage | null>(null);
+  /** Har krysset av for at bildet ikke viser pasienter eller pasientinfo. */
+  const [imgOk, setImgOk] = useState(false);
+  /** Bildet som vises i hele skjermen. */
+  const [viewImg, setViewImg] = useState<ChatImageData | null>(null);
+
+  // Bilder eldre enn 7 dager slettes når chatten åpnes (bare de utløpte hentes, vanligvis ingen).
+  useEffect(() => {
+    cleanExpiredChatImages(team).catch(() => {});
+  }, [team]);
 
   // Sett som lest når chatten er åpen.
   useEffect(() => {
@@ -300,14 +327,15 @@ export function ChatScreen({
   }
 
   /** Sender en tekstmelding og viser «Sender…» / «Ikke sendt» ved den. */
-  function postText(t: string, re?: string) {
+  function postText(t: string, re?: string, img?: string) {
     const { id, done } = sendChatNow(me, {
-      text: t,
+      text: t || undefined,
       re,
-      to: mentionsIn(t, labels).filter((u) => u !== uid),
+      img,
+      to: t ? mentionsIn(t, labels).filter((u) => u !== uid) : undefined,
     });
     atBottom.current = true;
-    setPending((p) => ({ ...p, [id]: { state: 'sending', text: t, at: new Date(), re } }));
+    setPending((p) => ({ ...p, [id]: { state: 'sending', text: t, at: new Date(), re, img } }));
     const timer = setTimeout(
       () =>
         setPending((p) =>
@@ -333,7 +361,7 @@ export function ChatScreen({
       const { [id]: _gone, ...rest } = all;
       return rest;
     });
-    postText(p.text, p.re);
+    postText(p.text, p.re, p.img);
   }
 
   /** «Minn meg på dette» (Rikard 12. des): huskelapp i Min plan med påminnelse når tiden kommer. */
@@ -409,7 +437,52 @@ export function ChatScreen({
     voteInPoll(team, uid, m, next).catch(() => setError('Kunne ikke lagre stemmen. Prøv igjen.'));
   }
 
+  /** Velg et bilde (kamera eller bildebibliotek). Det sendes først når man har krysset av. */
+  async function chooseImage() {
+    setError(null);
+    try {
+      const picked = await pickChatImage();
+      if (!picked) return;
+      setDraftImg(picked);
+      setImgOk(false);
+    } catch {
+      setError('Kunne ikke lese bildet. Prøv et annet bilde.');
+    }
+  }
+
+  function dropImage() {
+    setDraftImg(null);
+    setImgOk(false);
+  }
+
+  /** Sender bildet, med teksten i feltet som frivillig bildetekst. */
+  function sendImage(picked: PickedImage) {
+    if (!imgOk) {
+      setInfo(null);
+      setError('Kryss av for at bildet ikke viser pasienter eller pasientinformasjon.');
+      return;
+    }
+    const caption = text.trim();
+    const problem = caption ? textProblem(caption) : null;
+    if (problem) {
+      setInfo(null);
+      setError(problem);
+      return;
+    }
+    setError(null);
+    // Bildet lagres først, så meldingen; Firestore sender dem i samme rekkefølge.
+    const { id } = saveChatImage(team, uid, picked);
+    dropImage();
+    setText('');
+    postText(caption, replyTo?.id, id);
+    setReplyTo(null);
+  }
+
   function sendText() {
+    if (draftImg && !editing) {
+      sendImage(draftImg);
+      return;
+    }
     const problem = textProblem(text);
     if (problem) {
       setInfo(null);
@@ -454,8 +527,11 @@ export function ChatScreen({
     setConfirmDelete(false);
     setSelected(null);
     try {
-      if (item.type === 'msg') await deleteChat(team, item.msg);
-      else await removeAbsence(team, item.abs.id);
+      if (item.type === 'msg') {
+        await deleteChat(team, item.msg);
+        // Bildet slettes sammen med meldingen.
+        if (item.msg.img) deleteChatImage(team, item.msg.img).catch(() => {});
+      } else await removeAbsence(team, item.abs.id);
     } catch {
       setError('Kunne ikke slette. Prøv igjen.');
     }
@@ -609,17 +685,28 @@ export function ChatScreen({
                 </View>
               );
             })()}
-          <Text style={textStyle}>
-            {splitMentions(i.msg.text ?? '', labels).map((part, n) =>
-              part.uid ? (
-                <Text key={n} style={[styles.mention, part.uid === uid && styles.mentionMe]}>
-                  {part.text}
-                </Text>
-              ) : (
-                part.text
-              ),
-            )}
-          </Text>
+          {i.msg.img && (
+            <ChatImage
+              team={team}
+              id={i.msg.img}
+              mine={mine}
+              disabled={inSearch}
+              onOpen={setViewImg}
+            />
+          )}
+          {(i.msg.text || !i.msg.img) && (
+            <Text style={textStyle}>
+              {splitMentions(i.msg.text ?? '', labels).map((part, n) =>
+                part.uid ? (
+                  <Text key={n} style={[styles.mention, part.uid === uid && styles.mentionMe]}>
+                    {part.text}
+                  </Text>
+                ) : (
+                  part.text
+                ),
+              )}
+            </Text>
+          )}
         </>
       );
     }
@@ -678,7 +765,7 @@ export function ChatScreen({
         </View>
         {whoLine !== '' && <Text style={styles.barWho}>{whoLine}</Text>}
         {/* Endre egen melding (Rikard 11. des). Under linja, så den får plass på smale skjermer. */}
-        {i.type === 'msg' && mine && !i.msg.kind && !confirmDelete && !status && (
+        {i.type === 'msg' && mine && !i.msg.kind && !!i.msg.text && !confirmDelete && !status && (
           <Pressable
             accessibilityRole="button"
             onPress={() => startEdit(i.msg)}
@@ -823,7 +910,7 @@ export function ChatScreen({
       <View key={`f-${id}`} style={[styles.row, styles.rowMe]}>
         <View style={[styles.col, styles.colMe]}>
           <View style={[styles.bubbleBase, styles.failed]}>
-            <Text style={styles.text}>{p.text}</Text>
+            <Text style={styles.text}>{p.img ? `📷 ${p.text || 'Bilde'}` : p.text}</Text>
             <Text style={styles.failedText}>Ikke sendt</Text>
           </View>
           <View style={styles.reacts}>
@@ -1105,7 +1192,7 @@ export function ChatScreen({
             {mode === null ? (
               <>
                 {/* Skjult mens man skriver, så feltet får plass (gjennomgang 10. des, V9). */}
-                {text.length === 0 && (
+                {text.length === 0 && !draftImg && (
                   <View style={[styles.quick, textScale > 1 && styles.quickWrap]}>
                     {QUICK.map((q) => (
                       <Pressable
@@ -1178,9 +1265,62 @@ export function ChatScreen({
                     ))}
                   </View>
                 )}
+                {draftImg && !editing && (
+                  <View style={styles.imgDraft}>
+                    <View style={styles.imgDraftTop}>
+                      <ChatImage
+                        team={team}
+                        id=""
+                        mine={false}
+                        preview={draftImg}
+                        onOpen={setViewImg}
+                      />
+                      <View style={styles.imgDraftSide}>
+                        <Text style={styles.imgDraftTitle}>Bilde til teamet</Text>
+                        <Text style={styles.quoteText}>
+                          Slettes av seg selv etter {CHAT_IMG_DAYS} dager. Skriv gjerne en kort
+                          tekst under.
+                        </Text>
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={dropImage}
+                          style={({ pressed }) => [styles.small, pressed && styles.pressed]}>
+                          <Text style={styles.smallText}>Ikke send bildet</Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                    <Pressable
+                      accessibilityRole="checkbox"
+                      aria-checked={imgOk}
+                      onPress={() => {
+                        setImgOk(!imgOk);
+                        setError(null);
+                      }}
+                      style={({ pressed }) => [styles.imgCheck, pressed && styles.pressed]}>
+                      <View style={[styles.checkBox, imgOk && styles.checkBoxOn]}>
+                        {imgOk && (
+                          <Icon name="check" color={colors.onPrimary} size={18} strokeWidth={3} />
+                        )}
+                      </View>
+                      <Text style={styles.imgCheckText}>
+                        Ingen pasienter, pasientskjermer eller lister med navn i bildet
+                      </Text>
+                    </Pressable>
+                  </View>
+                )}
                 <View style={styles.inputRow}>
+                  {/* Bilde (Rikard 18. des): bare i nettversjonen, som teamet bruker. */}
+                  {text.length === 0 && !editing && !draftImg && chatImageAvailable && (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Send et bilde"
+                      onPress={chooseImage}
+                      style={({ pressed }) => [styles.pollBtn, pressed && styles.pressed]}>
+                      <Icon name="image" color={colors.link} size={22} />
+                    </Pressable>
+                  )}
                   {/* Avstemning (Rikard 12. des): egen rund knapp, så hurtigknappene får plass. */}
-                  {text.length === 0 && !editing && (
+                  {text.length === 0 && !editing && !draftImg && (
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel="Lag en avstemning"
@@ -1204,7 +1344,9 @@ export function ChatScreen({
                       setSelected(null);
                     }}
                     onBlur={() => setTyping(false)}
-                    placeholder="Skriv en melding"
+                    placeholder={
+                      draftImg && !editing ? 'Tekst til bildet (frivillig)' : 'Skriv en melding'
+                    }
                     placeholderTextColor={colors.muted}
                     maxLength={MAX_TEXT}
                     style={[styles.input, { flex: 1, minWidth: 0 }]}
@@ -1214,7 +1356,9 @@ export function ChatScreen({
                   />
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={editing ? 'Lagre endring' : 'Send'}
+                    accessibilityLabel={
+                      editing ? 'Lagre endring' : draftImg ? 'Send bildet' : 'Send'
+                    }
                     disabled={busy}
                     onPress={sendText}
                     style={({ pressed }) => [styles.send, pressed && styles.pressed]}>
@@ -1262,6 +1406,7 @@ export function ChatScreen({
         </>
       )}
       {!typing && bottomNav}
+      <ImageViewer img={viewImg} onClose={() => setViewImg(null)} />
     </KeyboardAvoidingView>
   );
 }
@@ -1820,6 +1965,31 @@ const styles = StyleSheet.create({
     backgroundColor: colors.input,
   },
   pollList: { gap: 6, marginTop: 6, marginBottom: 2 },
+  imgDraft: {
+    gap: 8,
+    maxWidth: 560,
+    width: '100%',
+    alignSelf: 'center',
+    padding: 10,
+    borderRadius: radius.md,
+    backgroundColor: colors.neutralBg,
+  },
+  imgDraftTop: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  imgDraftSide: { flex: 1, minWidth: 0, gap: 4 },
+  imgDraftTitle: { ...font.body, fontWeight: '700', color: colors.text },
+  imgCheck: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
+  checkBox: {
+    width: 28,
+    height: 28,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkBoxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  imgCheckText: { ...font.small, fontWeight: '700', color: colors.text, flex: 1 },
   pollBtn: {
     width: 48,
     height: 48,
