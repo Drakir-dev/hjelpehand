@@ -108,6 +108,9 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   (`eventOn`/`lastDay`) og slettes først etter siste dag.
 - Nytt arrangement sendes også som chatmelding «📌 Julelunsj · fre 11. des kl. 12:00»
   (`addEventAndAnnounce`), så varsel følger chatvalget under 🔔 uten ny varsellogikk.
+  Valgfritt fra 18. des (Rikard): avkrysningen «Si fra i chatten» i skjemaet, på som standard.
+  Uten kryss står arrangementet bare i kalenderen (ingen melding, ingen varsel). Fravær vises
+  fortsatt alltid i chatten.
 - **«I dag»-linja på hovedskjermen (8. des):** grønn linje under toppen, f.eks. «📌 I dag:
   Julelunsj 12:00 · 2 borte» (`daySummary`), bare når noe skjer. Trykk åpner chatten rett i
   kalenderen (`startInCalendar`). Hovedskjermen lytter på `events` (få dokumenter).

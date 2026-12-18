@@ -1200,10 +1200,14 @@ export function PlanPanel({
               mode={addMode}
               onMode={setAddFor}
               onCancel={() => setAddFor(null)}
-              onEvent={async (e) => {
-                await addEventAndAnnounce(who, e);
+              onEvent={async (e, announce) => {
+                await addEventAndAnnounce(who, e, announce);
                 setAddFor(null);
-                setTeamInfo('Lagt inn for teamet. De får beskjed i chatten.');
+                setTeamInfo(
+                  announce
+                    ? 'Lagt inn for teamet. De får beskjed i chatten.'
+                    : 'Lagt inn for teamet, uten melding i chatten.',
+                );
               }}
               onAway={async (sub, to) => {
                 await addAbsence(who, { kind: 'fravaer', sub, from: day, to });

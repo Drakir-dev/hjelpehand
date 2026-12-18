@@ -54,12 +54,15 @@ export async function addEvent(
 /**
  * Legger inn et arrangement og sier fra i teamchatten («📌 Julelunsj · ons 16. des kl. 12:00»),
  * så teamet får beskjed (og varsel etter eget valg under 🔔) uten ny varsellogikk.
+ * Rikard 18. des: valgfritt med «Si fra i chatten» (på som standard); uten står det bare i kalenderen.
  */
 export async function addEventAndAnnounce(
   who: { team: string; uid: string; name: string },
   e: { title: string; day: string; start?: number; minutes?: number; to?: string },
+  announce = true,
 ) {
   await addEvent(who, e);
+  if (!announce) return;
   await sendChat(who, { text: eventAnnouncement(e) }).catch(() => {});
 }
 
