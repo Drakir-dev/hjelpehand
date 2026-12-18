@@ -209,7 +209,8 @@ const PATHS: Record<IconName, string[]> = {
   check: ['M5 12l5 5 9-10'],
   note: ['M5 4h14v11l-5 5H5z', 'M14 20v-5h5'],
   info: ['M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z', 'M12 11v6M12 7.5h.01'],
-  send: ['M4 12L20 4l-5 16-3-7z', 'M12 13l8-9'],
+  // Papirfly som peker rett mot høyre (vannrett), 18. des.
+  send: ['M4 4l17 8-17 8 3-8z', 'M7 12h7'],
   arrowDown: ['M12 5v14M6 13l6 6 6-6'],
   reply: ['M9 7l-5 5 5 5', 'M4 12h10a6 6 0 0 1 6 6v1'],
   trash: ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13', 'M10 11v6M14 11v6'],
