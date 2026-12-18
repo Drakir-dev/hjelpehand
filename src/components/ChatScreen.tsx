@@ -921,10 +921,14 @@ export function ChatScreen({
               mode="event"
               chooseDay
               onCancel={() => setMode(null)}
-              onEvent={async (e) => {
-                await addEventAndAnnounce(me, e);
+              onEvent={async (e, announce) => {
+                await addEventAndAnnounce(me, e, announce);
                 setMode(null);
-                setInfo('Lagt inn. Teamet får beskjed i chatten.');
+                setInfo(
+                  announce
+                    ? 'Lagt inn. Teamet får beskjed i chatten.'
+                    : 'Lagt inn i kalenderen, uten melding i chatten.',
+                );
               }}
             />
           </Card>

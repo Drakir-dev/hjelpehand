@@ -70,7 +70,7 @@ export function AddForm({
     start?: number;
     minutes?: number;
     to?: string;
-  }) => Promise<void>;
+  }, announce: boolean) => Promise<void>;
   /** `sub` er fraværstypen, eller 'syk'. `from` er med når man endrer. */
   onAway?: (sub: string, to: string, from?: string) => Promise<void>;
 }) {
@@ -88,6 +88,8 @@ export function AddForm({
     abs ? (abs.kind === 'syk' ? 'syk' : (abs.sub ?? 'annet')) : 'ferie',
   );
   const [to, setTo] = useState(abs?.to ?? day);
+  /** «Si fra i chatten» for nytt arrangement (Rikard 18. des: valgfritt, på som standard). */
+  const [announce, setAnnounce] = useState(true);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   /** Arrangement i to steg: 1 Hva skjer, 2 Når (Rikard 10. des). Ved endring vises alt med en gang. */
@@ -131,6 +133,7 @@ export function AddForm({
           hour === null
             ? { title, day, to: lastDay > day ? lastDay : undefined }
             : { title, day, start: hour * 60 + quarter, minutes },
+          !edit && announce,
         );
       else await onAway?.(sub, to < day ? day : to, edit ? day : undefined);
     } catch {
@@ -259,7 +262,7 @@ export function AddForm({
               </View>
             </View>
           ) : (
-            <View style={styles.whenCell}>
+            <View style={[styles.whenCell, styles.whenAlone]}>
               <Text style={styles.small}>Til og med</Text>
               <Dropdown
                 label="Til og med"
@@ -271,6 +274,25 @@ export function AddForm({
                 onChange={setLastDay}
               />
             </View>
+          )}
+          {!edit && (
+            <Pressable
+              accessibilityRole="checkbox"
+              aria-checked={announce}
+              onPress={() => setAnnounce((v) => !v)}
+              style={({ pressed }) => [styles.check, pressed && styles.pressed]}>
+              <View style={[styles.box, announce && styles.boxOn]}>
+                {announce && <Text style={styles.boxTick}>✓</Text>}
+              </View>
+              <View style={styles.checkBody}>
+                <Text style={styles.checkText}>Si fra i chatten</Text>
+                <Text style={styles.small}>
+                  {announce
+                    ? 'Teamet får en melding og varsel.'
+                    : 'Bare i kalenderen. Ingen melding eller varsel.'}
+                </Text>
+              </View>
+            </Pressable>
           )}
         </>
       )}
@@ -463,6 +485,8 @@ const styles = StyleSheet.create({
   doneValue: { ...font.body, fontWeight: '700', color: colors.text, flex: 1 },
   whenRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   whenCell: { flexGrow: 1, flexBasis: 120, minWidth: 120, gap: 4 },
+  /** Alene i en kolonne: ellers blir flexBasis 120 px tom høyde over neste felt. */
+  whenAlone: { flexGrow: 0, flexBasis: 'auto' },
   small: { ...font.small, fontWeight: '700', color: colors.muted },
   input: {
     minHeight: 48,
@@ -478,6 +502,20 @@ const styles = StyleSheet.create({
   info: { ...font.body, fontWeight: '700', color: colors.green },
   error: { ...font.body, fontWeight: '700', color: colors.danger },
   muted: { ...font.body, color: colors.muted },
+  check: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
+  box: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: colors.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  boxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  boxTick: { color: colors.onPrimary, ...font.heading },
+  checkBody: { flex: 1, gap: 2 },
+  checkText: { ...font.heading, color: colors.text },
   footer: { ...font.small, color: colors.muted, textAlign: 'center' },
   pressed: { opacity: 0.8 },
 });
