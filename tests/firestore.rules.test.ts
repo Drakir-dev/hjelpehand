@@ -2179,6 +2179,61 @@ describe('faste teammøter (Rikard 11. des)', () => {
     await assertSucceeds(deleteDoc(skipRef('admin', 'anna_fagmote')));
   });
 
+  it('avlys denne gangen (31. des): alle i teamet, i eget navn, for et møte som finnes', async () => {
+    const DAY = '2026-12-14';
+    const cRef = (uid: string, id = `fagmote_${DAY}`) =>
+      doc(db(uid), 'teams', TEAM, 'meetingCancels', id);
+    const cancel = (extra: Record<string, unknown> = {}) => ({
+      meeting: 'fagmote',
+      day: DAY,
+      uid: 'anna',
+      name: 'Anna',
+      createdAt: serverTimestamp(),
+      ...extra,
+    });
+    await assertFails(setDoc(cRef('anna'), cancel())); // møtet finnes ikke ennå
+    await setDoc(ref('admin'), meeting('admin'));
+    await assertFails(setDoc(cRef('ola'), cancel({ uid: 'ola', name: 'Ola' })));
+    await assertFails(setDoc(cRef('anna'), cancel({ uid: 'admin', name: 'Rikard' })));
+    await assertFails(setDoc(cRef('anna'), cancel({ name: 'Noen andre' })));
+    await assertFails(setDoc(cRef('anna'), cancel({ note: 'hei' })));
+    await assertFails(setDoc(cRef('anna'), cancel({ day: '2026-12-21' })));
+    await assertFails(setDoc(cRef('anna', 'fagmote_x'), cancel({ day: 'x' })));
+    await assertFails(setDoc(cRef('anna'), cancel({ createdAt: new Date(0) })));
+    await assertSucceeds(setDoc(cRef('anna'), cancel()));
+    await assertSucceeds(getDocs(collection(db('admin'), 'teams', TEAM, 'meetingCancels')));
+    await assertFails(getDocs(collection(db('ola'), 'teams', TEAM, 'meetingCancels')));
+    await assertFails(updateDoc(cRef('anna'), { day: '2026-12-21' }));
+    // «Møtet går likevel»: alle i teamet kan angre, men ikke utenforstående.
+    await assertFails(deleteDoc(cRef('ola')));
+    await assertSucceeds(deleteDoc(cRef('admin')));
+  });
+
+  it('avlys én dag av egen fast avtale (31. des): bare eieren, bare datoer', async () => {
+    const pRef = (uid: string) => doc(db(uid), 'teams', TEAM, 'plan', 'k1');
+    const t = { editedAt: serverTimestamp() };
+    await setDoc(pRef('anna'), {
+      uid: 'anna',
+      type: 'poliklinikk',
+      start: 510,
+      minutes: 330,
+      repeat: 'weekly',
+      weekday: 1,
+      clinic: 'ortfys',
+      createdAt: serverTimestamp(),
+    });
+    await assertFails(updateDoc(pRef('admin'), { cancelled: ['2026-12-14'], ...t }));
+    await assertFails(updateDoc(pRef('anna'), { cancelled: ['fri tekst'], ...t }));
+    await assertFails(updateDoc(pRef('anna'), { cancelled: '2026-12-14', ...t }));
+    await assertFails(updateDoc(pRef('anna'), { cancelled: [], ...t }));
+    await assertFails(updateDoc(pRef('anna'), { cancelled: Array(41).fill('2026-12-14'), ...t }));
+    await assertSucceeds(
+      updateDoc(pRef('anna'), { cancelled: ['2026-12-14', '2026-12-21'], ...t }),
+    );
+    await assertSucceeds(updateDoc(pRef('anna'), { start: 540, ...t }));
+    await assertSucceeds(updateDoc(pRef('anna'), { cancelled: deleteField(), ...t }));
+  });
+
   it('egen versjon av møtet er en vanlig avtale med møtets id', async () => {
     await assertSucceeds(
       setDoc(doc(db('anna'), 'teams', TEAM, 'plan', 'p1'), {

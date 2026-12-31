@@ -1,16 +1,23 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  cancelAnnouncement,
+  cancelFor,
+  expiredCancels,
   meetingNameProblem,
   meetingWhen,
   newMeetingId,
   replacesMeeting,
   sameAsMeetingCopies,
+  toCancel,
   toMeeting,
+  uncancelAnnouncement,
+  withCancels,
   withMeetings,
   type Meeting,
+  type MeetingCancel,
 } from '../src/lib/meetings';
-import { itemsForDay, occursOn, type PlanItem } from '../src/lib/plan';
+import { isCancelledOn, itemsForDay, occursOn, type PlanItem } from '../src/lib/plan';
 
 const FAG: Meeting = {
   id: 'fagmote',
@@ -124,5 +131,65 @@ describe('navn og tekst', () => {
     });
     expect(toMeeting('x', { name: '', weekday: 1, start: 840, minutes: 60 })).toBeNull();
     expect(toMeeting('x', { name: 'A', weekday: 9, start: 840, minutes: 60 })).toBeNull();
+  });
+});
+
+describe('avlyst teammøte (Rikard 31. des)', () => {
+  const avlyst: MeetingCancel = {
+    id: `fagmote_${MANDAG}`,
+    meeting: 'fagmote',
+    day: MANDAG,
+    uid: 'kari',
+    name: 'Kari',
+  };
+  const planFor = (own: PlanItem[] = []) =>
+    withCancels(withMeetings(own, [FAG, SEKSJON], ['anna', 'kari'], []), [avlyst]);
+
+  it('gjelder alle den dagen, og møtet er tilbake uka etter', () => {
+    const plan = planFor();
+    expect(itemsForDay(plan, MANDAG)).toEqual([]);
+    expect(itemsForDay(plan, NESTE_MANDAG).map((i) => i.uid)).toEqual(['anna', 'kari']);
+    const fag = plan.filter((i) => i.meeting === 'fagmote');
+    expect(fag.every((i) => isCancelledOn(i, MANDAG))).toBe(true);
+  });
+
+  it('lar andre møter og avtaler være i fred', () => {
+    const klinikk = own('anna', { clinic: 'orttek' });
+    const plan = planFor([klinikk]);
+    expect(plan).toContain(klinikk);
+    expect(itemsForDay(plan, '2026-12-16')).toHaveLength(2);
+  });
+
+  it('avlyser også min egen tid for møtet, selv på en annen ukedag samme uke', () => {
+    const plan = planFor([own('anna', { weekday: 2 })]);
+    const mine = plan.find((i) => i.uid === 'anna' && i.clinic === 'fagmote')!;
+    expect(occursOn(mine, '2026-12-15')).toBe(false);
+    expect(occursOn(mine, '2026-12-22')).toBe(true);
+    expect(cancelFor(mine, '2026-12-15', [avlyst])).toBe(avlyst);
+    expect(cancelFor(mine, '2026-12-22', [avlyst])).toBeUndefined();
+  });
+
+  it('beholder dager jeg har avlyst selv', () => {
+    const plan = planFor([own('anna', { cancelled: [NESTE_MANDAG] })]);
+    const mine = plan.find((i) => i.uid === 'anna' && i.clinic === 'fagmote')!;
+    expect(mine.cancelled).toEqual([NESTE_MANDAG, MANDAG]);
+  });
+
+  it('beskjed i chatten når møtet avlyses og når det går likevel', () => {
+    expect(cancelAnnouncement(FAG, MANDAG)).toBe('🚫 Avlyst: Fagmøte · man 14. des kl. 14:00');
+    expect(uncancelAnnouncement(FAG, MANDAG)).toBe(
+      '✅ Går likevel: Fagmøte · man 14. des kl. 14:00',
+    );
+  });
+
+  it('ryddes først når uka er over', () => {
+    expect(expiredCancels([avlyst], '2026-12-20')).toEqual([]);
+    expect(expiredCancels([avlyst], NESTE_MANDAG)).toEqual([avlyst]);
+  });
+
+  it('leses trygt', () => {
+    const { id, ...d } = avlyst;
+    expect(toCancel(id, d)).toEqual(avlyst);
+    expect(toCancel(id, { ...d, day: 5 })).toBeNull();
   });
 });

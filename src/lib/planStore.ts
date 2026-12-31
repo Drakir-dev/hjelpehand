@@ -15,7 +15,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { reportListenError } from './connection';
 import { db } from './firebaseApp';
-import { REMIND_BEFORE, hasPlace, toPlanItem, type PlanItem } from './plan';
+import { REMIND_BEFORE, hasPlace, toPlanItem, toggleCancelled, type PlanItem } from './plan';
 
 /** Hele teamets plan (synlig for alle, valgt 8. des). Få dokumenter, så vi lytter på alt. */
 export function useTeamPlan(team: string): PlanItem[] {
@@ -77,6 +77,24 @@ export async function updatePlanItem(team: string, id: string, item: NewPlanItem
     weekday: item.repeat === 'weekly' ? item.weekday : deleteField(),
     clinic: item.clinic ? item.clinic : deleteField(),
     title: title ? title : deleteField(),
+    editedAt: serverTimestamp(),
+  });
+}
+
+/**
+ * Avlyser (eller angrer) én dag av en egen fast avtale, f.eks. poliklinikken neste mandag
+ * (Rikard 31. des). Resten av ukene står som før.
+ */
+export function cancelPlanDay(
+  team: string,
+  item: PlanItem,
+  day: string,
+  on: boolean,
+  today: string,
+) {
+  const cancelled = toggleCancelled(item.cancelled, day, on, today);
+  return updateDoc(doc(db, 'teams', team, 'plan', item.id), {
+    cancelled: cancelled.length ? cancelled : deleteField(),
     editedAt: serverTimestamp(),
   });
 }

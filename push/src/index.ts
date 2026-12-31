@@ -37,8 +37,16 @@ import {
 } from './planReminders';
 import { eventReminders, eventStart, toCalEvent, type CalEvent } from './eventReminders';
 import { toPlanItem, type PlanItem } from '../../src/lib/plan';
-import { toMeeting, toSkip, type Meeting, type MeetingSkip } from '../../src/lib/meetings';
-import { meetingReminderItems } from './meetingReminders';
+import {
+  toCancel,
+  toMeeting,
+  toSkip,
+  withCancels,
+  type Meeting,
+  type MeetingCancel,
+  type MeetingSkip,
+} from '../../src/lib/meetings';
+import { cancelQueryDays, meetingReminderItems, needsCancels } from './meetingReminders';
 import {
   planChatPush,
   toChatAbsence,
@@ -436,6 +444,14 @@ async function meetingItemsStarting(
   return meetingReminderItems(meetings, members, skips, own, slot.workDay);
 }
 
+/** Teammøter som er avlyst denne uka (Rikard 31. des). */
+async function cancelsThisWeek(env: Env, team: string, slot: Slot, token: string) {
+  const days = cancelQueryDays(slot.workDay).map((d) => ({ stringValue: d }));
+  return (await queryIn(env, team, 'meetingCancels', 'day', days, token))
+    .map((d) => toCancel(docId(d), fsFields(d.fields)))
+    .filter((c): c is MeetingCancel => c !== null);
+}
+
 async function placeNames(env: Env, team: string, items: PlanItem[], token: string) {
   const names = new Map<string, string>();
   for (const id of new Set(items.map((i) => i.place).filter((p): p is string => !!p))) {
@@ -518,11 +534,14 @@ export async function sendPlanReminders(env: Env, now: Date): Promise<number> {
       console.log(`arrangementer for et team feilet: ${String(e)}`);
     }
     try {
-      const items = [
+      const starting = [
         ...(await planItemsStarting(env, team, slotStarts(slot), token)),
         ...(await meetingItemsStarting(env, team, slot, token)),
       ];
-      if (!items.length) continue;
+      if (!starting.length) continue;
+      const items = needsCancels(starting)
+        ? withCancels(starting, await cancelsThisWeek(env, team, slot, token))
+        : starting;
       const reminders: PlanReminder[] = planReminders(
         items,
         slot,

@@ -9,14 +9,23 @@
 // - «Jeg deltar ikke»: `teams/{team}/meetingSkips/{uid}_{møte}`. Da forsvinner møtet bare hos meg.
 // - «Endre for meg»: en vanlig egen avtale med `clinic` = møtets id. Hver uke: erstatter
 //   teammøtet helt. Én gang: erstatter det bare den dagen.
+// - «Avlys denne gangen» (Rikard 31. des): `teams/{team}/meetingCancels/{møte}_{dag}`. Alle i
+//   teamet kan avlyse og angre. Gjelder alle, også egne versjoner, men bare den ene uka.
 import type { MeetingSeed } from '../config/meetings';
+import { dayLabel } from './chat';
 import { privacyProblem } from './privacy';
-import { REMIND_BEFORE, WEEKDAY_NAMES, clock, type PlanItem } from './plan';
+import { REMIND_BEFORE, WEEKDAY_NAMES, addDays, clock, weekdayOf, type PlanItem } from './plan';
 
 export type Meeting = MeetingSeed;
 
 /** «Jeg deltar ikke» på et møte. */
 export type MeetingSkip = { uid: string; meeting: string };
+
+/** Et teammøte som er avlyst én dag, og hvem som avlyste det. */
+export type MeetingCancel = { id: string; meeting: string; day: string; uid: string; name: string };
+
+/** Dokument-id for en avlysning. */
+export const cancelId = (meeting: string, day: string) => `${meeting}_${day}`;
 
 export const MIN_MEETING_NAME = 2;
 export const MAX_MEETING_NAME = 40;
@@ -98,6 +107,44 @@ export function withMeetings(
 }
 
 /**
+ * Dagen en avlysning gjelder for avtalen. Har jeg flyttet møtet til en annen ukedag («Endre for
+ * meg»), er det min dag i samme uke som er avlyst.
+ */
+const cancelledDay = (i: PlanItem, day: string) =>
+  i.repeat === 'weekly' && i.weekday ? addDays(day, i.weekday - weekdayOf(day)) : day;
+
+const cancelsOf = (i: PlanItem, cancels: MeetingCancel[]) => {
+  const id = i.meeting ?? i.clinic;
+  return id ? cancels.filter((c) => c.meeting === id) : [];
+};
+
+/** Planen med avlyste teammøter merket (`cancelled`), også i egne versjoner av møtet. */
+export function withCancels(plan: PlanItem[], cancels: MeetingCancel[]): PlanItem[] {
+  if (cancels.length === 0) return plan;
+  return plan.map((i) => {
+    const days = cancelsOf(i, cancels).map((c) => cancelledDay(i, c.day));
+    return days.length ? { ...i, cancelled: [...(i.cancelled ?? []), ...days] } : i;
+  });
+}
+
+/** Avlysningen for teamet som gjelder avtalen denne dagen (så den kan vises og angres). */
+export const cancelFor = (i: PlanItem, day: string, cancels: MeetingCancel[]) =>
+  cancelsOf(i, cancels).find((c) => cancelledDay(i, c.day) === day);
+
+/** Avlysninger fra tidligere uker, som kan slettes. */
+export const expiredCancels = (cancels: MeetingCancel[], today: string) =>
+  cancels.filter((c) => c.day < addDays(today, 1 - weekdayOf(today)));
+
+const meetingDay = (m: Pick<Meeting, 'name' | 'start'>, day: string) =>
+  `${m.name} · ${dayLabel(day)} kl. ${clock(m.start)}`;
+
+/** Beskjedene i teamchatten når et møte avlyses, og når det går likevel. */
+export const cancelAnnouncement = (m: Pick<Meeting, 'name' | 'start'>, day: string) =>
+  `🚫 Avlyst: ${meetingDay(m, day)}`;
+export const uncancelAnnouncement = (m: Pick<Meeting, 'name' | 'start'>, day: string) =>
+  `✅ Går likevel: ${meetingDay(m, day)}`;
+
+/**
  * Mine gamle kopier av et teammøte (lagt inn selv fra «Faste møter og poliklinikker» før
  * 11. des) som er helt like møtet. De kan slettes: møtet kommer nå av seg selv, og da får jeg
  * også med meg når admin endrer det. Kopier jeg har endret, beholdes som min egen versjon.
@@ -137,4 +184,11 @@ export function toMeeting(id: string, d: Record<string, unknown>): Meeting | nul
 export function toSkip(d: Record<string, unknown>): MeetingSkip | null {
   if (typeof d.uid !== 'string' || typeof d.meeting !== 'string') return null;
   return { uid: d.uid, meeting: d.meeting };
+}
+
+/** Leser en avlysning trygt (app og varseltjeneste). */
+export function toCancel(id: string, d: Record<string, unknown>): MeetingCancel | null {
+  if (typeof d.meeting !== 'string' || typeof d.day !== 'string') return null;
+  if (typeof d.uid !== 'string' || typeof d.name !== 'string') return null;
+  return { id, meeting: d.meeting, day: d.day, uid: d.uid, name: d.name };
 }

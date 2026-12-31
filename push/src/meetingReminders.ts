@@ -4,7 +4,7 @@
 // for egne avtaler («📋 Fagmøte om 10 min»). Egne versjoner av møtet («Endre for meg») får
 // påminnelse som vanlige avtaler og tas ikke med her.
 import { withMeetings, type Meeting, type MeetingSkip } from '../../src/lib/meetings';
-import { weekdayOf, type PlanItem } from '../../src/lib/plan';
+import { addDays, weekdayOf, type PlanItem } from '../../src/lib/plan';
 import { onDuty } from './eventReminders';
 import type { PushMember } from './logic';
 
@@ -20,4 +20,16 @@ export function meetingReminderItems(
   if (!today.length) return [];
   const uids = members.filter((m) => onDuty(m, workDay)).map((m) => m.uid);
   return withMeetings(ownVersions, today, uids, skips).filter((i) => i.meeting);
+}
+
+/**
+ * Trengs avlysningene (`meetingCancels`, Rikard 31. des)? Bare når noe som starter, er et teammøte
+ * eller kan være en egen versjon av et. Ellers sparer vi lesingen.
+ */
+export const needsCancels = (items: PlanItem[]) => items.some((i) => i.meeting || i.clinic);
+
+/** Hele uka: en egen versjon kan stå på en annen ukedag enn møtet som er avlyst. */
+export function cancelQueryDays(workDay: string): string[] {
+  const monday = addDays(workDay, 1 - weekdayOf(workDay));
+  return [0, 1, 2, 3, 4, 5, 6].map((n) => addDays(monday, n));
 }

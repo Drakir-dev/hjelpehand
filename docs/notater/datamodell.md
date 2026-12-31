@@ -59,14 +59,16 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
     spørren, den spurte og hjelperne. «Jeg kommer» kan ta med ett svar i samme skriving.
   - state: `open` | `accepted` (nok hjelpere) | `closed`
 - `teams/{teamCode}/plan/{id}` («Dagens plan», valgt 8. des):
-  `{ uid, type, place?, start, minutes, repeat, date?, weekday?, clinic?, title?, remind?, createdAt }`
+  `{ uid, type, place?, start, minutes, repeat, date?, weekday?, clinic?, title?, remind?, cancelled?, createdAt, editedAt? }`
   - type: `mote` | `poliklinikk` | `fleks` | `annet` | `husk` (📝 Huskelapp, Rikard 9. des). place
     mangler for fleks og huskelapp, og er frivillig ellers («Ingen sted»).
   - title: frivillig «Hva er det?» (1–40 tegn, `noIdNumber`), vises i stedet for typen («Kurs til 10:00»).
   - remind: påminnelse X min før (0, 5, 10, 15, 30, 60; mangler = 10).
   - start: minutter etter midnatt norsk tid, minutes: 15–720.
   - repeat: `once` (+ `date` = arbeidsdag) | `weekly` (+ `weekday` 1=man … 7=søn) | `weekdays`.
-  - Synlig for hele teamet. Bare eier lager og fjerner (admin kan fjerne); ingen endring.
+  - cancelled: datoer (YYYY-MM-DD, høyst 40) en egen fast avtale er avlyst (Rikard 31. des). Passerte
+    datoer fjernes neste gang man avlyser eller angrer.
+  - Synlig for hele teamet. Bare eier lager og endrer; eier eller admin fjerner.
   - clinic: poliklinikk fra `clinics.ts`, eller id-en til et fast teammøte (da er avtalen min egen
     versjon av møtet, se under).
 - `teams/{teamCode}/meetings/{id}` (faste teammøter, Rikard 11. des):
@@ -79,6 +81,10 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 - `teams/{teamCode}/meetingSkips/{uid}_{møte}`: `{ uid, meeting, createdAt }` = «Jeg deltar ikke».
   Bare egne lages; egne eller admin slettes. Egen tid/sted = vanlig `plan`-avtale med
   `clinic` = møtets id (hver uke: erstatter møtet; én gang: bare den dagen).
+- `teams/{teamCode}/meetingCancels/{møte}_{YYYY-MM-DD}`: `{ meeting, day, uid, name, createdAt }` =
+  «Avlys denne gangen» for hele teamet (Rikard 31. des). Alle i teamet lager (i eget navn, møtet må
+  finnes) og sletter («Møtet går likevel»); ingen endring. Slettes av den som avlyste, eller admin,
+  når uka er over. Varseltjenesten leser ukas avlysninger bare når et møte eller en poliklinikk starter.
 
 ## Sikkerhetsregler (firestore.rules)
 - Alt krever innlogging (anonym).

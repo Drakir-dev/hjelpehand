@@ -141,3 +141,14 @@ describe('tjenestekonto', () => {
     expect(ok).toBe(true);
   });
 });
+
+describe('avlyst dag (Rikard 31. des)', () => {
+  it('gir ingen påminnelse på låst skjerm den dagen, verken før eller ved start', () => {
+    const i = item({ cancelled: ['2026-12-08'] });
+    for (const t of ['09:50', '10:00']) {
+      expect(planReminders([i], reminderSlot(at(t))!, names)).toEqual([]);
+      const nesteDag = { ...reminderSlot(at(t))!, workDay: '2026-12-09' };
+      expect(planReminders([i], nesteDag, names)).toHaveLength(1);
+    }
+  });
+});
