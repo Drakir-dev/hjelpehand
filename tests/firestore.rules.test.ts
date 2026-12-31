@@ -1591,6 +1591,19 @@ describe('fravær', () => {
     );
   });
 
+  it('fravær uten melding i chatten (31. des): bare planlagt fravær, aldri syk', async () => {
+    await join('kari');
+    const t = serverTimestamp();
+    await assertSucceeds(setDoc(absRef('kari'), abs('kari', 'Kari', { quiet: true })));
+    await assertSucceeds(updateDoc(absRef('kari'), { quiet: deleteField(), editedAt: t }));
+    await assertSucceeds(updateDoc(absRef('kari'), { quiet: true, editedAt: t }));
+    await assertFails(updateDoc(absRef('kari'), { quiet: 'ja', editedAt: t }));
+    // Endres det til syk, må det vises i chatten.
+    const syk = { kind: 'syk', sub: deleteField(), editedAt: t };
+    await assertFails(updateDoc(absRef('kari'), syk));
+    await assertSucceeds(updateDoc(absRef('kari'), { ...syk, quiet: deleteField() }));
+  });
+
   it('frivillig kommentar: maks 100 tegn, uten fødselsnummer', async () => {
     await join('kari');
     await assertSucceeds(setDoc(absRef('kari'), abs('kari', 'Kari', { note: 'Tilbake mandag' })));
@@ -2214,6 +2227,10 @@ describe('faste teammøter (Rikard 11. des)', () => {
     await assertFails(setDoc(cRef('anna'), cancel({ day: '2026-12-21' })));
     await assertFails(setDoc(cRef('anna', 'fagmote_x'), cancel({ day: 'x' })));
     await assertFails(setDoc(cRef('anna'), cancel({ createdAt: new Date(0) })));
+    await assertFails(setDoc(cRef('anna'), cancel({ quiet: 'ja' })));
+    // Uten melding i chatten (31. des).
+    await assertSucceeds(setDoc(cRef('anna'), cancel({ quiet: true })));
+    await assertSucceeds(deleteDoc(cRef('anna')));
     await assertSucceeds(setDoc(cRef('anna'), cancel()));
     await assertSucceeds(getDocs(collection(db('admin'), 'teams', TEAM, 'meetingCancels')));
     await assertFails(getDocs(collection(db('ola'), 'teams', TEAM, 'meetingCancels')));

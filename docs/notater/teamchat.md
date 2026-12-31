@@ -230,3 +230,13 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   Kortet viser alt kommende fravær (ikke syk) med Endre og Slett: hele teamets i Team, bare mitt i
   Mine. Ukestripa i Team kan blas et år frem; Mine stopper fortsatt etter 14 dager.
 - Ikke bygget, nevnt som mulig senere: «Helgevakt» som setter inn F1 og F2 selv.
+
+## Velge om det skal i chatten (Rikard 31. des)
+- Rikard: «Litt usikker på om alt en gjør trenger å havne i chatten, kanskje få valget». Erstatter
+  regelen fra 18. des. om at fravær alltid vises i chatten.
+- **Planlagt fravær** har «Si fra i chatten»: av når det legges inn fra Plan, på når man har trykket
+  «Fravær» inne i chatten. Uten kryss lagres `quiet: true` på fraværet: det vises i Plan og i «N
+  borte», men ikke i chatten (`timeline` hopper over det), og gir ingen varsel. «Endre» har «Vis i
+  chatten», så noe som alt står der kan tas bort.
+- **Arrangement** og **avlysing av teammøte** har samme avkryssing, på som standard.
+- **Syk, Sent og Bytte** går alltid i chatten. Reglene stopper `quiet` på syk.

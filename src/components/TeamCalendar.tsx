@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { CheckRow } from '@/components/CheckRow';
 import { DateRangePicker } from '@/components/DateRangePicker';
 import { Dropdown } from '@/components/Dropdown';
 import { BigButton, colors, radius } from '@/components/ui';
@@ -61,6 +62,7 @@ export function AddForm({
   today,
   mode,
   plain,
+  announceAway = false,
   edit,
   onCancel,
   onEvent,
@@ -70,6 +72,8 @@ export function AddForm({
   today: string;
   mode: 'event' | 'away';
   plain?: boolean;
+  /** «Si fra i chatten» er krysset av på forhånd for nytt fravær (når man står i chatten). */
+  announceAway?: boolean;
   /** Endre noe som finnes: skjemaet fylles ut og får «Lagre endring». */
   edit?: Editing;
   onCancel: () => void;
@@ -83,8 +87,11 @@ export function AddForm({
     },
     announce: boolean,
   ) => Promise<void>;
-  /** `sub` er fraværstypen, eller 'syk'. `note` er frivillig, og bare med på nytt fravær. */
-  onAway?: (sub: string, range: DateRange, note: string) => Promise<void>;
+  /**
+   * `sub` er fraværstypen, eller 'syk'. `note` er frivillig, og bare med på nytt fravær.
+   * `inChat` = vis det i chatten (Rikard 31. des: valgfritt for planlagt fravær).
+   */
+  onAway?: (sub: string, range: DateRange, note: string, inChat: boolean) => Promise<void>;
 }) {
   const ev = edit?.type === 'event' ? edit.event : undefined;
   const abs = edit?.type === 'away' ? edit.abs : undefined;
@@ -108,8 +115,13 @@ export function AddForm({
     const last = addDays(today, RANGE_DAYS_AHEAD);
     return abs && abs.to > last ? abs.to : last;
   })();
-  /** «Si fra i chatten» for nytt arrangement (Rikard 18. des: valgfritt, på som standard). */
-  const [announce, setAnnounce] = useState(true);
+  /**
+   * «Si fra i chatten»: på for nytt arrangement (Rikard 18. des), av for planlagt fravær
+   * (31. des) når det legges inn fra Plan. Ved endring: slik det er nå.
+   */
+  const [announce, setAnnounce] = useState(
+    abs ? !abs.quiet : mode === 'away' ? announceAway : true,
+  );
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   /** Arrangement i to steg: 1 Hva skjer, 2 Når (Rikard 10. des). Ved endring vises alt med en gang. */
@@ -156,7 +168,13 @@ export function AddForm({
             : { title, day, start: hour * 60 + quarter, minutes },
           !edit && announce,
         );
-      else await onAway?.(sub, single ? { from: range.from, to: range.from } : range, note);
+      else
+        await onAway?.(
+          sub,
+          single ? { from: range.from, to: range.from } : range,
+          note,
+          sub === 'syk' || announce,
+        );
     } catch {
       setProblem('Kunne ikke lagre. Sjekk at du er på nett og prøv igjen.');
     } finally {
@@ -289,23 +307,16 @@ export function AddForm({
             </View>
           )}
           {!edit && (
-            <Pressable
-              accessibilityRole="checkbox"
-              aria-checked={announce}
-              onPress={() => setAnnounce((v) => !v)}
-              style={({ pressed }) => [styles.check, pressed && styles.pressed]}>
-              <View style={[styles.box, announce && styles.boxOn]}>
-                {announce && <Text style={styles.boxTick}>✓</Text>}
-              </View>
-              <View style={styles.checkBody}>
-                <Text style={styles.checkText}>Si fra i chatten</Text>
-                <Text style={styles.small}>
-                  {announce
-                    ? 'Teamet får en melding og varsel.'
-                    : 'Bare i kalenderen. Ingen melding eller varsel.'}
-                </Text>
-              </View>
-            </Pressable>
+            <CheckRow
+              label="Si fra i chatten"
+              checked={announce}
+              onChange={setAnnounce}
+              help={
+                announce
+                  ? 'Teamet får en melding og varsel.'
+                  : 'Bare i kalenderen. Ingen melding eller varsel.'
+              }
+            />
           )}
         </>
       )}
@@ -357,7 +368,20 @@ export function AddForm({
               <Text style={styles.warn}>Ikke skriv pasientinformasjon</Text>
             </>
           )}
-          {!edit && <Text style={styles.muted}>Teamet får beskjed i chatten.</Text>}
+          {sub !== 'syk' && (
+            <CheckRow
+              label={edit ? 'Vis i chatten' : 'Si fra i chatten'}
+              checked={announce}
+              onChange={setAnnounce}
+              help={
+                edit
+                  ? 'Det vises uansett i Plan. Endringer gir ikke varsel.'
+                  : announce
+                    ? 'Teamet får en melding og varsel.'
+                    : 'Vises bare i Plan. Ingen melding eller varsel.'
+              }
+            />
+          )}
         </>
       )}
 
@@ -519,20 +543,6 @@ const styles = StyleSheet.create({
   info: { ...font.body, fontWeight: '700', color: colors.green },
   error: { ...font.body, fontWeight: '700', color: colors.danger },
   muted: { ...font.body, color: colors.muted },
-  check: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
-  box: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: colors.borderStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  boxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  boxTick: { color: colors.onPrimary, ...font.heading },
-  checkBody: { flex: 1, gap: 2 },
-  checkText: { ...font.heading, color: colors.text },
   footer: { ...font.small, color: colors.muted, textAlign: 'center' },
   pressed: { opacity: 0.8 },
 });

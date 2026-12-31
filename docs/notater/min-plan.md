@@ -119,6 +119,8 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 - **Fast teammøte:** trykk på møtet → «Avlys denne gangen» → «Ja, avlys for alle». Alle i teamet kan
   avlyse, ikke bare admin. Møtet står overstreket med «Avlyst» den dagen, ingen får påminnelse
   (heller ikke på låst skjerm), og det kommer «🚫 Avlyst: Fagmøte · man 4. jan kl. 14:00» i chatten.
+  Avkryssingen «Si fra i chatten» er på som standard (Rikard 31. des); uten den lagres `quiet`, og
+  «Møtet går likevel» sier heller ikke fra.
   «Møtet går likevel» angrer og sier fra i chatten. Alle kan angre. Andre uker er som vanlig.
   Lagres i `meetingCancels`; har noen flyttet møtet («Endre for meg»), er deres dag samme uke også avlyst.
 - **Poliklinikk og andre egne faste avtaler:** «Avlys denne dagen» gjelder bare min plan, bare den

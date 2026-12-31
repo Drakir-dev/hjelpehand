@@ -99,6 +99,20 @@ describe('fravær', () => {
   });
 });
 
+describe('fravær uten melding i chatten (31. des)', () => {
+  it('vises ikke i tidslinja og gir ikke ulest', () => {
+    const items = timeline([], [abs({ quiet: true }), abs({ id: 'a2' })]);
+    expect(items.map((i) => i.type === 'abs' && i.abs.id)).toEqual(['a2']);
+    expect(unreadCount(items, 'meg', 0)).toBe(1);
+  });
+
+  it('syk vises alltid, også om feltet skulle stå der', () => {
+    const d = { uid: 'ola', name: 'Ola', from: TUE, to: TUE, quiet: true };
+    expect(toAbsence('x', { ...d, kind: 'syk' })?.quiet).toBeUndefined();
+    expect(toAbsence('x', { ...d, kind: 'fravaer', sub: 'ferie' })?.quiet).toBe(true);
+  });
+});
+
 describe('ferie, F1 og F2 (31. des)', () => {
   it('F1 og F2 beholder stor bokstav i setninger', () => {
     expect(absenceName(abs({ sub: 'f1' }))).toBe('F1');

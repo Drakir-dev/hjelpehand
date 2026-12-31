@@ -94,22 +94,23 @@ export function useMeetingCancels(team: string): MeetingCancel[] {
 
 type Who = { team: string; uid: string; name: string };
 
-/** «Avlys denne gangen»: gjelder hele teamet den dagen, med beskjed i chatten (Rikard 31. des). */
-export async function cancelMeeting(who: Who, m: Meeting, day: string) {
+/** «Avlys denne gangen»: gjelder hele teamet den dagen. `announce` = si fra i chatten (Rikard 31. des). */
+export async function cancelMeeting(who: Who, m: Meeting, day: string, announce: boolean) {
   await setDoc(doc(db, 'teams', who.team, 'meetingCancels', cancelId(m.id, day)), {
     meeting: m.id,
     day,
     uid: who.uid,
     name: who.name,
+    ...(announce ? {} : { quiet: true }),
     createdAt: serverTimestamp(),
   });
-  await sendChat(who, { text: cancelAnnouncement(m, day) }).catch(() => {});
+  if (announce) await sendChat(who, { text: cancelAnnouncement(m, day) }).catch(() => {});
 }
 
-/** «Møtet går likevel»: angrer avlysningen og sier fra i chatten. */
+/** «Møtet går likevel»: angrer avlysningen, og sier fra i chatten hvis avlysningen gjorde det. */
 export async function uncancelMeeting(who: Who, m: Meeting, c: MeetingCancel) {
   await removeCancel(who.team, c.id);
-  await sendChat(who, { text: uncancelAnnouncement(m, c.day) }).catch(() => {});
+  if (!c.quiet) await sendChat(who, { text: uncancelAnnouncement(m, c.day) }).catch(() => {});
 }
 
 export function removeCancel(team: string, id: string) {
