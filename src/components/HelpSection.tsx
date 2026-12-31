@@ -13,7 +13,6 @@ import {
   MAX_NOTE_LENGTH,
   ASK_NOTE_KINDS,
   NOT_BUSY_KINDS,
-  OFFER_KINDS,
   PATIENT_COUNTS,
   helpKindName,
   leftText,
@@ -42,6 +41,7 @@ import { canTakeNow, shownCount, takersText, tookAt } from '@/lib/requestTypes';
 import { markDipsChecked } from '@/lib/dipsStore';
 import { notifyPush } from '@/lib/push';
 import { privacyProblem } from '@/lib/privacy';
+import { quoted } from '@/lib/quote';
 import { ago } from '@/lib/time';
 import { osloClock, shownStatus } from '@/lib/workDay';
 import { badgeLive, badgeSince, isOffer, OFFER_TTL_MIN, offerLive } from '@/lib/offers';
@@ -204,23 +204,28 @@ export function HelpSection({
   // Ett skriv per endring. Gjelder også gamle tilbud uten antall og tilbud til én bestemt.
   const myCanTakeNow = canTakeNow(me.canTake, uid, requests);
   function closeMyOffers() {
-    for (const r of requests) {
-      if (r.fromUid === uid && OFFER_KINDS.includes(r.kind) && r.state !== 'closed') {
-        closeRequest(team, r.id).catch(() => {});
-      }
-    }
+    return Promise.all(myOffers.map((r) => closeRequest(team, r.id)));
   }
   // Tilbudet mitt utløper (Rikard 14. des): etter OFFER_TTL_MIN minutter, eller når jeg ikke lenger
   // er Ledig. Da avsluttes tilbudene og merket fjernes, ett skriv hver (ikke i løkke: etterpå er
   // det ingenting igjen å rydde).
   const myFree = shownStatus(me, now) === 'ledig';
-  const hasMyOffer = requests.some((r) => r.fromUid === uid && isOffer(r) && r.state !== 'closed');
+  const myOffers = requests.filter((r) => r.fromUid === uid && isOffer(r) && r.state !== 'closed');
+  const hasMyOffer = myOffers.length > 0;
+  // Det nyeste tilbudet mitt vises i ett eget kort, sammen med merket ved navnet (Rikard 31. des).
+  const myOffer = [...myOffers].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()).pop();
+  const myAsk = splitRequests(
+    requests.filter((r) => !isOffer(r)),
+    uid,
+  ).mine;
+  /** Tilbyr jeg hjelp nå? Et tilbud der alt er tatt teller ikke, så jeg kan tilby på nytt. */
+  const offering = !!me.canTake || !!me.canHelp || myOffer?.state === 'open';
   const myOfferStale =
     (!!me.canTake || !!me.canHelp || hasMyOffer) &&
     !badgeLive(myFree, uid, me.updatedAt, requests, now);
   useEffect(() => {
     if (!myOfferStale) return;
-    closeMyOffers();
+    closeMyOffers().catch(() => {});
     if (me.canTake || me.canHelp) onClearCanHelp().catch(() => {});
     // Bare overgangen til «utløpt» skal styre.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -497,19 +502,15 @@ export function HelpSection({
         <Text style={styles.bigLine}>
           {r.helperNames.length > 0
             ? takenLine(r)
-            : r.kind === 'kapasitet'
-              ? 'Du tilbyr å ta pasienter'
-              : r.kind === 'kanhjelpe'
-                ? 'Du tilbyr hjelp'
-                : r.kind === 'dips'
-                  ? 'Du har meldt fra om nye i DIPS'
-                  : 'Du ber om hjelp'}
+            : r.kind === 'dips'
+              ? 'Du har meldt fra om nye i DIPS'
+              : 'Du ber om hjelp'}
         </Text>
         <Text style={styles.detail}>
           {helpKindName(r.kind, r.count, r.helpersNeeded)} · {placeName(r.place)} ·{' '}
           {ago(r.createdAt, now)}
         </Text>
-        {r.note && <Text style={styles.note}>«{r.note}»</Text>}
+        {r.note && <Text style={styles.note}>{quoted(r.note)}</Text>}
         {r.toName && <Text style={styles.tag}>Spurt direkte: {r.toName}</Text>}
         {r.notifyAll && <Text style={styles.tag}>Varslet alle på jobb</Text>}
         {!done && (
@@ -520,11 +521,9 @@ export function HelpSection({
                 : `Venter på ${missing} til …`
               : r.toName
                 ? `Venter på svar fra ${r.toName} …`
-                : r.kind === 'kanhjelpe'
-                  ? 'Kollegene kan trykke «Ja, trenger hjelp» og spørre deg direkte.'
-                  : anyoneFree || r.notifyAll
-                    ? 'Venter på svar …'
-                    : 'Ingen er ledig akkurat nå, men alle på jobb ser forespørselen.'}
+                : anyoneFree || r.notifyAll
+                  ? 'Venter på svar …'
+                  : 'Ingen er ledig akkurat nå, men alle på jobb ser forespørselen.'}
           </Text>
         )}
         {helperCalls(r)}
@@ -563,7 +562,7 @@ export function HelpSection({
     setOfferForm(null);
     run('kapasitet', async () => {
       // Nytt tilbud: gamle avsluttes, så de ikke trekker merket ned igjen.
-      closeMyOffers();
+      closeMyOffers().catch(() => {});
       // Å tilby hjelp betyr at jeg er Ledig (tilbudet gjelder bare da; Rikard 14. des).
       if (!myFree) await onSetStatus('ledig');
       if (form.count) await onSetCanTake(form.count);
@@ -577,89 +576,113 @@ export function HelpSection({
    * Ett skjema: frivillig antall pasienter og frivillig kort tekst, så «Varsle alle på jobb»
    * eller bare merket ved navnet.
    */
-  function capacityCard() {
-    if (offerForm) {
-      const f = offerForm;
-      const problem = privacyProblem(f.note);
-      return (
-        <View style={[styles.card, styles.cardChoose]}>
-          <View style={styles.nameRow}>
-            <Icon name="hand" color={colors.green} />
-            <Text style={[styles.bigLine, styles.flex]}>Jeg kan hjelpe</Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setOfferForm(null)}
-              style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
-              <Text style={styles.linkText}>Avbryt</Text>
-            </Pressable>
-          </View>
-          {numberRow(
-            'Kan du ta pasienter? Velg antall (frivillig). Bare antall, aldri hvem.',
-            PATIENT_COUNTS,
-            f.count,
-            (n) => setOfferForm({ ...f, count: f.count === n ? undefined : n }),
-            (n) => (n === 1 ? 'Kan ta 1 pasient' : `Kan ta ${n} pasienter`),
-          )}
-          <TextInput
-            style={styles.input}
-            value={f.note}
-            onChangeText={(t) => setOfferForm({ ...f, note: t })}
-            placeholder="Hva kan du hjelpe med? (frivillig)"
-            placeholderTextColor={colors.muted}
-            maxLength={MAX_NOTE_LENGTH}
-          />
-          <Text style={[styles.offerHint, problem && styles.offerHintProblem]} aria-live="polite">
-            {problem ?? 'F.eks. «Har tid til forflytning til 11». Ikke skriv pasientinformasjon.'}
-          </Text>
-          <BigButton
-            title="Varsle alle på jobb"
-            disabled={!!problem}
-            busy={busy === 'kapasitet'}
-            onPress={() => saveOffer(f, true)}
-          />
+  function offerFormCard(f: { count?: number; note: string }) {
+    const problem = privacyProblem(f.note);
+    return (
+      <View style={[styles.card, styles.cardChoose]}>
+        <View style={styles.nameRow}>
+          <Icon name="hand" color={colors.green} />
+          <Text style={[styles.bigLine, styles.flex]}>Jeg kan hjelpe</Text>
           <Pressable
             accessibilityRole="button"
-            disabled={!!problem}
-            onPress={() => saveOffer(f, false)}
+            onPress={() => setOfferForm(null)}
             style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
-            <Text style={styles.linkText}>Bare vis det ved navnet mitt</Text>
+            <Text style={styles.linkText}>Avbryt</Text>
           </Pressable>
         </View>
-      );
-    }
-    if (!me.canTake && !me.canHelp) {
-      // Samme hvite ramme som «Be om hjelp»-flisene, så Hjem ser helhetlig ut (Rikard 11. des).
-      return (
-        <View style={styles.tileCard}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setOfferForm({ note: '' })}
-            style={({ pressed }) => [styles.offerButton, pressed && styles.kindPressed]}>
-            <View style={styles.offerIcon}>
-              <Icon name="hand" color={colors.greenSolid} size={20} />
-            </View>
-            <View style={styles.flex}>
-              <Text style={styles.offerText}>Jeg kan hjelpe</Text>
-              <Text style={styles.offerSub}>Vis kollegene at du har tid</Text>
-            </View>
-            <Text style={styles.offerArrow}>›</Text>
-          </Pressable>
-        </View>
-      );
-    }
+        {numberRow(
+          'Kan du ta pasienter? Velg antall (frivillig). Bare antall, aldri hvem.',
+          PATIENT_COUNTS,
+          f.count,
+          (n) => setOfferForm({ ...f, count: f.count === n ? undefined : n }),
+          (n) => (n === 1 ? 'Kan ta 1 pasient' : `Kan ta ${n} pasienter`),
+        )}
+        <TextInput
+          style={styles.input}
+          value={f.note}
+          onChangeText={(t) => setOfferForm({ ...f, note: t })}
+          placeholder="Hva kan du hjelpe med? (frivillig)"
+          placeholderTextColor={colors.muted}
+          maxLength={MAX_NOTE_LENGTH}
+        />
+        <Text style={[styles.offerHint, problem && styles.offerHintProblem]} aria-live="polite">
+          {problem ?? 'F.eks. «Har tid til forflytning til 11». Ikke skriv pasientinformasjon.'}
+        </Text>
+        <BigButton
+          title="Varsle alle på jobb"
+          disabled={!!problem}
+          busy={busy === 'kapasitet'}
+          onPress={() => saveOffer(f, true)}
+        />
+        <Pressable
+          accessibilityRole="button"
+          disabled={!!problem}
+          onPress={() => saveOffer(f, false)}
+          style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
+          <Text style={styles.linkText}>Bare vis det ved navnet mitt</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  /** Knappen «Jeg kan hjelpe» i «Tilby hjelp». */
+  function offerButton() {
+    // Samme hvite ramme som «Be om hjelp»-flisene, så Hjem ser helhetlig ut (Rikard 11. des).
+    return (
+      <View style={styles.tileCard}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setOfferForm({ note: '' })}
+          style={({ pressed }) => [styles.offerButton, pressed && styles.kindPressed]}>
+          <View style={styles.offerIcon}>
+            <Icon name="hand" color={colors.greenSolid} size={20} />
+          </View>
+          <View style={styles.flex}>
+            <Text style={styles.offerText}>Jeg kan hjelpe</Text>
+            <Text style={styles.offerSub}>Vis kollegene at du har tid</Text>
+          </View>
+          <Text style={styles.offerArrow}>›</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  /**
+   * Ett kompakt kort for tilbudet mitt (Rikard 31. des: «litt repeterende info»). Før sto
+   * tilbudet og merket ved navnet i hvert sitt kort, med hver sin avslutt-knapp.
+   */
+  function myOfferCard() {
+    const r = myOffer;
+    const count = r ? shownCount(r) : me.canTake;
+    const taken = !!r && r.helperNames.length > 0;
+    const done = r?.state === 'accepted';
+    const until = osloClock(
+      new Date(badgeSince(uid, me.updatedAt, requests).getTime() + OFFER_TTL_MIN * 60_000),
+    );
+    const seenBy = r?.toName
+      ? `Spurt direkte: ${r.toName}`
+      : r
+        ? 'Varslet alle på jobb'
+        : 'Vises ved navnet ditt';
     return (
       <View style={[styles.card, styles.cardOffer]}>
+        {r && helperFaces(r)}
         <Text style={styles.bigLine}>
-          Du viser:{' '}
-          {me.canTake ? helpKindName('kapasitet', me.canTake).toLowerCase() : 'kan hjelpe'}
+          {r && taken
+            ? takenLine(r)
+            : count
+              ? `Du tilbyr å ta ${patients(count)}`
+              : 'Du tilbyr hjelp'}
         </Text>
-        <Text style={styles.detail}>
-          Kollegene ser det ved navnet ditt til kl.{' '}
-          {osloClock(
-            new Date(badgeSince(uid, me.updatedAt, requests).getTime() + OFFER_TTL_MIN * 60_000),
-          )}
-          , eller til du ikke er Ledig.
-        </Text>
+        {r?.note && <Text style={styles.note}>{quoted(r.note)}</Text>}
+        {!done && (
+          <Text style={styles.detail}>
+            {r && taken ? leftText(r.kind, r.left) : seenBy} · til kl. {until}
+          </Text>
+        )}
+        {r && helperCalls(r)}
+        {/* «Svar» bare når det er noen å svare. */}
+        {r && (taken || r.replies.length > 0) && replies(r)}
         {!mine && (
           <BigButton
             title="Varsle alle på jobb"
@@ -668,23 +691,31 @@ export function HelpSection({
           />
         )}
         <View style={styles.nameRow}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setOfferForm({ count: me.canTake, note: '' })}
-            style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
-            <Text style={styles.linkText}>Endre</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() =>
-              run('kan-ta', () => (me.canTake ? onSetCanTake(null) : onSetCanHelp(false)))
-            }
-            style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
-            <Text style={styles.linkText}>Fjern</Text>
-          </Pressable>
+          {!taken && !r?.toUid && (
+            <View style={styles.flex}>
+              <BigButton
+                title="Endre"
+                variant="secondary"
+                onPress={() => setOfferForm({ count, note: r?.note ?? '' })}
+              />
+            </View>
+          )}
+          <View style={styles.flex}>
+            <BigButton
+              title="Avslutt"
+              variant="secondary"
+              busy={busy === 'slutt-tilbud'}
+              onPress={() => run('slutt-tilbud', endOffer)}
+            />
+          </View>
         </View>
       </View>
     );
+  }
+
+  /** «Avslutt»: tilbudet forsvinner for kollegene, og merket ved navnet fjernes samtidig. */
+  async function endOffer() {
+    await Promise.all([closeMyOffers(), me.canTake || me.canHelp ? onClearCanHelp() : null]);
   }
 
   function confirmCard(c: Confirm) {
@@ -1164,7 +1195,11 @@ export function HelpSection({
         </View>
       )}
 
-      {mine && myRequest(mine)}
+      {myAsk && myRequest(myAsk)}
+      {/* Ett kort for tilbudet mitt, og det samme kortet blir skjemaet når jeg trykker «Endre». */}
+      {offering && offerForm
+        ? offerFormCard(offerForm)
+        : (myOffer || (offering && !offDuty && !confirm && !askTarget)) && myOfferCard()}
 
       {helping.map((r) => {
         const others = r.helperNames.filter((_, i) => r.helperUids[i] !== uid);
@@ -1186,7 +1221,7 @@ export function HelpSection({
             <Text style={styles.detail}>
               {took ? placeName(r.place) : `${kindText(r)} · ${placeName(r.place)}`}
             </Text>
-            {r.note && <Text style={styles.note}>«{r.note}»</Text>}
+            {r.note && <Text style={styles.note}>{quoted(r.note)}</Text>}
             {others.length > 0 && (
               <Text style={styles.detail}>
                 {partial(r) ? 'Også: ' : 'Sammen med '}
@@ -1335,7 +1370,7 @@ export function HelpSection({
                   {placeName(r.place)} · {ago(r.createdAt, now)}
                 </Text>
               </View>
-              {r.note && <Text style={styles.note}>«{r.note}»</Text>}
+              {r.note && <Text style={styles.note}>{quoted(r.note)}</Text>}
               {r.helperNames.length > 0 && (
                 <View style={styles.nameRow}>
                   {r.helperUids.map((u, i) => face(u, r.helperNames[i] ?? '?', 28))}
@@ -1462,12 +1497,12 @@ export function HelpSection({
       )}
 
       {/* «Tilby hjelp» over «Be om hjelp» (skisse F, Rikard 10. des). */}
-      {!offDuty && !confirm && !askTarget && (
+      {!offDuty && !confirm && !askTarget && !offering && (
         <View style={styles.askBox}>
           <Text style={styles.heading} accessibilityRole="header">
             Tilby hjelp
           </Text>
-          {capacityCard()}
+          {offerForm ? offerFormCard(offerForm) : offerButton()}
         </View>
       )}
 
