@@ -37,6 +37,12 @@ export type PlanItem = {
   meeting?: string;
   /** Dager (YYYY-MM-DD) avtalen ikke gjelder, f.eks. når man har endret teammøtet bare den dagen. */
   except?: string[];
+  /**
+   * Dager (YYYY-MM-DD) avtalen er avlyst (Rikard 31. des). Som `except`: ingen påminnelse og ikke
+   * ved navnet, men planen viser den overstreket. Lagres på egne faste avtaler; på teammøter
+   * fylles den ut fra `meetingCancels` (`withCancels` i meetings.ts).
+   */
+  cancelled?: string[];
 };
 
 /** Lengste tittel på en avtale. */
@@ -153,6 +159,27 @@ export function dateText(workDay: string, today: string): string {
 }
 
 export function occursOn(item: PlanItem, workDay: string): boolean {
+  return !item.cancelled?.includes(workDay) && scheduledOn(item, workDay);
+}
+
+/** Skulle avtalen vært denne dagen, men er avlyst? Vises overstreket i planen. */
+export function isCancelledOn(item: PlanItem, workDay: string): boolean {
+  return !!item.cancelled?.includes(workDay) && scheduledOn(item, workDay);
+}
+
+/** Avlyste dager etter at `day` er avlyst (`on`) eller angret. Dager som er passert, glemmes. */
+export function toggleCancelled(
+  list: string[] | undefined,
+  day: string,
+  on: boolean,
+  today: string,
+): string[] {
+  const rest = (list ?? []).filter((d) => d >= today && d !== day);
+  return on ? [...rest, day].sort() : rest;
+}
+
+/** Hører avtalen til denne dagen, avlyst eller ikke? */
+function scheduledOn(item: PlanItem, workDay: string): boolean {
   if (item.except?.includes(workDay)) return false;
   if (item.repeat === 'once') return item.date === workDay;
   const wd = weekdayOf(workDay);
@@ -269,6 +296,9 @@ export function toPlanItem(id: string, d: Record<string, unknown>): PlanItem | n
   }
   const repeat = d.repeat as Repeat;
   if (!['once', 'weekly', 'weekdays'].includes(repeat)) return null;
+  const cancelled = Array.isArray(d.cancelled)
+    ? d.cancelled.filter((x): x is string => typeof x === 'string')
+    : [];
   return {
     id,
     uid: d.uid,
@@ -282,6 +312,7 @@ export function toPlanItem(id: string, d: Record<string, unknown>): PlanItem | n
     remind: typeof d.remind === 'number' ? d.remind : undefined,
     clinic: typeof d.clinic === 'string' ? d.clinic : undefined,
     title: typeof d.title === 'string' && d.title.trim() ? d.title : undefined,
+    ...(cancelled.length ? { cancelled } : {}),
   };
 }
 

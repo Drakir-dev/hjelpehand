@@ -106,7 +106,7 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 - Gamle egne kopier (lagt inn fra «Faste møter og poliklinikker» før 11. des) som er helt like
   møtet, slettes når Plan åpnes. Endrede kopier blir stående som egen versjon.
 - Ikke bygget (kan foreslås): varsel i chatten når admin endrer et møte, møter flere dager i uka
-  (lag ett møte per dag), «ikke denne gangen» uten å endre tid.
+  (lag ett møte per dag).
 
 ## Faste i «+ Legg til» (Rikard 13. des)
 - Det egne kortet «Faste møter og poliklinikker» nederst i Plan er fjernet. Lista ligger nå i
@@ -114,3 +114,15 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   Samme funksjon som før: velg dager og rom, «Legg inn … hver mandag». Skjemaet lukkes etterpå.
   Vises bare for nye avtaler (ikke ved Endre). Lista kommer fortsatt fra `src/config/clinics.ts`
   og skjules helt hvis den er tom (andre sektorer).
+
+## Avlys én dag (Rikard 31. des)
+- **Fast teammøte:** trykk på møtet → «Avlys denne gangen» → «Ja, avlys for alle». Alle i teamet kan
+  avlyse, ikke bare admin. Møtet står overstreket med «Avlyst» den dagen, ingen får påminnelse
+  (heller ikke på låst skjerm), og det kommer «🚫 Avlyst: Fagmøte · man 4. jan kl. 14:00» i chatten.
+  «Møtet går likevel» angrer og sier fra i chatten. Alle kan angre. Andre uker er som vanlig.
+  Lagres i `meetingCancels`; har noen flyttet møtet («Endre for meg»), er deres dag samme uke også avlyst.
+- **Poliklinikk og andre egne faste avtaler:** «Avlys denne dagen» gjelder bare min plan, bare den
+  dagen (`cancelled` på avtalen). «Angre avlysning» tar den tilbake. Ingen melding i chatten
+  (Claudes valg, siden planen er personlig). Knappen som sletter hele serien heter nå «Fjern alle».
+- Logikk: `occursOn` er usann på avlyste dager, så påminnelser, tallet i bunnmenyen og teksten ved navnet
+  følger med av seg selv. `isCancelledOn` brukes bare for å vise dagen overstreket.

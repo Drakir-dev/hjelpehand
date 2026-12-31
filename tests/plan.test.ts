@@ -13,11 +13,13 @@ import {
   PLAN_STARTS,
   eventKey,
   expiredItems,
+  isCancelledOn,
   isDoneFor,
   itemsForDay,
   planEvents,
   repeatText,
   statusFor,
+  toggleCancelled,
   toPlanItem,
   weekdayOf,
   type PlanItem,
@@ -198,5 +200,48 @@ describe('isDoneFor', () => {
   });
   it('avtale som ikke har startet er ikke ferdig', () => {
     expect(isDoneFor({ start: 23 * 60, minutes: 30 }, at('20:00'))).toBe(false);
+  });
+});
+
+describe('avlys én dag av en fast avtale (Rikard 31. des)', () => {
+  const NESTE_TUE = '2026-12-15';
+  const klinikk = item({
+    type: 'poliklinikk',
+    clinic: 'orttek',
+    repeat: 'weekly',
+    weekday: 2,
+    date: undefined,
+    cancelled: [TUE],
+  });
+
+  it('gjelder ikke den dagen, men uka etter er som vanlig', () => {
+    expect(itemsForDay([klinikk], TUE)).toEqual([]);
+    expect(itemsForDay([klinikk], NESTE_TUE)).toEqual([klinikk]);
+  });
+
+  it('kan vises som avlyst bare den dagen den skulle vært', () => {
+    expect(isCancelledOn(klinikk, TUE)).toBe(true);
+    expect(isCancelledOn(klinikk, NESTE_TUE)).toBe(false);
+    expect(isCancelledOn({ ...klinikk, weekday: 3 }, TUE)).toBe(false);
+  });
+
+  it('gir ingen påminnelse og vises ikke ved navnet', () => {
+    const none = new Set<string>();
+    expect(planEvents([klinikk], TUE, 9 * 60 - 5, none, none)).toEqual([]);
+    expect(activeItem([klinikk], TUE, 9 * 60 + 5)).toBeNull();
+    expect(restOfDayLines([klinikk], TUE, 8 * 60)).toEqual([]);
+  });
+
+  it('avlyser og angrer, og glemmer dager som er passert', () => {
+    expect(toggleCancelled(undefined, TUE, true, TUE)).toEqual([TUE]);
+    expect(toggleCancelled([TUE], NESTE_TUE, true, '2026-12-09')).toEqual([NESTE_TUE]);
+    expect(toggleCancelled([TUE], TUE, true, TUE)).toEqual([TUE]);
+    expect(toggleCancelled([TUE, NESTE_TUE], TUE, false, TUE)).toEqual([NESTE_TUE]);
+  });
+
+  it('leses fra databasen', () => {
+    const d = { uid: 'meg', type: 'mote', start: 540, minutes: 60, repeat: 'weekly', weekday: 2 };
+    expect(toPlanItem('x', { ...d, cancelled: [TUE, 5] })?.cancelled).toEqual([TUE]);
+    expect(toPlanItem('x', d)?.cancelled).toBeUndefined();
   });
 });

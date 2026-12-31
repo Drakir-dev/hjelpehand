@@ -1,6 +1,7 @@
 // Faste teammøter i Firestore (Rikard 11. des). Logikken ligger i meetings.ts.
 // Møter: `teams/{team}/meetings/{id}` (bare admin skriver). «Jeg deltar ikke»:
-// `teams/{team}/meetingSkips/{uid}_{møte}`. Begge er små, så vi lytter på alt.
+// `teams/{team}/meetingSkips/{uid}_{møte}`. «Avlys denne gangen»:
+// `teams/{team}/meetingCancels/{møte}_{dag}`. Alle er små, så vi lytter på alt.
 import {
   collection,
   deleteDoc,
@@ -15,15 +16,21 @@ import {
 import { useEffect, useState } from 'react';
 
 import { DEFAULT_MEETINGS } from '../config/meetings';
+import { sendChat } from './chatStore';
 import { reportListenError } from './connection';
 import { db } from './firebaseApp';
 import {
+  cancelAnnouncement,
+  cancelId,
   newMeetingId,
   skipId,
   sortMeetings,
+  toCancel,
   toMeeting,
   toSkip,
+  uncancelAnnouncement,
   type Meeting,
+  type MeetingCancel,
   type MeetingSkip,
 } from './meetings';
 
@@ -63,6 +70,50 @@ export function useMeetingSkips(team: string): MeetingSkip[] {
     [team],
   );
   return list;
+}
+
+/** Avlyste teammøter (få dokumenter, gamle slettes). */
+export function useMeetingCancels(team: string): MeetingCancel[] {
+  const [list, setList] = useState<MeetingCancel[]>([]);
+  useEffect(
+    () =>
+      onSnapshot(
+        collection(db, 'teams', team, 'meetingCancels'),
+        (snap) =>
+          setList(
+            snap.docs
+              .map((d) => toCancel(d.id, d.data()))
+              .filter((c): c is MeetingCancel => c !== null),
+          ),
+        reportListenError,
+      ),
+    [team],
+  );
+  return list;
+}
+
+type Who = { team: string; uid: string; name: string };
+
+/** «Avlys denne gangen»: gjelder hele teamet den dagen, med beskjed i chatten (Rikard 31. des). */
+export async function cancelMeeting(who: Who, m: Meeting, day: string) {
+  await setDoc(doc(db, 'teams', who.team, 'meetingCancels', cancelId(m.id, day)), {
+    meeting: m.id,
+    day,
+    uid: who.uid,
+    name: who.name,
+    createdAt: serverTimestamp(),
+  });
+  await sendChat(who, { text: cancelAnnouncement(m, day) }).catch(() => {});
+}
+
+/** «Møtet går likevel»: angrer avlysningen og sier fra i chatten. */
+export async function uncancelMeeting(who: Who, m: Meeting, c: MeetingCancel) {
+  await removeCancel(who.team, c.id);
+  await sendChat(who, { text: uncancelAnnouncement(m, c.day) }).catch(() => {});
+}
+
+export function removeCancel(team: string, id: string) {
+  return deleteDoc(doc(db, 'teams', team, 'meetingCancels', id));
 }
 
 export type MeetingInput = Omit<Meeting, 'id'>;

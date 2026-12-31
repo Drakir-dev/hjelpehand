@@ -75,6 +75,8 @@ det ikke viser pasienter eller pasientinfo, og trykk Send. Bildet slettes etter 
 hvor lenge, hvilke dager, sted). Du får påminnelse 10 min før (også på låst skjerm hvis du har
 slått på varsler), og når det starter foreslår appen
 «Sett meg Opptatt på Møterom». Kollegene ser «Møte til 10:00» ved navnet ditt.
+**Avlyst?** Trykk på avtalen. **Avlys denne dagen** tar bort én dag av en fast poliklinikk i din plan. **Avlys
+denne gangen** på et teammøte gjelder hele teamet, som får beskjed i chatten. Begge kan angres.
 
 **Kolleger:** nederst ser du alle. Fanene **Alle**, **Ledige** og **Min post**. Trykk **Spør** for å
 spørre én bestemt kollega direkte (også om de er opptatt), eller tilby å ta pasienter for dem. 📞 ringer kollegaen (hvis de har lagt inn nummer under ⚙).

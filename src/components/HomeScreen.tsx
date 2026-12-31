@@ -72,8 +72,15 @@ import type { Membership } from '@/lib/team';
 import { useNow } from '@/lib/useNow';
 import { activeItem, busyText, isDoneFor, itemsForDay, restOfDayLines } from '@/lib/plan';
 import { useTeamPlan } from '@/lib/planStore';
-import { withMeetings } from '@/lib/meetings';
-import { skipMeeting, unskipMeeting, useMeetingSkips, useTeamMeetings } from '@/lib/meetingStore';
+import { expiredCancels, withCancels, withMeetings } from '@/lib/meetings';
+import {
+  removeCancel,
+  skipMeeting,
+  unskipMeeting,
+  useMeetingCancels,
+  useMeetingSkips,
+  useTeamMeetings,
+} from '@/lib/meetingStore';
 import { needsDailyReset, onDutyToday, osloMinutes, shownStatus, workDayFor } from '@/lib/workDay';
 import { setErrorReporter } from '@/lib/errorReporter';
 import { tapFeedback } from '@/lib/haptics';
@@ -118,7 +125,12 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
   const meetings = useTeamMeetings(team);
   const meetingSkips = useMeetingSkips(team);
   const ownPlan = useTeamPlan(team);
-  const plan = withMeetings(ownPlan, meetings, [uid, ...members.map((m) => m.uid)], meetingSkips);
+  // Avlyste teammøter (Rikard 31. des) gir ingen påminnelse og vises overstreket i planen.
+  const meetingCancels = useMeetingCancels(team);
+  const plan = withCancels(
+    withMeetings(ownPlan, meetings, [uid, ...members.map((m) => m.uid)], meetingSkips),
+    meetingCancels,
+  );
   const myPlan = plan.filter((i) => i.uid === uid);
   const mySkipped = new Set(meetingSkips.filter((s) => s.uid === uid).map((s) => s.meeting));
   const onSkipMeeting = (id: string, skip: boolean) =>
@@ -137,6 +149,14 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
     for (const e of expiredEvents(events, today))
       if (e.uid === uid || membership.isAdmin) removeEvent(team, e.id).catch(() => {});
   }, [events, today, uid, membership.isAdmin, team]);
+  // Avlysninger fra tidligere uker slettes på samme måte.
+  const cancelsCleaned = useRef(false);
+  useEffect(() => {
+    if (cancelsCleaned.current || meetingCancels.length === 0) return;
+    cancelsCleaned.current = true;
+    for (const c of expiredCancels(meetingCancels, today))
+      if (c.uid === uid || membership.isAdmin) removeCancel(team, c.id).catch(() => {});
+  }, [meetingCancels, today, uid, membership.isAdmin, team]);
   // Teamchat: lytter bare på denne måneden (én lesing per ny melding) for tallet på 💬.
   const chatMsgs = useChatMonths(team, [monthOf(today)]);
   const absences = useAbsences(team);
@@ -407,6 +427,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
               items={myPlan}
               meetings={meetings}
               onSkipMeeting={onSkipMeeting}
+              cancels={meetingCancels}
               places={places}
               today={today}
               myPlace={me.place}

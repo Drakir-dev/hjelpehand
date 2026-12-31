@@ -37,6 +37,7 @@ import {
   durationText,
   hasPlace,
   expiredItems,
+  isCancelledOn,
   isDoneFor,
   occursOn,
   repeatText,
@@ -47,8 +48,15 @@ import {
   type Repeat,
 } from '@/lib/plan';
 import { CLINICS, toMinutes, type Clinic } from '@/config/clinics';
-import { addPlanItem, removePlanItem, updatePlanItem } from '@/lib/planStore';
-import { replacesMeeting, sameAsMeetingCopies, type Meeting } from '@/lib/meetings';
+import { addPlanItem, cancelPlanDay, removePlanItem, updatePlanItem } from '@/lib/planStore';
+import {
+  cancelFor,
+  replacesMeeting,
+  sameAsMeetingCopies,
+  type Meeting,
+  type MeetingCancel,
+} from '@/lib/meetings';
+import { cancelMeeting, uncancelMeeting } from '@/lib/meetingStore';
 import { placeNameFrom, type Place } from '@/lib/places';
 import { splitRoom, withRoom } from '@/config/places';
 import { RANGE_DAYS_AHEAD } from '@/lib/dateRange';
@@ -66,6 +74,8 @@ type Props = {
   meetings?: Meeting[];
   /** «Jeg deltar ikke» på et fast teammøte. */
   onSkipMeeting?: (meetingId: string, skip: boolean) => Promise<void>;
+  /** Teammøter som er avlyst én dag (Rikard 31. des). */
+  cancels?: MeetingCancel[];
   places: Place[];
   /** Dagens arbeidsdag (YYYY-MM-DD). */
   today: string;
@@ -141,6 +151,7 @@ export function PlanPanel({
   items,
   meetings = [],
   onSkipMeeting,
+  cancels = [],
   places,
   today,
   myPlace,
@@ -181,6 +192,8 @@ export function PlanPanel({
   const [showHelp, setShowHelp] = useState(false);
   /** Avtalen som er trykket på (viser «Fjern»). */
   const [picked, setPicked] = useState<string | null>(null);
+  /** «Avlys denne gangen» er trykket og venter på «Ja» (gjelder hele teamet, så vi spør først). */
+  const [askCancel, setAskCancel] = useState(false);
   /** Uka og dagen som vises i ukestripa (skisse A, Rikard 11. des). */
   const thisMonday = mondayOf(today);
   const [monday, setMonday] = useState(thisMonday);
@@ -219,7 +232,7 @@ export function PlanPanel({
   const week = [0, 1, 2, 3, 4, 5, 6].map((n) => addDays(monday, n));
   const day = week.includes(pickedDay) ? pickedDay : monday === thisMonday ? today : monday;
   const itemsOn = (d: string) =>
-    items.filter((i) => occursOn(i, d)).sort((a, b) => a.start - b.start);
+    items.filter((i) => occursOn(i, d) || isCancelledOn(i, d)).sort((a, b) => a.start - b.start);
   const allDay = itemsOn(day);
   // Ferdige avtaler skjules 30 min etter slutt (Rikard 10. des); bare visning, ingenting slettes.
   const shown = day === today ? allDay.filter((i) => !isDoneFor(i, now)) : allDay;
@@ -227,7 +240,9 @@ export function PlanPanel({
   const teamOn = (d: string) => teamDay?.(d) ?? [];
   const dotsFor = (d: string) => [
     ...new Set([
-      ...itemsOn(d).map((i) => TAG_COLORS[i.type].fg),
+      ...itemsOn(d)
+        .filter((i) => occursOn(i, d))
+        .map((i) => TAG_COLORS[i.type].fg),
       // Teamets prikker (ikke faste møter, de kommer hver uke).
       ...teamOn(d)
         .filter((e) => e.type !== 'fixed')
@@ -349,12 +364,14 @@ export function PlanPanel({
     const dim = e.type === 'fixed';
     const sub = when ?? (dim ? p.sub.split(' · ')[0] : p.sub);
     const open = teamPicked === e.key;
+    const off =
+      e.type === 'fixed' && cancels.some((c) => c.meeting === e.meeting.id && c.day === day);
     return (
       <View key={e.key} style={[styles.item, open && styles.itemOpen]}>
         <Pressable
           accessibilityRole="button"
           aria-expanded={open}
-          accessibilityLabel={`Team: ${p.title}. ${sub}.`}
+          accessibilityLabel={`Team: ${p.title}. ${sub}.${off ? ' Avlyst.' : ''}`}
           onPress={() => setTeamPicked(open ? null : e.key)}
           style={({ pressed }) => [styles.itemRow, pressed && styles.pressed]}>
           {when === undefined && (
@@ -367,8 +384,11 @@ export function PlanPanel({
           )}
           <View style={[styles.stripe, { backgroundColor: TEAM_TONE[entryTone(e)] }]} />
           <View style={styles.flex}>
-            <Text style={[styles.itemName, dim && styles.dimText]}>{p.title}</Text>
+            <Text style={[styles.itemName, dim && styles.dimText, off && styles.struck]}>
+              {p.title}
+            </Text>
             <View style={styles.subRow}>
+              {off && <Text style={styles.offTag}>Avlyst</Text>}
               {when === undefined && <Text style={styles.teamTag}>Team</Text>}
               {/* Faste møter: bare tiden, så linja ikke kuttes på smal skjerm. */}
               {sub !== '' && (
@@ -408,6 +428,42 @@ export function PlanPanel({
     );
   }
 
+  /** Teammøtet bak avtalen (også når det er min egen versjon). */
+  const meetingOf = (i: PlanItem) => meetings.find((m) => m.id === (i.meeting ?? i.clinic));
+
+  /** Avlyst dag (Rikard 31. des): hvem det gjelder, og angre. */
+  function cancelledActions(i: PlanItem) {
+    const c = cancelFor(i, day, cancels);
+    const m = meetingOf(i);
+    const canUndo = day >= today && (!c || !!m);
+    return (
+      <>
+        <Text style={[styles.itemSub, styles.meetingHint]}>
+          {c
+            ? `Avlyst for hele teamet av ${c.name}. Andre uker er møtet som vanlig.`
+            : `Avlyst bare denne dagen. ${repeatText(i)} ellers som vanlig.`}
+        </Text>
+        {canUndo && (
+          <View style={styles.itemActions}>
+            <Pressable
+              accessibilityRole="button"
+              disabled={busy === i.id}
+              onPress={() =>
+                run(i.id, () =>
+                  c && m ? uncancelMeeting(who, m, c) : cancelPlanDay(team, i, day, false, today),
+                )
+              }
+              style={({ pressed }) => [styles.editBtn, pressed && styles.pressed]}>
+              <Text style={styles.editText}>
+                {busy === i.id ? '…' : c ? 'Møtet går likevel' : 'Angre avlysning'}
+              </Text>
+            </Pressable>
+          </View>
+        )}
+      </>
+    );
+  }
+
   /** Skjemaet for eget fravær (Rikard 31. des: skal kunne legges inn fra Plan). */
   function newAwayForm(startDay: string) {
     return (
@@ -438,29 +494,39 @@ export function PlanPanel({
     if (draft?.editId === i.id) return <View key={i.id}>{form(draft)}</View>;
     const open = picked === i.id;
     const place = i.place ? placeNameFrom(places, i.place) : null;
+    const off = isCancelledOn(i, day);
     return (
       <View key={i.id} style={[styles.item, open && styles.itemOpen]}>
         <Pressable
           accessibilityRole="button"
           aria-expanded={open}
-          accessibilityLabel={`${clock(i.start)} til ${clock(i.start + i.minutes)} ${itemName(i)}${place ? `, ${place}` : ''}. Trykk for å fjerne.`}
-          onPress={() => setPicked(open ? null : i.id)}
+          accessibilityLabel={`${clock(i.start)} til ${clock(i.start + i.minutes)} ${itemName(i)}${place ? `, ${place}` : ''}.${off ? ' Avlyst.' : ''} Trykk for valg.`}
+          onPress={() => {
+            setAskCancel(false);
+            setPicked(open ? null : i.id);
+          }}
           style={({ pressed }) => [styles.itemRow, pressed && styles.pressed]}>
           <View style={styles.timeCol}>
-            <Text style={styles.timeStart}>{clock(i.start)}</Text>
+            <Text style={[styles.timeStart, off && styles.struck]}>{clock(i.start)}</Text>
             {i.type !== 'husk' && <Text style={styles.timeEnd}>{clock(i.start + i.minutes)}</Text>}
           </View>
-          <View style={[styles.stripe, { backgroundColor: TAG_COLORS[i.type].fg }]} />
+          <View
+            style={[
+              styles.stripe,
+              { backgroundColor: off ? colors.borderStrong : TAG_COLORS[i.type].fg },
+            ]}
+          />
           <View style={styles.flex}>
-            <Text style={styles.itemName}>{itemName(i)}</Text>
+            <Text style={[styles.itemName, off && styles.struck]}>{itemName(i)}</Text>
             {i.type === 'husk' ? (
               <View style={styles.subRow}>
                 <Icon name="note" color={colors.muted} size={14} />
                 <Text style={styles.itemSub}>Huskelapp</Text>
               </View>
             ) : (
-              (place || i.meeting) && (
+              (place || i.meeting || off) && (
                 <View style={styles.subRow}>
+                  {off && <Text style={styles.offTag}>Avlyst</Text>}
                   {/* Faste teammøter (Rikard 11. des) merkes «Team», som i fanen Team. */}
                   {i.meeting && <Text style={styles.teamTag}>Team</Text>}
                   {place && <Icon name="pin" color={colors.muted} size={14} />}
@@ -470,13 +536,42 @@ export function PlanPanel({
             )}
           </View>
         </Pressable>
-        {open && i.meeting && (
+        {open && off && cancelledActions(i)}
+        {open && !off && i.meeting && !askCancel && (
           <Text style={[styles.itemSub, styles.meetingHint]}>
-            Fast teammøte {repeatText(i).toLowerCase()}, lagt inn av admin for hele teamet. Det du
-            velger her, gjelder bare deg. Angre «Jeg deltar ikke» i fanen Team.
+            Fast teammøte {repeatText(i).toLowerCase()}. «Avlys denne gangen» gjelder hele teamet,
+            de andre valgene bare deg. Angre «Jeg deltar ikke» i fanen Team.
           </Text>
         )}
-        {open && i.meeting && (
+        {open && !off && i.meeting && askCancel && meetingOf(i) && (
+          <>
+            <Text style={[styles.itemName, styles.meetingHint]}>
+              Avlyse {itemName(i)} {longDate(day).toLowerCase()} for hele teamet?
+            </Text>
+            <Text style={[styles.itemSub, styles.meetingHint]}>
+              Teamet får beskjed i chatten, og ingen får påminnelse. Andre uker er møtet som vanlig.
+            </Text>
+            <View style={[styles.itemActions, styles.wrap]}>
+              <Pressable
+                accessibilityRole="button"
+                disabled={busy === i.id}
+                onPress={async () => {
+                  if (await run(i.id, () => cancelMeeting(who, meetingOf(i)!, day)))
+                    setAskCancel(false);
+                }}
+                style={({ pressed }) => [styles.removeBtn, pressed && styles.pressed]}>
+                <Text style={styles.removeText}>{busy === i.id ? '…' : 'Ja, avlys for alle'}</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setAskCancel(false)}
+                style={({ pressed }) => [styles.editBtn, pressed && styles.pressed]}>
+                <Text style={styles.editText}>Nei</Text>
+              </Pressable>
+            </View>
+          </>
+        )}
+        {open && !off && i.meeting && !askCancel && (
           <View style={[styles.itemActions, styles.wrap]}>
             <Pressable
               accessibilityRole="button"
@@ -501,21 +596,43 @@ export function PlanPanel({
                 <Text style={styles.removeText}>{busy === i.id ? '…' : 'Jeg deltar ikke'}</Text>
               </Pressable>
             )}
+            {day >= today && meetingOf(i) && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Avlys ${itemName(i)} denne gangen, for hele teamet`}
+                onPress={() => setAskCancel(true)}
+                style={({ pressed }) => [styles.removeBtn, pressed && styles.pressed]}>
+                <Text style={styles.removeText}>Avlys denne gangen</Text>
+              </Pressable>
+            )}
           </View>
         )}
-        {open && !i.meeting && replacesMeeting(i, meetings) && (
+        {open && !off && !i.meeting && replacesMeeting(i, meetings) && (
           <Text style={[styles.itemSub, styles.meetingHint]}>
             Din egen tid for teammøtet. «Teamets tid» tar deg tilbake til møtet slik admin har lagt
             det inn.
           </Text>
         )}
-        {open && !i.meeting && (
-          <View style={styles.itemActions}>
-            <Text style={[styles.itemSub, styles.flex]}>
-              {i.repeat === 'once'
-                ? `Bare ${dateText(i.date ?? today, today).toLowerCase()}`
-                : repeatText(i)}
-            </Text>
+        {open && !off && !i.meeting && (
+          <Text style={[styles.itemSub, styles.meetingHint]}>
+            {i.repeat === 'once'
+              ? `Bare ${dateText(i.date ?? today, today).toLowerCase()}`
+              : repeatText(i)}
+          </Text>
+        )}
+        {open && !off && !i.meeting && (
+          <View style={[styles.itemActions, styles.wrap]}>
+            {/* Én dag av en fast avtale (Rikard 31. des), f.eks. poliklinikken neste mandag. */}
+            {i.repeat !== 'once' && day >= today && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Avlys ${itemName(i)} bare ${longDate(day).toLowerCase()}`}
+                disabled={busy === i.id}
+                onPress={() => run(i.id, () => cancelPlanDay(team, i, day, true, today))}
+                style={({ pressed }) => [styles.editBtn, pressed && styles.pressed]}>
+                <Text style={styles.editText}>{busy === i.id ? '…' : 'Avlys denne dagen'}</Text>
+              </Pressable>
+            )}
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Endre ${itemName(i)} ${clock(i.start)}`}
@@ -536,7 +653,13 @@ export function PlanPanel({
               }}
               style={({ pressed }) => [styles.removeBtn, pressed && styles.pressed]}>
               <Text style={styles.removeText}>
-                {busy === i.id ? '…' : replacesMeeting(i, meetings) ? 'Teamets tid' : 'Fjern'}
+                {busy === i.id
+                  ? '…'
+                  : replacesMeeting(i, meetings)
+                    ? 'Teamets tid'
+                    : i.repeat === 'once'
+                      ? 'Fjern'
+                      : 'Fjern alle'}
               </Text>
             </Pressable>
           </View>
@@ -1461,6 +1584,8 @@ const styles = StyleSheet.create({
   itemTime: { ...font.heading, color: colors.text },
   itemSub: { ...font.small, color: colors.muted },
   dimText: { color: colors.muted },
+  struck: { color: colors.muted, textDecorationLine: 'line-through' },
+  offTag: { ...font.label, fontWeight: '700', color: colors.danger, marginRight: 4 },
   forBtn: {
     flexDirection: 'row',
     alignItems: 'center',
