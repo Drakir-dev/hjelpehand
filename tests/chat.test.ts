@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  absenceInText,
   absenceName,
   absenceWhen,
+  plannedAbsences,
   absentOn,
   addDays,
   dayLabel,
@@ -94,6 +96,26 @@ describe('fravær', () => {
     expect(absentOn(list, '2026-12-10').map((a) => a.id)).toEqual(['a1']);
     expect(absentOn(list, TUE)).toEqual([]);
     expect(expiredAbsences(list, TUE).map((a) => a.id)).toEqual(['a2']);
+  });
+});
+
+describe('ferie, F1 og F2 (31. des)', () => {
+  it('F1 og F2 beholder stor bokstav i setninger', () => {
+    expect(absenceName(abs({ sub: 'f1' }))).toBe('F1');
+    expect(absenceInText(abs({ sub: 'f2' }))).toBe('F2');
+    expect(absenceInText(abs({ sub: 'ferie' }))).toBe('ferie');
+    expect(absenceInText(abs({ kind: 'syk', sub: undefined }))).toBe('syk');
+  });
+
+  it('planlagt fravær: ikke syk, ikke utløpt, tidligste først', () => {
+    const list = [
+      abs({ id: 'sommer', sub: 'ferie', from: '2027-07-05', to: '2027-07-25' }),
+      abs({ id: 'f1', sub: 'f1', from: '2027-01-08', to: '2027-01-08' }),
+      abs({ id: 'syk', kind: 'syk', sub: undefined, from: TUE, to: TUE }),
+      abs({ id: 'over', from: '2026-12-01', to: '2026-12-07' }),
+      abs({ id: 'naa', from: '2026-12-07', to: TUE }),
+    ];
+    expect(plannedAbsences(list, TUE).map((a) => a.id)).toEqual(['naa', 'f1', 'sommer']);
   });
 });
 

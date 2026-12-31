@@ -66,6 +66,9 @@ export type Absence = {
 
 export const ABSENCE_TYPES = [
   { id: 'ferie', navn: 'Ferie' },
+  // Fridagene før og etter helgevakt (Rikard 31. des). Én dag om gangen.
+  { id: 'f1', navn: 'F1' },
+  { id: 'f2', navn: 'F2' },
   { id: 'kurs', navn: 'Kurs' },
   { id: 'avspasering', navn: 'Avspasering' },
   { id: 'permisjon', navn: 'Permisjon' },
@@ -119,6 +122,21 @@ export const nextDays = (start: string, count: number) =>
 export const absenceName = (a: Pick<Absence, 'kind' | 'sub'>) =>
   a.kind === 'syk' ? 'Syk' : (ABSENCE_TYPES.find((t) => t.id === a.sub)?.navn ?? 'Fravær');
 
+/** F1 og F2 gjelder én dag om gangen. */
+export const isSingleDay = (sub: string) => sub === 'f1' || sub === 'f2';
+
+/** Fraværet midt i en setning: «ferie», «syk», men «F1» og «F2» med stor bokstav. */
+export const absenceInText = (a: Pick<Absence, 'kind' | 'sub'>) =>
+  a.kind === 'fravaer' && a.sub && isSingleDay(a.sub)
+    ? absenceName(a)
+    : absenceName(a).toLowerCase();
+
+/** Planlagt fravær som ikke er over, tidligste først (Rikard 31. des). «Syk» er ikke planlagt. */
+export const plannedAbsences = (list: Absence[], today: string) =>
+  list
+    .filter((a) => a.kind === 'fravaer' && a.to >= today)
+    .sort((a, b) => a.from.localeCompare(b.from) || a.name.localeCompare(b.name, 'nb'));
+
 export function absenceWhen(a: Pick<Absence, 'from' | 'to'>, today?: string): string {
   return a.from === a.to
     ? dayLabel(a.from, today)
@@ -142,8 +160,7 @@ export function textProblem(text: string): string | null {
 
 /** Ett innslag i chatten: en melding eller et fravær, sortert på tid. */
 export type TimelineItem =
-  | { type: 'msg'; at: Date; msg: ChatMsg }
-  | { type: 'abs'; at: Date; abs: Absence };
+  { type: 'msg'; at: Date; msg: ChatMsg } | { type: 'abs'; at: Date; abs: Absence };
 
 export function timeline(msgs: ChatMsg[], absences: Absence[]): TimelineItem[] {
   const items: TimelineItem[] = [
