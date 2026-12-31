@@ -430,6 +430,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
                       )
                   : undefined
               }
+              absences={absences}
               isAdmin={membership.isAdmin}
               myName={me.displayName}
               now={now}
@@ -446,8 +447,7 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
                 shown={myShown}
                 onPlace={() => setShowPlace((v) => !v)}
                 onStatus={(st) => write(() => setMyStatus(team, uid, st))}
-                topInset={insets.top}>
-              </TopBar>
+                topInset={insets.top}></TopBar>
               <NewsBand
                 items={newsItems(dipsCheck, todayEntries, now)}
                 justSaved={

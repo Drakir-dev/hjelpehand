@@ -217,3 +217,16 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   meldingen, slettes bildet også. Varselet sier «📷 Bilde» (+ tekst), aldri selve bildet.
   Ingen video: Storage krever betalt plan og et Firestore-dokument er maks 1 MiB. Logikk i
   `src/lib/chatImage.ts`, Firestore i `chatImageStore.ts`, visning i `ChatImage.tsx`.
+
+## Ferie, F1 og F2 (Rikard 31. des)
+- Rikard: «En må kunne legge inn ferie, altså fravær over tid som er planlagt. Samt F1 og F2 dager
+  som er fri før og etter Helgevakt.»
+- Fravær har **vanlig månedskalender** (`DateRangePicker.tsx`, logikk i `src/lib/dateRange.ts`) med
+  feltene «Fra» og «Til og med», ukenummer, og inntil 364 dager frem (`RANGE_DAYS_AHEAD`). Erstatter
+  knapperadene som bare nådde tre uker. Samme skjema (`AddForm`, `mode="away"`) i Plan og chatten.
+- **F1 og F2** er egne typer (`sub: 'f1' | 'f2'`), én dag om gangen (`isSingleDay`). I setninger
+  beholder de stor bokstav: bruk `absenceInText`, ikke `absenceName(...).toLowerCase()`.
+- **Plan:** «+ Legg til» › «Jeg er borte», og kortet «Planlagt fravær» nederst med «+ Fravær».
+  Kortet viser alt kommende fravær (ikke syk) med Endre og Slett: hele teamets i Team, bare mitt i
+  Mine. Ukestripa i Team kan blas et år frem; Mine stopper fortsatt etter 14 dager.
+- Ikke bygget, nevnt som mulig senere: «Helgevakt» som setter inn F1 og F2 selv.

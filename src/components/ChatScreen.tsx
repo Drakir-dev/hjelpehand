@@ -25,13 +25,12 @@ import { AddForm } from '@/components/TeamCalendar';
 import { Icon, type IconName } from '@/components/icons';
 import { Avatar, BigButton, Card, colors, radius, shadow } from '@/components/ui';
 import { eventOn, eventTime, initials, longDay } from '@/lib/calendar';
-import { addEventAndAnnounce, useTeamEvents } from '@/lib/calendarStore';
+import { useTeamEvents } from '@/lib/calendarStore';
 import {
-  ABSENCE_TYPES,
   LATE_TIMES,
   MAX_ABSENCE_NOTE,
   MAX_TEXT,
-  absenceName,
+  absenceInText,
   absenceWhen,
   absentOn,
   addDays,
@@ -133,12 +132,12 @@ type PendingMsg = {
 /** Så lenge venter vi på serveren før vi sier «Venter på nett». */
 const OFFLINE_MS = 4000;
 
-type Mode = null | 'syk' | 'fravaer' | 'bytte' | 'sent' | 'avstemning' | 'event';
+type Mode = null | 'syk' | 'fravaer' | 'bytte' | 'sent' | 'avstemning';
 
 // Fire like knapper (Rikard 10. des: «rotete og ujevnt»): hvite, farget strek-ikon, mørk tekst.
 // «Arrangement» er flyttet til Kalender-fanen.
 const QUICK: {
-  mode: Exclude<Mode, null | 'event' | 'avstemning'>;
+  mode: Exclude<Mode, null | 'avstemning'>;
   label: string;
   icon: IconName;
   fg: string;
@@ -291,7 +290,7 @@ export function ChatScreen({
     return () => clearTimeout(t);
   }, [info]);
 
-  /** Kommentaren til Syk/Fravær: stopp fødselsnummer o.l. før sending. */
+  /** Kommentaren til Syk: stopp fødselsnummer o.l. før sending. */
   function noteOk(note: string) {
     const p = note.trim() ? privacyProblem(note) : null;
     if (p) setError(p);
@@ -567,7 +566,7 @@ export function ChatScreen({
       body = (
         <>
           <Text style={styles.eventTitle}>
-            {a.name} – {absenceName(a).toLowerCase()}
+            {a.name} – {absenceInText(a)}
           </Text>
           <Text style={styles.eventSub}>{absenceWhen(a, today)}</Text>
           {a.note ? <Text style={styles.text}>{a.note}</Text> : null}
@@ -997,27 +996,26 @@ export function ChatScreen({
         </View>
       </View>
 
-      {mode === 'event' ? (
+      {mode === 'fravaer' ? (
         <ScrollView
           contentContainerStyle={[styles.list, { paddingBottom: navSpace + 16 }]}
           keyboardShouldPersistTaps="handled">
           <Card style={styles.form}>
             <AddForm
-              day={today}
+              day={addDays(today, 1)}
               today={today}
-              mode="event"
-              chooseDay
+              mode="away"
+              plain
               onCancel={() => setMode(null)}
-              onEvent={async (e, announce) => {
-                await addEventAndAnnounce(me, e, announce);
-                setMode(null);
-                setInfo(
-                  announce
-                    ? 'Lagt inn. Teamet får beskjed i chatten.'
-                    : 'Lagt inn i kalenderen, uten melding i chatten.',
-                );
-              }}
+              onEvent={async () => {}}
+              onAway={(sub, range, note) =>
+                run(
+                  () => addAbsence(me, { kind: 'fravaer', sub, ...range, note }),
+                  'Sendt. Du kan endre det under Plan › Planlagt fravær.',
+                )
+              }
             />
+            {error && <Text style={styles.error}>{error}</Text>}
           </Card>
         </ScrollView>
       ) : searching ? (
@@ -1102,9 +1100,7 @@ export function ChatScreen({
                   </Text>
                   <Text style={styles.weekSub} numberOfLines={1}>
                     {awayToday.length > 0
-                      ? awayToday
-                          .map((a) => `${a.name} ${absenceName(a).toLowerCase()}`)
-                          .join(' · ')
+                      ? awayToday.map((a) => `${a.name} ${absenceInText(a)}`).join(' · ')
                       : eventsToday
                           .map(
                             (e) =>
@@ -1391,13 +1387,6 @@ export function ChatScreen({
                       await onSetStatus('ikke_pa_jobb').catch(() => {});
                   }, 'Sendt. Husk å si fra til leder som vanlig.')
                 }
-                onFravaer={(sub, from, to, note) =>
-                  noteOk(note) &&
-                  run(
-                    () => addAbsence(me, { kind: 'fravaer', sub, from, to, note }),
-                    'Sendt. Fraværet vises i ukelinja og slettes når det er over.',
-                  )
-                }
                 onBytte={(day) => run(() => sendChat(me, { kind: 'bytte', day }))}
                 onSent={(day, time) => run(() => sendChat(me, { kind: 'sent', day, sub: time }))}
               />
@@ -1490,16 +1479,14 @@ function QuickForm({
   busy,
   onCancel,
   onSyk,
-  onFravaer,
   onBytte,
   onSent,
 }: {
-  mode: Exclude<Mode, null | 'event' | 'avstemning'>;
+  mode: Exclude<Mode, null | 'fravaer' | 'avstemning'>;
   today: string;
   busy: boolean;
   onCancel: () => void;
   onSyk: (day: string, setBorte: boolean, note: string) => void;
-  onFravaer: (sub: string, from: string, to: string, note: string) => void;
   onBytte: (day: string) => void;
   onSent: (day: string, time: string) => void;
 }) {
@@ -1508,12 +1495,9 @@ function QuickForm({
   const [sykDay, setSykDay] = useState(
     osloMinutes(new Date()) >= 14 * 60 ? addDays(today, 1) : today,
   );
-  const [sub, setSub] = useState<string>('ferie');
-  const [from, setFrom] = useState(addDays(today, 1));
-  const [to, setTo] = useState(addDays(today, 1));
   const [day, setDay] = useState(mode === 'sent' ? addDays(today, 1) : addDays(today, 1));
   const [time, setTime] = useState('09:00');
-  /** Frivillig kommentar til Syk og Fravær (Rikard 13. des), så man slipper en egen melding. */
+  /** Frivillig kommentar til Syk (Rikard 13. des), så man slipper en egen melding. */
   const [note, setNote] = useState('');
   const short = (d: string) =>
     dayLabel(d, today).replace(/\. (jan|feb|mar|apr|mai|jun|jul|aug|sep|okt|nov|des)$/, '.');
@@ -1560,51 +1544,6 @@ function QuickForm({
             <Text style={styles.checkText}>Sett meg Borte i dag</Text>
           </Pressable>
         ) : null}
-      </>
-    );
-  } else if (mode === 'fravaer') {
-    action = 'Send fravær';
-    onSend = () => onFravaer(sub, from, to < from ? from : to, note);
-    content = (
-      <>
-        <Text style={styles.formTitle}>Fravær</Text>
-        <View style={styles.chips} accessibilityRole="radiogroup">
-          {ABSENCE_TYPES.map((t) => (
-            <Chip key={t.id} label={t.navn} selected={sub === t.id} onPress={() => setSub(t.id)} />
-          ))}
-        </View>
-        <Text style={styles.formLabel}>Fra</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipRow}>
-          {nextDays(today, 21).map((d) => (
-            <Chip
-              key={d}
-              label={short(d)}
-              selected={from === d}
-              onPress={() => {
-                setFrom(d);
-                if (to < d) setTo(d);
-              }}
-            />
-          ))}
-        </ScrollView>
-        <Text style={styles.formLabel}>Til og med</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipRow}>
-          {nextDays(from, 21).map((d) => (
-            <Chip
-              key={d}
-              label={d === from ? 'Samme dag' : short(d)}
-              selected={to === d}
-              onPress={() => setTo(d)}
-            />
-          ))}
-        </ScrollView>
-        {noteField}
       </>
     );
   } else if (mode === 'bytte') {

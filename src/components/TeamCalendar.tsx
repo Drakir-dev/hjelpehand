@@ -1,8 +1,9 @@
 // Skjemaet for teamets arrangementer og fravær (AddForm), brukt i Plan › Team og i chatten.
 // Selve teamkalender-visningen er slått sammen med Min plan i Plan › Team (Rikard 11. des).
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { DateRangePicker } from '@/components/DateRangePicker';
 import { Dropdown } from '@/components/Dropdown';
 import { BigButton, colors, radius } from '@/components/ui';
 import {
@@ -14,8 +15,18 @@ import {
   titleProblem,
   type TeamEvent,
 } from '@/lib/calendar';
-import { ABSENCE_TYPES, dayLabel, nextDays, type Absence } from '@/lib/chat';
+import {
+  ABSENCE_TYPES,
+  MAX_ABSENCE_NOTE,
+  addDays,
+  dayLabel,
+  isSingleDay,
+  nextDays,
+  type Absence,
+} from '@/lib/chat';
+import { RANGE_DAYS_AHEAD, type DateRange } from '@/lib/dateRange';
 import { durationText } from '@/lib/plan';
+import { privacyProblem } from '@/lib/privacy';
 import { font } from '@/config/typography';
 
 /** Det som endres i skjemaet (samme skjema som da det ble laget). */
@@ -42,15 +53,14 @@ function Chip({
 }
 
 /**
- * Skjema for arrangement eller eget fravær. I kalenderen er dagen valgt fra før. I chatten
- * («📌 Arrangement») vises bare arrangement, med dagvalg (`chooseDay`).
+ * Skjema for arrangement eller eget fravær, brukt i Plan. Chatten bruker det samme til fravær
+ * (`plain`: uten strek over, fordi det står alene i et kort).
  */
 export function AddForm({
   day: startDay,
   today,
   mode,
-  onMode,
-  chooseDay,
+  plain,
   edit,
   onCancel,
   onEvent,
@@ -59,20 +69,22 @@ export function AddForm({
   day: string;
   today: string;
   mode: 'event' | 'away';
-  onMode?: (m: 'event' | 'away') => void;
-  chooseDay?: boolean;
+  plain?: boolean;
   /** Endre noe som finnes: skjemaet fylles ut og får «Lagre endring». */
   edit?: Editing;
   onCancel: () => void;
-  onEvent: (e: {
-    title: string;
-    day: string;
-    start?: number;
-    minutes?: number;
-    to?: string;
-  }, announce: boolean) => Promise<void>;
-  /** `sub` er fraværstypen, eller 'syk'. `from` er med når man endrer. */
-  onAway?: (sub: string, to: string, from?: string) => Promise<void>;
+  onEvent: (
+    e: {
+      title: string;
+      day: string;
+      start?: number;
+      minutes?: number;
+      to?: string;
+    },
+    announce: boolean,
+  ) => Promise<void>;
+  /** `sub` er fraværstypen, eller 'syk'. `note` er frivillig, og bare med på nytt fravær. */
+  onAway?: (sub: string, range: DateRange, note: string) => Promise<void>;
 }) {
   const ev = edit?.type === 'event' ? edit.event : undefined;
   const abs = edit?.type === 'away' ? edit.abs : undefined;
@@ -87,7 +99,15 @@ export function AddForm({
   const [sub, setSub] = useState<string>(
     abs ? (abs.kind === 'syk' ? 'syk' : (abs.sub ?? 'annet')) : 'ferie',
   );
-  const [to, setTo] = useState(abs?.to ?? day);
+  const [range, setRange] = useState<DateRange>({ from: startDay, to: abs?.to ?? startDay });
+  const [note, setNote] = useState('');
+  /** F1 og F2 er én dag; ferie, kurs osv. har fra- og til-dato. */
+  const single = isSingleDay(sub);
+  /** Siste dag man kan velge; ved endring kan fraværet allerede vare lenger. */
+  const lastChoice = (() => {
+    const last = addDays(today, RANGE_DAYS_AHEAD);
+    return abs && abs.to > last ? abs.to : last;
+  })();
   /** «Si fra i chatten» for nytt arrangement (Rikard 18. des: valgfritt, på som standard). */
   const [announce, setAnnounce] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -100,11 +120,6 @@ export function AddForm({
       value: d,
       label: short(d),
     }));
-  // Fravær kan vare inntil 21 dager fra første dag; ved endring kan det allerede vare lenger.
-  const toDays = (() => {
-    const list = nextDays(day, 21);
-    return abs && abs.to > list[list.length - 1] ? [...list, abs.to] : list;
-  })();
   const short = (d: string) =>
     dayLabel(d, today).replace(/\. (jan|feb|mar|apr|mai|jun|jul|aug|sep|okt|nov|des)$/, '.');
 
@@ -125,6 +140,12 @@ export function AddForm({
         setProblem(p);
         return;
       }
+    } else {
+      const p = note.trim() ? privacyProblem(note) : null;
+      if (p) {
+        setProblem(p);
+        return;
+      }
     }
     setBusy(true);
     try {
@@ -135,24 +156,20 @@ export function AddForm({
             : { title, day, start: hour * 60 + quarter, minutes },
           !edit && announce,
         );
-      else await onAway?.(sub, to < day ? day : to, edit ? day : undefined);
+      else await onAway?.(sub, single ? { from: range.from, to: range.from } : range, note);
     } catch {
       setProblem('Kunne ikke lagre. Sjekk at du er på nett og prøv igjen.');
+    } finally {
       setBusy(false);
     }
   }
 
   return (
-    <View style={[styles.form, chooseDay && styles.formPlain]}>
+    <View style={[styles.form, plain && styles.formPlain]}>
       {edit ? (
         <Text style={styles.formTitle}>{ev ? 'Endre arrangement' : 'Endre fravær'}</Text>
-      ) : onMode ? (
-        <View style={styles.chips} accessibilityRole="radiogroup">
-          <Chip label="Arrangement" selected={mode === 'event'} onPress={() => onMode('event')} />
-          <Chip label="Jeg er borte" selected={mode === 'away'} onPress={() => onMode('away')} />
-        </View>
       ) : (
-        <Text style={styles.formTitle}>Nytt arrangement</Text>
+        <Text style={styles.formTitle}>{mode === 'away' ? 'Fravær' : 'Nytt arrangement'}</Text>
       )}
 
       {mode === 'event' && step === 1 && (
@@ -209,15 +226,11 @@ export function AddForm({
           </Pressable>
 
           <Text style={styles.formLabel}>Når?</Text>
-          {(chooseDay || edit) && (
+          {edit && (
             <Dropdown
               label="Dag"
               value={day}
-              options={
-                edit
-                  ? dayOptions(ev?.day ?? day)
-                  : nextDays(today, 60).map((d) => ({ value: d, label: short(d) }))
-              }
+              options={dayOptions(ev?.day ?? day)}
               onChange={(d) => {
                 setDay(d);
                 if (lastDay < d) setLastDay(d);
@@ -307,39 +320,44 @@ export function AddForm({
                 key={t.id}
                 label={t.navn}
                 selected={sub === t.id}
-                onPress={() => setSub(t.id)}
+                onPress={() => {
+                  setSub(t.id);
+                  if (isSingleDay(t.id)) setRange((r) => ({ from: r.from, to: r.from }));
+                }}
               />
             ))}
           </View>
-          {abs && (
+          {single && (
+            <Text style={styles.muted}>
+              Fri før eller etter helgevakt. Velg dagen i kalenderen.
+            </Text>
+          )}
+          <DateRangePicker
+            range={range}
+            onChange={setRange}
+            min={abs && abs.from < today ? abs.from : today}
+            max={lastChoice}
+            today={today}
+            single={single}
+          />
+          {!edit && (
             <>
-              <Text style={styles.formLabel}>Fra</Text>
-              <Dropdown
-                label="Fra"
-                value={day}
-                options={dayOptions(abs.from)}
-                onChange={(d) => {
-                  setDay(d);
-                  if (to < d) setTo(d);
+              <TextInput
+                value={note}
+                onChangeText={(t) => {
+                  setNote(t);
+                  setProblem(null);
                 }}
+                placeholder="Kommentar (frivillig)"
+                placeholderTextColor={colors.muted}
+                maxLength={MAX_ABSENCE_NOTE}
+                style={styles.input}
+                accessibilityLabel="Kommentar"
               />
+              <Text style={styles.warn}>Ikke skriv pasientinformasjon</Text>
             </>
           )}
-          <Text style={styles.formLabel}>Til og med</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chipRow}>
-            {toDays.map((d) => (
-              <Chip
-                key={d}
-                label={d === day ? 'Bare denne dagen' : short(d)}
-                selected={to === d}
-                onPress={() => setTo(d)}
-              />
-            ))}
-          </ScrollView>
-          {!edit && <Text style={styles.muted}>Teamet får også beskjed i chatten.</Text>}
+          {!edit && <Text style={styles.muted}>Teamet får beskjed i chatten.</Text>}
         </>
       )}
 
@@ -459,7 +477,6 @@ const styles = StyleSheet.create({
   formTitle: { ...font.title, color: colors.text },
   formLabel: { ...font.small, fontWeight: '700', color: colors.primaryDark },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chipRow: { gap: 8, paddingRight: 8 },
   chip: {
     minHeight: 48,
     paddingHorizontal: 16,
