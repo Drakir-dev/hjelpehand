@@ -20,7 +20,7 @@ import {
   type DayEntry,
   type EntryTone,
 } from '@/lib/calendar';
-import { absenceName } from '@/lib/chat';
+import { absenceInText, absenceWhen, plannedAbsences, type Absence } from '@/lib/chat';
 import {
   HUSK_MINUTES,
   MAX_PLAN_TITLE,
@@ -59,6 +59,7 @@ import {
 import { cancelMeeting, uncancelMeeting } from '@/lib/meetingStore';
 import { placeNameFrom, type Place } from '@/lib/places';
 import { splitRoom, withRoom } from '@/config/places';
+import { RANGE_DAYS_AHEAD } from '@/lib/dateRange';
 import { privacyProblem } from '@/lib/privacy';
 import { osloMinutes } from '@/lib/workDay';
 import { font } from '@/config/typography';
@@ -87,7 +88,9 @@ type Props = {
    * Trykk på en teamlinje åpner Plan › Team.
    */
   teamDay?: (day: string) => DayEntry[];
-  /** Mitt navn, for det jeg legger inn for teamet fra fanen Team. */
+  /** Alt fravær i teamet, til «Planlagt fravær» (Rikard 31. des). */
+  absences?: Absence[];
+  /** Mitt navn, for det jeg legger inn for teamet. */
   myName?: string;
   /** Admin kan endre og slette alt teamet har lagt inn. */
   isAdmin?: boolean;
@@ -157,6 +160,7 @@ export function PlanPanel({
   calendarSub,
   tabs,
   teamDay,
+  absences = [],
   myName,
   isAdmin,
   now,
@@ -166,7 +170,10 @@ export function PlanPanel({
    * «+ Legg til» i fanen Team (Rikard 11. des): spør først om det er for meg eller for teamet,
    * så personlige avtaler ikke havner hos alle ved en feil.
    */
-  const [addFor, setAddFor] = useState<null | 'velg' | 'event' | 'away'>(null);
+  const [addFor, setAddFor] = useState<null | 'velg' | 'event'>(null);
+  /** Fraværsskjemaet, der det ble åpnet: ved den valgte dagen eller i kortet «Planlagt fravær». */
+  const [awayForm, setAwayForm] = useState<null | 'dag' | 'kort'>(null);
+  const [plannedOpen, setPlannedOpen] = useState(false);
   const [teamInfo, setTeamInfo] = useState<string | null>(null);
   /** Teamlinja som er åpnet (viser hvem som la den inn, Endre og Slett), og den som endres. */
   const [teamPicked, setTeamPicked] = useState<string | null>(null);
@@ -219,8 +226,9 @@ export function PlanPanel({
       removePlanItem(team, old.id).catch(() => {});
   }, [meetings, items, uid, team]);
 
-  // Avtaler kan legges inn de neste 14 dagene, så stripa går ikke lenger frem enn det.
-  const lastMonday = mondayOf(addDays(today, 13));
+  // Mine: avtaler kan legges inn de neste 14 dagene, så stripa går ikke lenger frem enn det.
+  // Team: et år frem, så ferie som er lagt inn tidlig kan sees i kalenderen (Rikard 31. des).
+  const lastMonday = mondayOf(addDays(today, teamDay ? RANGE_DAYS_AHEAD : 13));
   const week = [0, 1, 2, 3, 4, 5, 6].map((n) => addDays(monday, n));
   const day = week.includes(pickedDay) ? pickedDay : monday === thisMonday ? today : monday;
   const itemsOn = (d: string) =>
@@ -251,8 +259,7 @@ export function PlanPanel({
   const teamStart = (e: DayEntry) =>
     e.type === 'event' ? (e.event.start ?? -1) : e.type === 'fixed' ? e.sort : -1;
   const merged: (
-    | { kind: 'me'; at: number; item: PlanItem }
-    | { kind: 'team'; at: number; entry: DayEntry }
+    { kind: 'me'; at: number; item: PlanItem } | { kind: 'team'; at: number; entry: DayEntry }
   )[] = [
     ...shown.map((item) => ({ kind: 'me' as const, at: item.start, item })),
     ...teamTimed.map((entry) => ({ kind: 'team' as const, at: teamStart(entry), entry })),
@@ -330,13 +337,12 @@ export function PlanPanel({
             setTeamPicked(null);
             setTeamInfo('Endret.');
           }}
-          onAway={async (sub, to, from) => {
+          onAway={async (sub, range) => {
             if (e.type !== 'away') return;
             await updateAbsence(team, e.abs.id, {
               kind: sub === 'syk' ? 'syk' : 'fravaer',
               sub: sub === 'syk' ? undefined : sub,
-              from: from ?? e.abs.from,
-              to,
+              ...range,
             });
             setTeamEditing(null);
             setTeamPicked(null);
@@ -351,12 +357,12 @@ export function PlanPanel({
    * Én linje fra teamet i fanen Team: teamets farge og et lite «Team»-merke. Trykk viser hvem som
    * la den inn, og Endre/Slett for eier og admin (Team-kalenderen er slått sammen hit, 11. des).
    */
-  function teamRow(e: DayEntry) {
+  function teamRow(e: DayEntry, when?: string) {
     if (teamEditing === e.key) return teamEditForm(e);
     const p = entryParts(e);
     const allDay = p.time === 'Hele dagen' || p.time === '';
     const dim = e.type === 'fixed';
-    const sub = dim ? p.sub.split(' · ')[0] : p.sub;
+    const sub = when ?? (dim ? p.sub.split(' · ')[0] : p.sub);
     const open = teamPicked === e.key;
     const off =
       e.type === 'fixed' && cancels.some((c) => c.meeting === e.meeting.id && c.day === day);
@@ -365,15 +371,17 @@ export function PlanPanel({
         <Pressable
           accessibilityRole="button"
           aria-expanded={open}
-          accessibilityLabel={`Team: ${p.title}. ${p.sub}.${off ? ' Avlyst.' : ''}`}
+          accessibilityLabel={`Team: ${p.title}. ${sub}.${off ? ' Avlyst.' : ''}`}
           onPress={() => setTeamPicked(open ? null : e.key)}
           style={({ pressed }) => [styles.itemRow, pressed && styles.pressed]}>
-          <View style={styles.timeCol}>
-            <Text style={[styles.timeStart, dim && styles.dimText]}>
-              {allDay ? 'Hele' : p.time}
-            </Text>
-            {allDay && <Text style={styles.timeEnd}>dagen</Text>}
-          </View>
+          {when === undefined && (
+            <View style={styles.timeCol}>
+              <Text style={[styles.timeStart, dim && styles.dimText]}>
+                {allDay ? 'Hele' : p.time}
+              </Text>
+              {allDay && <Text style={styles.timeEnd}>dagen</Text>}
+            </View>
+          )}
           <View style={[styles.stripe, { backgroundColor: TEAM_TONE[entryTone(e)] }]} />
           <View style={styles.flex}>
             <Text style={[styles.itemName, dim && styles.dimText, off && styles.struck]}>
@@ -381,7 +389,7 @@ export function PlanPanel({
             </Text>
             <View style={styles.subRow}>
               {off && <Text style={styles.offTag}>Avlyst</Text>}
-              <Text style={styles.teamTag}>Team</Text>
+              {when === undefined && <Text style={styles.teamTag}>Team</Text>}
               {/* Faste møter: bare tiden, så linja ikke kuttes på smal skjerm. */}
               {sub !== '' && (
                 <Text style={[styles.itemSub, styles.flex]} numberOfLines={1}>
@@ -455,6 +463,31 @@ export function PlanPanel({
       </>
     );
   }
+
+  /** Skjemaet for eget fravær (Rikard 31. des: skal kunne legges inn fra Plan). */
+  function newAwayForm(startDay: string) {
+    return (
+      <View style={styles.formPad}>
+        <AddForm
+          day={startDay}
+          today={today}
+          mode="away"
+          plain
+          onCancel={() => setAwayForm(null)}
+          onEvent={async () => {}}
+          onAway={async (sub, range, note) => {
+            await addAbsence(who, { kind: 'fravaer', sub, ...range, note });
+            setAwayForm(null);
+            setPlannedOpen(true);
+            setTeamInfo('Fraværet er lagt inn. Teamet får beskjed i chatten.');
+          }}
+        />
+      </View>
+    );
+  }
+
+  /** Team viser alles planlagte fravær, Mine bare mitt. */
+  const planned = plannedAbsences(absences, today).filter((a) => teamDay || a.uid === uid);
 
   /** Én avtale: farget kant for typen, klokkeslett til venstre. Trykk viser «Fjern» (9. des). */
   function row(i: PlanItem) {
@@ -1207,7 +1240,7 @@ export function PlanPanel({
           {longDate(day)}
           {day === today ? ' · I dag' : ''}
         </Text>
-        {canAdd && !draft && !addMode && (
+        {canAdd && !draft && !addMode && !awayForm && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Legg til ${longDate(day)}`}
@@ -1258,9 +1291,7 @@ export function PlanPanel({
             </Text>
             <Text style={styles.itemSub} numberOfLines={2}>
               {teamAway
-                .map((e) =>
-                  e.type === 'away' ? `${e.abs.name} ${absenceName(e.abs).toLowerCase()}` : '',
-                )
+                .map((e) => (e.type === 'away' ? `${e.abs.name} ${absenceInText(e.abs)}` : ''))
                 .join(' · ')}
             </Text>
           </View>
@@ -1269,7 +1300,7 @@ export function PlanPanel({
       )}
       {teamAway.length > 0 && awayOpen && (
         <View style={[styles.card, styles.dayCard]}>
-          <View style={styles.dayList}>{teamAway.map(teamRow)}</View>
+          <View style={styles.dayList}>{teamAway.map((e) => teamRow(e))}</View>
         </View>
       )}
 
@@ -1306,22 +1337,38 @@ export function PlanPanel({
               <View style={styles.flex}>
                 <Text style={styles.rowLabel}>For teamet</Text>
                 <Text style={styles.itemSub}>
-                  Arrangement eller fravær. Alle i teamet ser det, og det kommer en melding i
-                  chatten.
+                  Arrangement som alle i teamet ser, f.eks. fagdag eller felles lunsj.
+                </Text>
+              </View>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setAddFor(null);
+                setAwayForm('dag');
+              }}
+              style={({ pressed }) => [styles.forBtn, pressed && styles.pressed]}>
+              <View style={[styles.iconCircle, { backgroundColor: colors.purpleBg }]}>
+                <Icon name="away" color={colors.purple} size={20} />
+              </View>
+              <View style={styles.flex}>
+                <Text style={styles.rowLabel}>Jeg er borte</Text>
+                <Text style={styles.itemSub}>
+                  Ferie, F1, F2, kurs og annet fravær. Teamet får beskjed i chatten.
                 </Text>
               </View>
             </Pressable>
             <BigButton title="Avbryt" variant="secondary" onPress={() => setAddFor(null)} />
           </View>
         )}
-        {(addMode === 'event' || addMode === 'away') && (
+        {awayForm === 'dag' && newAwayForm(day)}
+        {addMode === 'event' && (
           <View style={styles.formPad}>
             <Text style={styles.teamNote}>For teamet: alle ser dette.</Text>
             <AddForm
               day={day}
               today={today}
               mode={addMode}
-              onMode={setAddFor}
               onCancel={() => setAddFor(null)}
               onEvent={async (e, announce) => {
                 await addEventAndAnnounce(who, e, announce);
@@ -1332,30 +1379,73 @@ export function PlanPanel({
                     : 'Lagt inn for teamet, uten melding i chatten.',
                 );
               }}
-              onAway={async (sub, to) => {
-                await addAbsence(who, { kind: 'fravaer', sub, from: day, to });
-                setAddFor(null);
-                setTeamInfo('Lagt inn for teamet. De får beskjed i chatten.');
-              }}
             />
           </View>
         )}
         {teamInfo && <Text style={[styles.teamNote, styles.formPad]}>{teamInfo}</Text>}
-        {shown.length === 0 && teamTimed.length === 0 && !addMode && !(draft && !draft.editId) && (
-          <Text style={[styles.empty, styles.emptyPad]}>
-            {allDay.length > 0
-              ? 'Ingen flere avtaler i dag.'
-              : day === today
-                ? 'Ingenting i planen i dag.'
-                : 'Ingenting i planen denne dagen.'}
-          </Text>
-        )}
+        {shown.length === 0 &&
+          teamTimed.length === 0 &&
+          !addMode &&
+          awayForm !== 'dag' &&
+          !(draft && !draft.editId) && (
+            <Text style={[styles.empty, styles.emptyPad]}>
+              {allDay.length > 0
+                ? 'Ingen flere avtaler i dag.'
+                : day === today
+                  ? 'Ingenting i planen i dag.'
+                  : 'Ingenting i planen denne dagen.'}
+            </Text>
+          )}
         {merged.length > 0 && (
           <View style={styles.dayList}>
             {merged.map((m) => (m.kind === 'me' ? row(m.item) : teamRow(m.entry)))}
           </View>
         )}
         {draft && !draft.editId && <View style={styles.formPad}>{form(draft)}</View>}
+      </View>
+
+      {/* Fravær lagt inn lenge før (ferie, F1, F2): her kan det sees, endres og slettes. */}
+      <View style={[styles.card, styles.dayCard]}>
+        <View style={styles.plannedHead}>
+          <Pressable
+            accessibilityRole="button"
+            aria-expanded={planned.length > 0 ? plannedOpen : undefined}
+            disabled={planned.length === 0}
+            onPress={() => setPlannedOpen((v) => !v)}
+            style={({ pressed }) => [styles.plannedToggle, pressed && styles.pressed]}>
+            <View style={styles.flex}>
+              <Text style={styles.rowLabel}>Planlagt fravær</Text>
+              <Text style={styles.itemSub} numberOfLines={1}>
+                {planned.length === 0
+                  ? 'Ferie, F1, F2, kurs …'
+                  : planned.length === 1
+                    ? `${planned[0].name} ${absenceInText(planned[0])} · ${absenceWhen(planned[0], today)}`
+                    : `${planned.length} lagt inn`}
+              </Text>
+            </View>
+            {planned.length > 0 && <ChevronDown color={colors.link} size={20} up={plannedOpen} />}
+          </Pressable>
+          {!awayForm && !draft && !addMode && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Legg inn fravær"
+              onPress={() => {
+                setTeamInfo(null);
+                setAwayForm('kort');
+              }}
+              style={({ pressed }) => [styles.addBtn, pressed && styles.pressed]}>
+              <Text style={styles.addText}>+ Fravær</Text>
+            </Pressable>
+          )}
+        </View>
+        {awayForm === 'kort' && newAwayForm(today)}
+        {plannedOpen && planned.length > 0 && (
+          <View>
+            {planned.map((abs) =>
+              teamRow({ type: 'away', key: `p-${abs.id}`, sort: 0, abs }, absenceWhen(abs, today)),
+            )}
+          </View>
+        )}
       </View>
 
       {onOpenCalendar && (
@@ -1514,6 +1604,15 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     paddingHorizontal: 8,
     overflow: 'hidden',
+  },
+  plannedHead: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60 },
+  plannedToggle: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   awayCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   awayAvatars: { flexDirection: 'row' },

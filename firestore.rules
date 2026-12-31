@@ -274,7 +274,7 @@ service cloud.firestore {
     function validAbsence(d) {
       return d.kind in ['syk', 'fravaer']
         && (d.kind == 'fravaer'
-              ? d.get('sub', '') in ['ferie', 'kurs', 'avspasering', 'permisjon', 'annet']
+              ? d.get('sub', '') in ['ferie', 'f1', 'f2', 'kurs', 'avspasering', 'permisjon', 'annet']
               : !('sub' in d))
         && d.from is string
         && d.from.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')

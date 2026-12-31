@@ -1577,6 +1577,20 @@ describe('fravær', () => {
     await assertSucceeds(getDocs(collection(db('ola'), 'teams', TEAM, 'absences')));
   });
 
+  it('ferie lenge før, og F1 og F2 som egne typer (31. des)', async () => {
+    await join('kari');
+    const ferie = { sub: 'ferie', from: '2027-07-05', to: '2027-07-25' };
+    await assertSucceeds(setDoc(absRef('kari'), abs('kari', 'Kari', ferie)));
+    for (const sub of ['f1', 'f2']) {
+      const day = { sub, from: '2027-01-08', to: '2027-01-08' };
+      await assertSucceeds(setDoc(absRef('kari', sub), abs('kari', 'Kari', day)));
+    }
+    await assertFails(setDoc(absRef('kari', 'f3'), abs('kari', 'Kari', { sub: 'f3' })));
+    await assertSucceeds(
+      updateDoc(absRef('kari', 'f1'), { sub: 'f2', editedAt: serverTimestamp() }),
+    );
+  });
+
   it('frivillig kommentar: maks 100 tegn, uten fødselsnummer', async () => {
     await join('kari');
     await assertSucceeds(setDoc(absRef('kari'), abs('kari', 'Kari', { note: 'Tilbake mandag' })));

@@ -4,7 +4,7 @@
 // - fravær og «Syk» fra `absences` (samme data som teamchatten),
 // - «Kommer sent» og «Bytter vakt» fra chatten.
 // Gamle hendelser og fravær slettes når datoen er passert.
-import { absenceName, addDays, dayLabel, type Absence, type ChatMsg } from './chat';
+import { absenceInText, addDays, dayLabel, type Absence, type ChatMsg } from './chat';
 import { clock, isDoneFor, weekdayOf } from './plan';
 import { meetingWhen, type Meeting } from './meetings';
 import { privacyProblem } from './privacy';
@@ -193,7 +193,7 @@ export function entryText(e: DayEntry): string {
     case 'event':
       return `${eventTime(e.event)} ${e.event.title}`;
     case 'away':
-      return `${e.abs.name}: ${absenceName(e.abs).toLowerCase()}`;
+      return `${e.abs.name}: ${absenceInText(e.abs)}`;
     case 'late':
       return `${e.msg.name} kommer ${e.msg.sub ?? 'sent'}`;
     case 'swap':
@@ -297,7 +297,7 @@ export function entryParts(e: DayEntry): { time: string; title: string; sub: str
     case 'away':
       return {
         time: 'Hele dagen',
-        title: `${e.abs.name} – ${absenceName(e.abs).toLowerCase()}`,
+        title: `${e.abs.name} – ${absenceInText(e.abs)}`,
         sub: e.abs.from === e.abs.to ? '' : `til og med ${longDay(e.abs.to).toLowerCase()}`,
       };
     case 'late':
