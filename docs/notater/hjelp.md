@@ -57,6 +57,14 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   app avslutter tilbudene og fjerner merket (`clearMyCanHelp`); bytter hun status, fjernes merket i
   samme skriv (`setMyStatus`). Utløpte tilbud gir ikke varsel i åpen app. Å tilby hjelp setter deg
   Ledig. «Du viser»-kortet sier «til kl. 13:40». Varsel på låst skjerm er allerede sendt og påvirkes ikke.
+- **Ett kort for eget tilbud (Rikard 31. des: «litt repeterende info»):** før sto «Du tilbyr hjelp» og
+  «Du viser: kan hjelpe» i hvert sitt kort. Nå er det ett grønt kort øverst (`myOfferCard`): hva du
+  tilbyr, teksten, «Varslet alle på jobb · til kl. 12:02», «Endre» og «Avslutt». «Endre» gjør kortet om
+  til skjemaet med antall og tekst utfylt. «Avslutt» avslutter tilbudet **og** fjerner merket ved navnet
+  (før lot «Avslutt» merket stå, og «Fjern» lot tilbudet stå hos kollegene). «Svar» vises bare når
+  noen har svart eller tatt imot. «Tilby hjelp»-knappen er skjult så lenge tilbudet står.
+- **Anførselstegn (31. des):** `quoted()` i `src/lib/quote.ts` lager «…» og fjerner anførselstegn
+  personen skrev rundt hele teksten selv, i appen og i varsler.
 - **Ta noen av pasientene (Rikard 9. des):** på «Noen må ta 3 pasienter» og «Kan ta 2 pasienter»
   velger den som svarer hvor mange («Hvor mange tar du?» / «Hvor mange skal Vilde ta?» med knappene
   «Ta 1 · Ta 2 · Alle 3»; ett trykk). Er det bare 1 igjen: «Jeg tar pasienten» / «Ja, ta 1 av mine».

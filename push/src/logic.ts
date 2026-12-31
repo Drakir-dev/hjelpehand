@@ -8,6 +8,7 @@ import {
   tookAt,
   type HelpRequest,
 } from '../../src/lib/requestTypes';
+import { quoted } from '../../src/lib/quote';
 import { onDutyToday, shownStatus, type Status } from '../../src/lib/workDay';
 import {
   answerTitle,
@@ -161,7 +162,7 @@ export function planPush(
       ok: true,
       recipients,
       title: `💬 ${last.name} svarte`,
-      body: `«${last.text}» · ${what}`,
+      body: `${quoted(last.text)} · ${what}`,
       tag: `svar-${r.id}-${n}`,
     };
   }
@@ -177,7 +178,7 @@ export function planPush(
     ok: true,
     recipients: [r.fromUid],
     title: answerTitle(r.kind, r.helperNames[i] ?? 'Noen', tookAt(r, i)),
-    body: said ? `«${said}» · ${kindLine}` : kindLine,
+    body: said ? `${quoted(said)} · ${kindLine}` : kindLine,
     tag: `kommer-${r.id}-${callerUid}`,
   };
 }

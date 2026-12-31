@@ -5,6 +5,7 @@ import { Vibration } from 'react-native';
 import { answerTitle, newAlertTitle } from '../config/helpKinds';
 
 import { computeAlerts, emptyMemory, type Alert } from './alerts';
+import { quoted } from './quote';
 import type { HelpRequest } from './requests';
 import { installSoundUnlock, playAlertSound } from './sound';
 import type { ShownStatus } from './workDay';
@@ -52,7 +53,15 @@ export function useHelpAlerts(
 
   useEffect(() => {
     if (hidden === null) return;
-    const result = computeAlerts(memory.current, requests, myUid, myStatus, hidden, new Date(), onDuty);
+    const result = computeAlerts(
+      memory.current,
+      requests,
+      myUid,
+      myStatus,
+      hidden,
+      new Date(),
+      onDuty,
+    );
     memory.current = result.memory;
     const last: Alert | undefined = result.alerts[result.alerts.length - 1];
     if (!last) return;
@@ -67,13 +76,15 @@ export function useHelpAlerts(
       show({
         tone: 'svar',
         title: `💬 ${last.name} svarte`,
-        detail: `«${last.text}» · ${describe(last.request)}`,
+        detail: `${quoted(last.text)} · ${describe(last.request)}`,
       });
     } else {
       show({
         tone: 'kommer',
         title: answerTitle(last.request.kind, last.name, last.took),
-        detail: last.text ? `«${last.text}» · ${describe(last.request)}` : describe(last.request),
+        detail: last.text
+          ? `${quoted(last.text)} · ${describe(last.request)}`
+          : describe(last.request),
       });
     }
     // describe endres ved hver visning; varsler skal bare regnes ut når dataene endres.
