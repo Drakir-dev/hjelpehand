@@ -108,7 +108,7 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   (`eventOn`/`lastDay`) og slettes først etter siste dag.
 - Nytt arrangement sendes også som chatmelding «📌 Julelunsj · fre 11. des kl. 12:00»
   (`addEventAndAnnounce`), så varsel følger chatvalget under 🔔 uten ny varsellogikk.
-  Valgfritt fra 18. des (Rikard): avkrysningen «Si fra i chatten» i skjemaet, på som standard.
+  Valgfritt fra 18. des (Rikard): avkrysningen «Send melding og varsel i chatten» (het «Si fra i chatten» til 2. jan) i skjemaet, på som standard.
   Uten kryss står arrangementet bare i kalenderen (ingen melding, ingen varsel). Fravær vises
   fortsatt alltid i chatten.
 - **«I dag»-linja på hovedskjermen (8. des):** grønn linje under toppen, f.eks. «📌 I dag:
@@ -234,7 +234,7 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 ## Velge om det skal i chatten (Rikard 31. des)
 - Rikard: «Litt usikker på om alt en gjør trenger å havne i chatten, kanskje få valget». Erstatter
   regelen fra 18. des. om at fravær alltid vises i chatten.
-- **Planlagt fravær** har «Si fra i chatten»: av når det legges inn fra Plan, på når man har trykket
+- **Planlagt fravær** har «Send melding og varsel i chatten»: av når det legges inn fra Plan, på når man har trykket
   «Fravær» inne i chatten. Uten kryss lagres `quiet: true` på fraværet: det vises i Plan og i «N
   borte», men ikke i chatten (`timeline` hopper over det), og gir ingen varsel. «Endre» har «Vis i
   chatten», så noe som alt står der kan tas bort.

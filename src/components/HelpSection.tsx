@@ -22,7 +22,7 @@ import {
 import type { Status } from '@/lib/workDay';
 import { markBusy, markDone, pruneBusy, useHelpMemory } from '@/lib/helpMemory';
 import type { Member } from '@/lib/members';
-import { DIPS_PLACE, NO_PLACE, splitRoom } from '@/config/places';
+import { DIPS_PLACE, NO_PLACE, START_PLACE, splitRoom } from '@/config/places';
 import { placeNameFrom, type Place } from '@/lib/places';
 import {
   acceptRequest,
@@ -619,13 +619,11 @@ export function HelpSection({
           disabled={!!problem}
           onPress={() => saveOffer(f, false)}
           style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
-          <Text style={styles.linkText}>Vis uten å varsle</Text>
+          <Text style={styles.linkText}>Vis i kollegalisten uten å varsle</Text>
         </Pressable>
-        <Text style={styles.offerHint}>
-          Da står «{f.count ? `Kan ta ${f.count} pas.` : 'Kan hjelpe'}» ved navnet ditt i
-          kollegalisten, men ingen får varsel.
-          {f.note.trim() ? ' Teksten din blir bare med når du varsler.' : ''}
-        </Text>
+        {f.note.trim() !== '' && (
+          <Text style={styles.offerHint}>Teksten din blir bare med når du varsler.</Text>
+        )}
       </View>
     );
   }
@@ -644,7 +642,6 @@ export function HelpSection({
           </View>
           <View style={styles.flex}>
             <Text style={styles.offerText}>Jeg kan hjelpe</Text>
-            <Text style={styles.offerSub}>Vis kollegene at du har tid</Text>
           </View>
           <Text style={styles.offerArrow}>›</Text>
         </Pressable>
@@ -1182,19 +1179,17 @@ export function HelpSection({
           <Text style={styles.bigLine} accessibilityRole="header">
             {staleLabel ? 'Er du fortsatt på jobb?' : 'Er du på jobb nå?'}
           </Text>
-          <Text style={styles.detail}>
-            {staleLabel
-              ? 'Du har ikke oppdatert statusen på over 3 timer, så kollegene ser deg som Borte.'
-              : 'Da ser kollegene at du er ledig, og du kan be om hjelp.'}
-          </Text>
+          {staleLabel && (
+            <Text style={styles.detail}>Du vises som Borte etter 3 timer uten oppdatering.</Text>
+          )}
           <Pressable
             accessibilityRole="button"
             onPress={onStart}
             style={({ pressed }) => [styles.startButton, pressed && { opacity: 0.85 }]}>
             <Text style={styles.startText}>
               {staleLabel
-                ? `Ja – jeg er fortsatt ${staleLabel}`
-                : 'Ja – start vakt og sett meg Ledig'}
+                ? `Ja, fortsatt ${staleLabel}`
+                : `Sett meg Ledig på ${placeName(START_PLACE)}`}
             </Text>
           </Pressable>
         </View>
@@ -1278,11 +1273,10 @@ export function HelpSection({
         <View style={[styles.card, styles.cardDone]}>
           <Text style={styles.bigLine}>Ferdig med å hjelpe?</Text>
           <Text style={styles.detail}>
-            {finished.map((r) => r.fromName).join(', ')} har avsluttet forespørselen. Du står
-            fortsatt som Opptatt.
+            {finished.map((r) => r.fromName).join(', ')} har avsluttet forespørselen.
           </Text>
           <BigButton
-            title="Ferdig – sett meg Ledig"
+            title="Sett meg Ledig"
             busy={busy === `ferdig-${finished.map((r) => r.id).join()}`}
             onPress={() =>
               finish(
@@ -1543,19 +1537,18 @@ const styles = StyleSheet.create({
   hiddenRow: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   hiddenText: { ...font.body, color: colors.muted },
   hiddenLink: { fontWeight: '800', color: colors.link },
-  startCard: { borderWidth: 2, borderColor: colors.greenSolid },
+  startCard: { borderWidth: 1.5, borderColor: colors.greenSolid },
   startButton: {
-    minHeight: 72,
-    borderRadius: radius.lg,
+    minHeight: 48,
+    borderRadius: radius.md,
     backgroundColor: colors.greenSolid,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 16,
-    ...shadow,
   },
-  startText: { color: colors.onPrimary, ...font.heading, textAlign: 'center' },
+  startText: { color: colors.onPrimary, ...font.body, fontWeight: '700', textAlign: 'center' },
   sendButton: {
-    minHeight: 64,
+    minHeight: 48,
     borderRadius: radius.md,
     backgroundColor: HELP_BLUE,
     alignItems: 'center',
@@ -1563,7 +1556,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
-  sendText: { color: '#FFFFFF', ...font.heading, textAlign: 'center' },
+  sendText: { color: '#FFFFFF', ...font.body, fontWeight: '700', textAlign: 'center' },
   disabled: { opacity: 0.45 },
   placeHint: { ...font.body, fontWeight: '600', color: colors.text },
   offerHint: { ...font.small, color: colors.muted },
@@ -1613,12 +1606,12 @@ const styles = StyleSheet.create({
   offerLabel: { color: colors.green },
   // Samme form som hjelpeflisene (hjørner, høyde, ikon), Rikard 11. des.
   offerButton: {
-    minHeight: 72,
+    minHeight: 56,
     borderRadius: radius.md,
     backgroundColor: colors.greenSolid,
     paddingLeft: 10,
     paddingRight: 16,
-    paddingVertical: 12,
+    paddingVertical: 8,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
@@ -1632,8 +1625,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   offerText: { ...font.heading, fontWeight: '800', color: '#FFFFFF' },
-  offerSub: { ...font.small, color: fixedColors.onGreenSoft },
-  offerArrow: { color: '#FFFFFF', fontSize: 28, fontWeight: '700' },
+  offerArrow: { color: '#FFFFFF', fontSize: 24, fontWeight: '700' },
   canTakeHint: {
     ...font.body,
     fontWeight: '700',
@@ -1694,7 +1686,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     minWidth: 64,
     // Like høy som «Svar» ved siden av (Rikard 11. des).
-    minHeight: 56,
+    minHeight: 48,
     paddingHorizontal: 10,
     borderRadius: radius.md,
     backgroundColor: HELP_BLUE,
@@ -1702,7 +1694,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   takeQuiet: { backgroundColor: colors.card, borderWidth: 2, borderColor: colors.borderStrong },
-  takeText: { ...font.heading, color: '#FFFFFF' },
+  takeText: { ...font.body, fontWeight: '700', color: '#FFFFFF' },
   takeTextQuiet: { color: colors.text },
   number: {
     minWidth: 56,
@@ -1806,13 +1798,13 @@ const styles = StyleSheet.create({
     flexBasis: '45%',
     // Under ca. 340 px innvendig bredde (smal telefon, stor skrift) blir det én kolonne.
     minWidth: 150,
-    minHeight: 72,
+    minHeight: 56,
     borderRadius: radius.md,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: 10,
-    paddingVertical: 12,
+    paddingVertical: 8,
   },
   kindPressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },
   kindIcon: {

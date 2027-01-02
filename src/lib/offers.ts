@@ -19,7 +19,7 @@ export function offerExpired(createdAt: Date, now: Date = new Date()): boolean {
 
 /**
  * Når merket «Kan hjelpe»/«Kan ta X» ved navnet ble satt: det nyeste tilbudet som ikke er avsluttet,
- * ellers siste endring på medlemmet (merket alene, «Vis uten å varsle»).
+ * ellers siste endring på medlemmet (merket alene, «Vis i kollegalisten uten å varsle»).
  */
 export function badgeSince(uid: string, updatedAt: Date, requests: OfferLike[]): Date {
   let since: Date | undefined;

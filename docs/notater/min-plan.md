@@ -97,7 +97,7 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   påminnelse 10 min før og ved start (åpen app og låst skjerm), og «Fagmøte til 15:00» ved navnet.
   Trykk på møtet: «Endre for meg» (samme skjema; lagres som egen avtale med `clinic` = møtets id;
   «Hver uke» erstatter møtet, «Én gang» bare den dagen) og «Jeg deltar ikke» (`meetingSkips`).
-  Egen versjon: «Teamets tid» sletter den. «Delta likevel» i Plan › Team.
+  Egen versjon: «Bruk teamets tid» sletter den. «Delta likevel» i Plan › Team.
 - Plan › Team viser møtene dempet som før; i Begge vises bare de jeg har valgt bort («du deltar
   ikke»), siden resten står i min plan.
 - Påminnelse på låst skjerm: varseltjenesten spør `meetings` med `start IN …` hvert 5. min; ved
@@ -116,10 +116,10 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   og skjules helt hvis den er tom (andre sektorer).
 
 ## Avlys én dag (Rikard 31. des)
-- **Fast teammøte:** trykk på møtet → «Avlys denne gangen» → «Ja, avlys for alle». Alle i teamet kan
+- **Fast teammøte:** trykk på møtet → «Avlys for alle denne gangen» → «Ja, avlys for alle». Alle i teamet kan
   avlyse, ikke bare admin. Møtet står overstreket med «Avlyst» den dagen, ingen får påminnelse
   (heller ikke på låst skjerm), og det kommer «🚫 Avlyst: Fagmøte · man 4. jan kl. 14:00» i chatten.
-  Avkryssingen «Si fra i chatten» er på som standard (Rikard 31. des); uten den lagres `quiet`, og
+  Avkryssingen «Send melding og varsel i chatten» er på som standard (Rikard 31. des); uten den lagres `quiet`, og
   «Møtet går likevel» sier heller ikke fra.
   «Møtet går likevel» angrer og sier fra i chatten. Alle kan angre. Andre uker er som vanlig.
   Lagres i `meetingCancels`; har noen flyttet møtet («Endre for meg»), er deres dag samme uke også avlyst.

@@ -18,7 +18,7 @@ export const PLACES: readonly { id: string; navn: string; rom?: number }[] = [
 ];
 
 /**
- * Stedet man settes på ved «Ja – start vakt» (Rikard 13. des: alle starter dagen på kontoret).
+ * Stedet man settes på ved «Sett meg Ledig på Kontor» (Rikard 13. des: alle starter dagen på kontoret).
  * Et annet team kan sette sitt eget startsted her senere.
  */
 export const START_PLACE = 'kontor';

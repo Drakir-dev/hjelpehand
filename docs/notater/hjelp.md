@@ -18,7 +18,7 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   «Tungt løft» om antall hjelpere (1–4), «Spørsmål» og «Annet» gir et frivillig tekstfelt. Mitt sted følger med automatisk.
 - Alle på jobb ser åpne forespørsler. Varsel (lyd + vibrasjon der det støttes + banner) bare
   til dem med status Ledig.
-- En knapp «Test varsel» lar hver person sjekke lyd og banner på sin egen telefon.
+- En knapp «Test lyd og varsel i appen» lar hver person sjekke lyd og banner på sin egen telefon.
   (iPhone-nettlesere kan ikke vibrere, og lyd virker først etter at man har trykket i appen.)
 - «Jeg kommer» kjøres som Firestore-transaksjon: legger meg til i hjelperlisten. Når listen er
   full (`helpersNeeded`), blir state `accepted`. Aldri flere hjelpere enn det trengs.
@@ -41,7 +41,7 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   ett skjema (Rikard 9. des: «Hjelpe med noe» lot deg ikke velge eller skrive noe): frivillig antall
   pasienter (1–6, trykk igjen for å fjerne) og frivillig kort tekst («Hva kan du hjelpe med?», maks 80,
   «Ikke skriv pasientinformasjon», stopper fødselsnummer), så «Varsle alle på jobb» eller lenken
-  «Vis uten å varsle» (het «Bare vis det ved navnet mitt» til 31. des; Rikard forsto den ikke). Med antall: merket «Kan ta X» og tilbudet `kapasitet`; uten antall:
+  «Vis i kollegalisten uten å varsle» (het «Bare vis det ved navnet mitt» til 31. des; Rikard forsto den ikke). Med antall: merket «Kan ta X» og tilbudet `kapasitet`; uten antall:
   merket «Kan hjelpe» (`canHelp: true`, `setMyCanHelp`) og tilbudet `kind: 'kanhjelpe'`. Teksten lagres
   som `note` på tilbudet (reglene tillater `note` på `kapasitet` og `kanhjelpe`), ikke på medlemmet.
   Ett merke om gangen, nullstilles om natten.

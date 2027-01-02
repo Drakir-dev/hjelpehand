@@ -1524,7 +1524,7 @@ function QuickForm({
   );
   if (mode === 'syk') {
     const isToday = sykDay === today;
-    action = isToday ? 'Send «Syk i dag»' : 'Send «Syk i morgen»';
+    action = isToday ? 'Send «Syk i dag» til teamet' : 'Send «Syk i morgen» til teamet';
     onSend = () => onSyk(sykDay, setBorte, note);
     content = (
       <>
@@ -1533,7 +1533,6 @@ function QuickForm({
           <Chip label="I dag" selected={isToday} onPress={() => setSykDay(today)} />
           <Chip label="I morgen" selected={!isToday} onPress={() => setSykDay(addDays(today, 1))} />
         </View>
-        <Text style={styles.muted}>Teamet får beskjed med en gang. Kommentaren er frivillig.</Text>
         {noteField}
         {isToday ? (
           <Pressable
@@ -1564,7 +1563,6 @@ function QuickForm({
             <Chip key={d} label={short(d)} selected={day === d} onPress={() => setDay(d)} />
           ))}
         </ScrollView>
-        <Text style={styles.muted}>Kolleger kan svare «Jeg kan».</Text>
       </>
     );
   } else {

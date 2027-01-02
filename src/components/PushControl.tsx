@@ -81,13 +81,9 @@ export function PushControl({ team, uid, variant, onState }: Props) {
     if (hidden !== false || state !== 'off') return null;
     return (
       <Card style={styles.prompt}>
-        <Text style={styles.title}>Få varsel selv om telefonen er låst</Text>
-        <Text style={styles.text}>
-          Da får du beskjed når noen trenger hjelp og før det som står i planen din, også med appen
-          lukket.
-        </Text>
+        <Text style={styles.title}>Få beskjed når noen trenger hjelp</Text>
         {error && <Text style={styles.error}>{error}</Text>}
-        <BigButton title="Slå på varsler" onPress={turnOn} busy={busy} />
+        <BigButton title="Slå på varsler på låst skjerm" onPress={turnOn} busy={busy} />
         <BigButton
           title="Ikke nå"
           variant="secondary"

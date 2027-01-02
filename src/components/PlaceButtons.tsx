@@ -176,10 +176,9 @@ export function PlaceButtons({ places, current, onSelect, onAdd, rooms = true, s
             returnKeyType="done"
             onSubmitEditing={save}
           />
-          <Text style={styles.hint}>Alle i teamet ser og kan velge stedet.</Text>
           {error && <Text style={styles.error}>{error}</Text>}
           <BigButton
-            title="Legg til og velg"
+            title="Legg til for teamet"
             onPress={save}
             busy={busy}
             disabled={name.trim().length < 2}
