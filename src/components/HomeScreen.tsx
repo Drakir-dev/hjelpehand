@@ -12,6 +12,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AlertBanner } from '@/components/AlertBanner';
+import { ChevronDown } from '@/components/icons';
 import { ColleagueList } from '@/components/ColleagueList';
 import { FreeNow } from '@/components/FreeNow';
 import { ColleagueCard } from '@/components/ColleagueCard';
@@ -596,54 +597,54 @@ export function HomeScreen({ uid, membership, onLeft }: Props) {
               />
 
               {/* «Alle kolleger» er lukket til man åpner den (skisse F, Rikard 10. des). */}
-              <Pressable
-                accessibilityRole="button"
-                aria-expanded={showAll}
-                onPress={() => setShowAll((v) => !v)}
-                style={({ pressed }) => [styles.allHead, pressed && { opacity: 0.85 }]}>
-                <View style={styles.flex}>
-                  <Text style={styles.allTitle} accessibilityRole="header">
-                    Alle kolleger <Text style={styles.allCount}>({others.length})</Text>
-                  </Text>
-                  {summary.length > 0 && (
-                    <Text style={styles.allSummary}>
-                      {summary.map((p, i) => (
-                        <Text key={p.status}>
-                          {i > 0 && ' · '}
-                          <Text
-                            style={
-                              p.status === 'ledig'
-                                ? styles.sumFree
-                                : p.status === 'opptatt'
-                                  ? styles.sumBusy
-                                  : undefined
-                            }>
-                            {p.text}
-                          </Text>
-                        </Text>
-                      ))}
+              <View style={styles.allCard}>
+                <Pressable
+                  accessibilityRole="button"
+                  aria-expanded={showAll}
+                  onPress={() => setShowAll((v) => !v)}
+                  style={({ pressed }) => [styles.allHead, pressed && { opacity: 0.85 }]}>
+                  <View style={styles.flex}>
+                    <Text style={styles.allTitle} accessibilityRole="header">
+                      Alle kolleger <Text style={styles.allCount}>({others.length})</Text>
                     </Text>
-                  )}
-                </View>
-                <View style={styles.chevron}>
-                  <Text style={styles.chevronText}>{showAll ? '▴' : '▾'}</Text>
-                </View>
-              </Pressable>
-              {showAll && (
-                <Card style={styles.listCard}>
-                  <ColleagueList
-                    members={shownMembers}
-                    tab="alle"
-                    onTab={() => {}}
-                    showTabs={false}
-                    places={places}
-                    myUid={uid}
-                    now={now}
-                    planText={planText}
-                    onOpen={(m) => setOpenUid(m.uid)}
-                  />
-                </Card>
-              )}
+                    {summary.length > 0 && (
+                      <Text style={styles.allSummary}>
+                        {summary.map((p, i) => (
+                          <Text key={p.status}>
+                            {i > 0 && ' · '}
+                            <Text
+                              style={
+                                p.status === 'ledig'
+                                  ? styles.sumFree
+                                  : p.status === 'opptatt'
+                                    ? styles.sumBusy
+                                    : undefined
+                              }>
+                              {p.text}
+                            </Text>
+                          </Text>
+                        ))}
+                      </Text>
+                    )}
+                  </View>
+                  <ChevronDown color={colors.link} size={20} up={showAll} />
+                </Pressable>
+                {showAll && (
+                  <View style={styles.allList}>
+                    <ColleagueList
+                      members={shownMembers}
+                      tab="alle"
+                      onTab={() => {}}
+                      showTabs={false}
+                      places={places}
+                      myUid={uid}
+                      now={now}
+                      planText={planText}
+                      onOpen={(m) => setOpenUid(m.uid)}
+                    />
+                  </View>
+                )}
+              </View>
             </View>
           </>
         )}
@@ -692,32 +693,28 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
-  listCard: { gap: 8 },
   flex: { flex: 1 },
+  // Overskriften og lista er én boks som vokser når den åpnes (Rikard 2. jan).
+  allCard: { borderRadius: 24, backgroundColor: colors.card, overflow: 'hidden' },
+  allList: {
+    marginHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
   allHead: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    minHeight: 64,
+    minHeight: 56,
     paddingVertical: 10,
-    paddingLeft: 20,
-    paddingRight: 16,
-    borderRadius: 24,
-    backgroundColor: colors.card,
+    paddingHorizontal: 16,
   },
   allTitle: { ...font.title, color: colors.heading },
   allCount: { fontWeight: '600', color: colors.text3 },
   allSummary: { ...font.small, color: colors.text3 },
   sumFree: { fontWeight: '700', color: colors.green },
   sumBusy: { fontWeight: '700', color: colors.red },
-  chevron: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  chevronText: { ...font.heading, color: colors.primaryDark },
   error: { ...font.body, color: colors.danger },
 });

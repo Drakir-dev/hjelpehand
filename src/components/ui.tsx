@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   button: {
-    minHeight: 56,
+    minHeight: 48,
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
   secondary: { backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.borderStrong },
   disabled: { opacity: 0.45 },
   pressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },
-  buttonText: { color: '#FFFFFF', ...font.heading },
+  buttonText: { color: '#FFFFFF', ...font.body, fontWeight: '700', textAlign: 'center' },
   secondaryText: { color: colors.text },
   avatar: {
     width: 44,

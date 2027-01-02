@@ -308,14 +308,9 @@ export function AddForm({
           )}
           {!edit && (
             <CheckRow
-              label="Si fra i chatten"
+              label="Send melding og varsel i chatten"
               checked={announce}
               onChange={setAnnounce}
-              help={
-                announce
-                  ? 'Teamet får en melding og varsel.'
-                  : 'Bare i kalenderen. Ingen melding eller varsel.'
-              }
             />
           )}
         </>
@@ -370,16 +365,9 @@ export function AddForm({
           )}
           {sub !== 'syk' && (
             <CheckRow
-              label={edit ? 'Vis i chatten' : 'Si fra i chatten'}
+              label={edit ? 'Vis i chatten (uten varsel)' : 'Send melding og varsel i chatten'}
               checked={announce}
               onChange={setAnnounce}
-              help={
-                edit
-                  ? 'Det vises uansett i Plan. Endringer gir ikke varsel.'
-                  : announce
-                    ? 'Teamet får en melding og varsel.'
-                    : 'Vises bare i Plan. Ingen melding eller varsel.'
-              }
             />
           )}
         </>

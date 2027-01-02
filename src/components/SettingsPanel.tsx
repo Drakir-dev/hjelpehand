@@ -130,11 +130,7 @@ export function SettingsPanel(props: Props) {
       <SubPage title="Varsler" onBack={back}>
         <View style={styles.card}>
           <PushControl team={team} uid={uid} variant="settings" onState={setPushState} />
-          <Text style={styles.hint}>
-            Med varsler på låst skjerm får du beskjed når noen trenger hjelp, også når appen er
-            lukket. Ha telefonen på lyd. Varselet på låst skjerm vibrerer også på iPhone; mens appen
-            er åpen, vibrerer bare Android.
-          </Text>
+          <Text style={styles.hint}>Ha telefonen på lyd.</Text>
         </View>
         {pushState !== null && pushState !== 'unavailable' && (
           <View style={styles.card}>
@@ -142,12 +138,7 @@ export function SettingsPanel(props: Props) {
           </View>
         )}
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Prøv lyden</Text>
-          <Text style={styles.hint}>
-            Sjekker lyd og banner mens appen er åpen. Varsel på låst skjerm prøver du ved å låse
-            telefonen og be en kollega sende en forespørsel.
-          </Text>
-          <BigButton title="Test varsel" variant="secondary" onPress={onTestAlert} />
+          <BigButton title="Test lyd og varsel i appen" variant="secondary" onPress={onTestAlert} />
         </View>
       </SubPage>
     );
@@ -623,8 +614,7 @@ function PhotoPicker({
         </View>
       </View>
       <Text style={styles.hint}>
-        Alle i teamet ser bildet i rundingen din. Ta bilde av ansiktet ditt, uten pasienter eller
-        pasientpapirer i bakgrunnen.
+        Alle i teamet ser bildet. Ingen pasienter eller pasientpapirer i bakgrunnen.
       </Text>
       {error && <Text style={styles.error}>{error}</Text>}
     </View>
@@ -673,10 +663,7 @@ function ColorPicker({ team, uid, current }: { team: string; uid: string; curren
           );
         })}
       </View>
-      <Text style={styles.hint}>
-        {PERSON_COLORS[picked].label}. Kollegaene ser fargen på rundingen din. Ringen rundt viser
-        statusen.
-      </Text>
+      <Text style={styles.hint}>{PERSON_COLORS[picked].label}</Text>
       {error && <Text style={styles.error}>{error}</Text>}
     </View>
   );
@@ -772,9 +759,7 @@ function ProfileForm({
           maxLength={20}
           accessibilityLabel="Telefonnummer, frivillig"
         />
-        <Text style={styles.hint}>
-          Bare teamet ser det, og kan trykke «Ring» ved navnet ditt. Tøm feltet for å fjerne det.
-        </Text>
+        <Text style={styles.hint}>Bare teamet ser nummeret.</Text>
       </View>
       <BigButton title="Lagre" onPress={save} busy={busy} />
       {message && <Text style={styles.ok}>{message}</Text>}

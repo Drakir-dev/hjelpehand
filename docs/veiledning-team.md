@@ -35,11 +35,11 @@ Du kan slå det av og på under ⚙ (tannhjulet øverst).
 - iPhone: virker bare når appen er åpnet fra hjemskjermen (iOS 16.4 eller nyere).
 - Ser du ingen varsler: sjekk at varsler for Hjelpe(h)ånd er på i telefonens innstillinger,
   og at telefonen ikke står på «Ikke forstyrr» eller fokus.
-- ⚙ → **Test varsel** viser om lyd og varsel virker på din telefon.
+- ⚙ → **Varsler** → **Test lyd og varsel i appen** viser om lyd og varsel virker på din telefon.
 
 ## 3. Daglig bruk
 
-**Start dagen:** trykk den grønne **Start vakt – sett meg Ledig**.
+**Start dagen:** trykk den grønne **Sett meg Ledig på Kontor**.
 
 **Status:** i det blå feltet øverst velger du **Ledig**, **Opptatt**, **Pause** eller **Borte**.
 Ett trykk lagrer. Alle settes til Borte ved midnatt.

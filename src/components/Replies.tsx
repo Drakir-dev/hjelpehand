@@ -332,7 +332,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   chipSmall: { minHeight: 44, paddingHorizontal: 14 },
-  chipTall: { minHeight: 56, borderRadius: radius.md, paddingHorizontal: 14 },
+  chipTall: { minHeight: 48, borderRadius: radius.md, paddingHorizontal: 14 },
   chipRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   chipText: { ...font.body, fontWeight: '700', color: colors.primaryDark },
   pressed: { opacity: 0.75 },

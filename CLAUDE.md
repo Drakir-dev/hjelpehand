@@ -74,7 +74,7 @@ med byggesteg ligger i `docs/plan.md`.
   Når appen starter eller kommer tilbake og egen `workDay` er gammel: skriv `ikke_pa_jobb` og ny dag.
 - Bare fire statuser. Er Ledig/Opptatt/Pause eldre enn 3 timer, vises personen som Borte (ingen
   «Ukjent», 14. des), men får fortsatt varsler til «alle på jobb» (`onDutyToday`). Selv får man
-  «Er du fortsatt på jobb?» med «Ja – jeg er fortsatt Ledig».
+  «Er du fortsatt på jobb?» med «Ja, fortsatt Ledig».
 
 ## Sikkerhet og data (kort)
 - Alt krever innlogging. Bare medlemmer leser teamets data; hver skriver bare i eget navn
@@ -100,6 +100,7 @@ med byggesteg ligger i `docs/plan.md`.
 - Farger bare i `src/config/theme.ts` (lys og mørk, samme nøkler) via `colors`. Skrift bare de
   seks nivåene i `src/config/typography.ts` (`...font.body`), aldri egne `fontSize`-tall.
   Byggeklosser i `src/components/ui.tsx`, ikoner via `Icon` i `src/components/icons.tsx`.
+- Knappen heter det den gjør, uten forklaring ved siden av. Knapper er 48 px høye.
 - Ikke emoji i knapper og merkelapper (emoji er greit i varsler og chatmeldinger).
 - Tekst i tillegg til farge, kontrast WCAG AA, `aria-checked`/`aria-selected`/`aria-expanded`.
   Test med 360 px bredde og 130 % skrift. Mer: `docs/notater/design.md`.

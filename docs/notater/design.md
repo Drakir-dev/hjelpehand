@@ -47,7 +47,7 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   Er hjelpetypene utenfor skjermen, står en fast blå knapp «Be om hjelp» nederst som hopper dit
   (valgt 8. des, UX-gjennomgang; `askRef` + `measureInWindow` i HomeScreen).
   Er man Borte (også rett etter «Bli med»), står kortet «Er du på jobb nå?» øverst med
-  «Ja – start vakt og sett meg Ledig», som også setter stedet til Kontor (`START_PLACE` i
+  «Sett meg Ledig på Kontor» (2. jan, het «Ja – start vakt og sett meg Ledig»), som også setter stedet til Kontor (`START_PLACE` i
   `src/config/places.ts`; Rikard 13. des: alle starter dagen på kontoret), uten stedsvelger. Mens man
   er Borte er andres forespørsler samlet i én linje «N kolleger trenger hjelp nå · Vis», og «Spør»
   vises ikke (UX-gjennomgang 8. des).
@@ -127,6 +127,15 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
   heading 16, body 15, small 13, label 12. Tekstfelt holdes på minst 16 px på nett (ellers zoomer
   iPhone inn ved trykk i feltet). «Stor» under Meny er nå omtrent den gamle standarden. Bilder:
   prosjektmappen `design/mindre-skrift/`.
+
+## Knapper som forklarer seg selv (Rikard 2. jan)
+- **Knappen skal hete det den gjør.** Ikke skriv en forklaring over eller under den. Trengs en
+  forklaring, er navnet feil. Unntak: pasientinformasjon-advarsler, hvem som ser noe om deg, og
+  ting som ikke kan angres.
+- **Knapper er 48 px høye** (`BigButton`, «Send», «Jeg kommer», «Lagre» i Plan), med `font.body` i
+  fet. Hjelpeflisene og «Jeg kan hjelpe» er 56 px. Før var de 56–72 px og dominerte siden.
+- **Noe som åpnes og lukkes er én boks som vokser**, med en strek mellom overskrift og innhold,
+  aldri to bokser («Alle kolleger», «N borte» i Plan). Pilen er `ChevronDown` uten sirkel.
 
 ## Profilbilde i rundingen (Rikard 12. des)
 - Meny › «Navn, farge og telefon» › «Bildet ditt»: «Ta bilde» (telefonen tilbyr kamera eller

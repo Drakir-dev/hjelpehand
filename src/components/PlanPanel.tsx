@@ -193,7 +193,7 @@ export function PlanPanel({
   const [showHelp, setShowHelp] = useState(false);
   /** Avtalen som er trykket på (viser «Fjern»). */
   const [picked, setPicked] = useState<string | null>(null);
-  /** «Avlys denne gangen» er trykket og venter på «Ja» (gjelder hele teamet, så vi spør først). */
+  /** «Avlys for alle denne gangen» er trykket og venter på «Ja» (gjelder hele teamet, så vi spør først). */
   const [askCancel, setAskCancel] = useState(false);
   /** «Si fra i chatten» når et teammøte avlyses (Rikard 31. des: valgfritt, på som standard). */
   const [announceCancel, setAnnounceCancel] = useState(true);
@@ -547,8 +547,7 @@ export function PlanPanel({
         {open && off && cancelledActions(i)}
         {open && !off && i.meeting && !askCancel && (
           <Text style={[styles.itemSub, styles.meetingHint]}>
-            Fast teammøte {repeatText(i).toLowerCase()}. «Avlys denne gangen» gjelder hele teamet,
-            de andre valgene bare deg. Angre «Jeg deltar ikke» i fanen Team.
+            Fast teammøte {repeatText(i).toLowerCase()}.
           </Text>
         )}
         {open && !off && i.meeting && askCancel && meetingOf(i) && (
@@ -562,14 +561,9 @@ export function PlanPanel({
             </Text>
             <View style={styles.meetingHint}>
               <CheckRow
-                label="Si fra i chatten"
+                label="Send melding og varsel i chatten"
                 checked={announceCancel}
                 onChange={setAnnounceCancel}
-                help={
-                  announceCancel
-                    ? 'Teamet får en melding og varsel.'
-                    : 'Vises bare i Plan. Ingen melding eller varsel.'
-                }
               />
             </View>
             <View style={[styles.itemActions, styles.wrap]}>
@@ -626,16 +620,13 @@ export function PlanPanel({
                   setAskCancel(true);
                 }}
                 style={({ pressed }) => [styles.removeBtn, pressed && styles.pressed]}>
-                <Text style={styles.removeText}>Avlys denne gangen</Text>
+                <Text style={styles.removeText}>Avlys for alle denne gangen</Text>
               </Pressable>
             )}
           </View>
         )}
         {open && !off && !i.meeting && replacesMeeting(i, meetings) && (
-          <Text style={[styles.itemSub, styles.meetingHint]}>
-            Din egen tid for teammøtet. «Teamets tid» tar deg tilbake til møtet slik admin har lagt
-            det inn.
-          </Text>
+          <Text style={[styles.itemSub, styles.meetingHint]}>Din egen tid for teammøtet.</Text>
         )}
         {open && !off && !i.meeting && (
           <Text style={[styles.itemSub, styles.meetingHint]}>
@@ -680,7 +671,7 @@ export function PlanPanel({
                 {busy === i.id
                   ? '…'
                   : replacesMeeting(i, meetings)
-                    ? 'Teamets tid'
+                    ? 'Bruk teamets tid'
                     : i.repeat === 'once'
                       ? 'Fjern'
                       : 'Fjern alle'}
@@ -941,8 +932,7 @@ export function PlanPanel({
                   }}
                   style={({ pressed }) => [styles.doneRow, pressed && styles.pressed]}>
                   <View style={styles.flex}>
-                    <Text style={styles.rowLabel}>Fast hver uke</Text>
-                    <Text style={styles.itemSub}>Poliklinikker og møter med ett trykk</Text>
+                    <Text style={styles.rowLabel}>Poliklinikker og møter hver uke</Text>
                   </View>
                   <ChevronDown color={colors.link} size={20} up={fixedOpen} />
                 </Pressable>
@@ -1280,51 +1270,49 @@ export function PlanPanel({
       </View>
 
       {teamAway.length > 0 && (
-        <Pressable
-          accessibilityRole="button"
-          aria-expanded={awayOpen}
-          onPress={() => setAwayOpen((v) => !v)}
-          style={({ pressed }) => [styles.card, styles.awayCard, pressed && styles.pressed]}>
-          <View style={styles.awayAvatars}>
-            {teamAway.slice(0, 3).map((e, n) => {
-              if (e.type !== 'away') return null;
-              const sick = e.abs.kind === 'syk';
-              return (
-                <View
-                  key={e.key}
-                  style={[
-                    styles.awayAvatar,
-                    n > 0 && { marginLeft: -8 },
-                    { backgroundColor: sick ? colors.burgundyBg : colors.purpleBg },
-                  ]}>
-                  <Text
+        <View style={[styles.card, styles.awayBox]}>
+          <Pressable
+            accessibilityRole="button"
+            aria-expanded={awayOpen}
+            onPress={() => setAwayOpen((v) => !v)}
+            style={({ pressed }) => [styles.awayCard, pressed && styles.pressed]}>
+            <View style={styles.awayAvatars}>
+              {teamAway.slice(0, 3).map((e, n) => {
+                if (e.type !== 'away') return null;
+                const sick = e.abs.kind === 'syk';
+                return (
+                  <View
+                    key={e.key}
                     style={[
-                      styles.awayInitials,
-                      { color: sick ? colors.burgundy : colors.purple },
+                      styles.awayAvatar,
+                      n > 0 && { marginLeft: -8 },
+                      { backgroundColor: sick ? colors.burgundyBg : colors.purpleBg },
                     ]}>
-                    {initials(e.abs.name)}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-          <View style={styles.flex}>
-            <Text style={styles.rowLabel}>
-              {teamAway.length} borte{' '}
-              {day === today ? 'i dag' : longDate(day).split(' ')[0].toLowerCase()}
-            </Text>
-            <Text style={styles.itemSub} numberOfLines={2}>
-              {teamAway
-                .map((e) => (e.type === 'away' ? `${e.abs.name} ${absenceInText(e.abs)}` : ''))
-                .join(' · ')}
-            </Text>
-          </View>
-          <ChevronDown color={colors.link} size={20} up={awayOpen} />
-        </Pressable>
-      )}
-      {teamAway.length > 0 && awayOpen && (
-        <View style={[styles.card, styles.dayCard]}>
-          <View style={styles.dayList}>{teamAway.map((e) => teamRow(e))}</View>
+                    <Text
+                      style={[
+                        styles.awayInitials,
+                        { color: sick ? colors.burgundy : colors.purple },
+                      ]}>
+                      {initials(e.abs.name)}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+            <View style={styles.flex}>
+              <Text style={styles.rowLabel}>
+                {teamAway.length} borte{' '}
+                {day === today ? 'i dag' : longDate(day).split(' ')[0].toLowerCase()}
+              </Text>
+              <Text style={styles.itemSub} numberOfLines={2}>
+                {teamAway
+                  .map((e) => (e.type === 'away' ? `${e.abs.name} ${absenceInText(e.abs)}` : ''))
+                  .join(' · ')}
+              </Text>
+            </View>
+            <ChevronDown color={colors.link} size={20} up={awayOpen} />
+          </Pressable>
+          {awayOpen && <View>{teamAway.map((e) => teamRow(e))}</View>}
         </View>
       )}
 
@@ -1332,7 +1320,7 @@ export function PlanPanel({
         {addMode === 'velg' && (
           <View style={styles.choose}>
             <Text style={styles.rowLabel} accessibilityRole="header">
-              Hvem er det for?
+              Hva vil du legge til?
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -1345,10 +1333,7 @@ export function PlanPanel({
                 <Icon name="plan" color={colors.link} size={20} />
               </View>
               <View style={styles.flex}>
-                <Text style={styles.rowLabel}>For meg</Text>
-                <Text style={styles.itemSub}>
-                  Møte, poliklinikk eller huskelapp i din plan. Gir deg påminnelse.
-                </Text>
+                <Text style={styles.rowLabel}>Avtale eller huskelapp for meg</Text>
               </View>
             </Pressable>
             <Pressable
@@ -1359,10 +1344,7 @@ export function PlanPanel({
                 <Icon name="people" color={colors.green} size={20} />
               </View>
               <View style={styles.flex}>
-                <Text style={styles.rowLabel}>For teamet</Text>
-                <Text style={styles.itemSub}>
-                  Arrangement som alle i teamet ser, f.eks. fagdag eller felles lunsj.
-                </Text>
+                <Text style={styles.rowLabel}>Arrangement for teamet</Text>
               </View>
             </Pressable>
             <Pressable
@@ -1376,10 +1358,7 @@ export function PlanPanel({
                 <Icon name="away" color={colors.purple} size={20} />
               </View>
               <View style={styles.flex}>
-                <Text style={styles.rowLabel}>Jeg er borte</Text>
-                <Text style={styles.itemSub}>
-                  Ferie, F1, F2, kurs og annet fravær. Teamet ser det i Plan.
-                </Text>
+                <Text style={styles.rowLabel}>Fravær: ferie, F1, F2, kurs …</Text>
               </View>
             </Pressable>
             <BigButton title="Avbryt" variant="secondary" onPress={() => setAddFor(null)} />
@@ -1614,8 +1593,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    minHeight: 64,
-    padding: 12,
+    minHeight: 56,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
@@ -1638,6 +1618,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
+  // «N borte» og lista er én boks som vokser når den åpnes (Rikard 2. jan).
+  awayBox: { gap: 12, overflow: 'hidden' },
   awayCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   awayAvatars: { flexDirection: 'row' },
   awayAvatar: {
@@ -1723,14 +1705,14 @@ const styles = StyleSheet.create({
   chipTextOn: { color: '#FFFFFF' },
   pressed: { opacity: 0.75 },
   save: {
-    minHeight: 60,
+    minHeight: 48,
     borderRadius: radius.md,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 14,
   },
-  saveText: { color: '#FFFFFF', ...font.heading, textAlign: 'center' },
+  saveText: { color: '#FFFFFF', ...font.body, fontWeight: '700', textAlign: 'center' },
   disabled: { opacity: 0.45 },
 });
 
