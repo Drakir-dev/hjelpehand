@@ -22,7 +22,15 @@ export type Meeting = MeetingSeed;
 export type MeetingSkip = { uid: string; meeting: string };
 
 /** Et teammøte som er avlyst én dag, og hvem som avlyste det. */
-export type MeetingCancel = { id: string; meeting: string; day: string; uid: string; name: string };
+export type MeetingCancel = {
+  id: string;
+  meeting: string;
+  day: string;
+  uid: string;
+  name: string;
+  /** Avlyst uten melding i chatten. Da sier heller ikke «Møtet går likevel» fra der. */
+  quiet?: boolean;
+};
 
 /** Dokument-id for en avlysning. */
 export const cancelId = (meeting: string, day: string) => `${meeting}_${day}`;
@@ -190,5 +198,12 @@ export function toSkip(d: Record<string, unknown>): MeetingSkip | null {
 export function toCancel(id: string, d: Record<string, unknown>): MeetingCancel | null {
   if (typeof d.meeting !== 'string' || typeof d.day !== 'string') return null;
   if (typeof d.uid !== 'string' || typeof d.name !== 'string') return null;
-  return { id, meeting: d.meeting, day: d.day, uid: d.uid, name: d.name };
+  return {
+    id,
+    meeting: d.meeting,
+    day: d.day,
+    uid: d.uid,
+    name: d.name,
+    ...(d.quiet === true ? { quiet: true } : {}),
+  };
 }

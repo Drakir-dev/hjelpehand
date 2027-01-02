@@ -619,8 +619,13 @@ export function HelpSection({
           disabled={!!problem}
           onPress={() => saveOffer(f, false)}
           style={({ pressed }) => [styles.linkButton, pressed && { opacity: 0.6 }]}>
-          <Text style={styles.linkText}>Bare vis det ved navnet mitt</Text>
+          <Text style={styles.linkText}>Vis uten å varsle</Text>
         </Pressable>
+        <Text style={styles.offerHint}>
+          Da står «{f.count ? `Kan ta ${f.count} pas.` : 'Kan hjelpe'}» ved navnet ditt i
+          kollegalisten, men ingen får varsel.
+          {f.note.trim() ? ' Teksten din blir bare med når du varsler.' : ''}
+        </Text>
       </View>
     );
   }

@@ -256,7 +256,15 @@ export function useAbsences(team: string): Absence[] {
 
 export async function addAbsence(
   { team, uid, name }: Sender,
-  a: { kind: AbsenceKind; sub?: string; from: string; to: string; note?: string },
+  a: {
+    kind: AbsenceKind;
+    sub?: string;
+    from: string;
+    to: string;
+    note?: string;
+    /** Bare i Plan: ingen melding i chatten og ingen varsel. */
+    quiet?: boolean;
+  },
 ) {
   const data: Record<string, unknown> = {
     uid,
@@ -268,8 +276,10 @@ export async function addAbsence(
   };
   if (a.kind === 'fravaer') data.sub = a.sub ?? 'annet';
   if (a.note?.trim()) data.note = a.note.trim();
+  const quiet = a.kind === 'fravaer' && a.quiet === true;
+  if (quiet) data.quiet = true;
   const ref = await addDoc(collection(db, 'teams', team, 'absences'), data);
-  notifyChat(team, { type: 'abs', id: ref.id });
+  if (!quiet) notifyChat(team, { type: 'abs', id: ref.id });
 }
 
 /**
@@ -279,13 +289,14 @@ export async function addAbsence(
 export function updateAbsence(
   team: string,
   id: string,
-  a: { kind: AbsenceKind; sub?: string; from: string; to: string },
+  a: { kind: AbsenceKind; sub?: string; from: string; to: string; quiet?: boolean },
 ) {
   return updateDoc(doc(db, 'teams', team, 'absences', id), {
     kind: a.kind,
     sub: a.kind === 'fravaer' ? (a.sub ?? 'annet') : deleteField(),
     from: a.from,
     to: a.to < a.from ? a.from : a.to,
+    quiet: a.kind === 'fravaer' && a.quiet ? true : deleteField(),
     editedAt: serverTimestamp(),
   });
 }

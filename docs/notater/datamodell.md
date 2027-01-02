@@ -81,7 +81,7 @@ Flyttet fra CLAUDE.md 9. des (CLAUDE.md skal være kort). Beslutninger står med
 - `teams/{teamCode}/meetingSkips/{uid}_{møte}`: `{ uid, meeting, createdAt }` = «Jeg deltar ikke».
   Bare egne lages; egne eller admin slettes. Egen tid/sted = vanlig `plan`-avtale med
   `clinic` = møtets id (hver uke: erstatter møtet; én gang: bare den dagen).
-- `teams/{teamCode}/meetingCancels/{møte}_{YYYY-MM-DD}`: `{ meeting, day, uid, name, createdAt }` =
+- `teams/{teamCode}/meetingCancels/{møte}_{YYYY-MM-DD}`: `{ meeting, day, uid, name, quiet?, createdAt }` =
   «Avlys denne gangen» for hele teamet (Rikard 31. des). Alle i teamet lager (i eget navn, møtet må
   finnes) og sletter («Møtet går likevel»); ingen endring. Slettes av den som avlyste, eller admin,
   når uka er over. Varseltjenesten leser ukas avlysninger bare når et møte eller en poliklinikk starter.

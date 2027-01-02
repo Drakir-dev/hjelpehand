@@ -60,6 +60,8 @@ export type Absence = {
   at: Date;
   /** Frivillig kort kommentar (Rikard 13. des), f.eks. «Er tilbake på mandag». */
   note?: string;
+  /** Bare i Plan, ikke i chatten (Rikard 31. des). Gjelder planlagt fravær, aldri «Syk». */
+  quiet?: boolean;
   /** Reaksjoner: uid → reaksjon (felt `reacts` i fraværsdokumentet). */
   reacts?: Reacts;
 };
@@ -162,10 +164,11 @@ export function textProblem(text: string): string | null {
 export type TimelineItem =
   { type: 'msg'; at: Date; msg: ChatMsg } | { type: 'abs'; at: Date; abs: Absence };
 
+/** Meldinger og fravær i chatten. Fravær lagt inn uten «Si fra i chatten» er ikke med. */
 export function timeline(msgs: ChatMsg[], absences: Absence[]): TimelineItem[] {
   const items: TimelineItem[] = [
     ...msgs.map((msg) => ({ type: 'msg' as const, at: msg.at, msg })),
-    ...absences.map((abs) => ({ type: 'abs' as const, at: abs.at, abs })),
+    ...absences.filter((a) => !a.quiet).map((abs) => ({ type: 'abs' as const, at: abs.at, abs })),
   ];
   return items.sort((a, b) => a.at.getTime() - b.at.getTime());
 }
@@ -350,6 +353,7 @@ export function toAbsence(id: string, d: Record<string, unknown>): Absence | nul
     from: d.from,
     to: d.to,
     note: typeof d.note === 'string' && d.note.trim() ? d.note : undefined,
+    quiet: d.kind === 'fravaer' && d.quiet === true ? true : undefined,
     reacts: toReacts(d.reacts),
     // createdAt er null rett etter sending (servertid kommer straks).
     at: at && typeof at.toDate === 'function' ? at.toDate() : new Date(),

@@ -1005,13 +1005,16 @@ export function ChatScreen({
               day={addDays(today, 1)}
               today={today}
               mode="away"
+              announceAway
               plain
               onCancel={() => setMode(null)}
               onEvent={async () => {}}
-              onAway={(sub, range, note) =>
+              onAway={(sub, range, note, inChat) =>
                 run(
-                  () => addAbsence(me, { kind: 'fravaer', sub, ...range, note }),
-                  'Sendt. Du kan endre det under Plan › Planlagt fravær.',
+                  () => addAbsence(me, { kind: 'fravaer', sub, ...range, note, quiet: !inChat }),
+                  inChat
+                    ? 'Sendt. Du kan endre det under Plan › Planlagt fravær.'
+                    : 'Lagt inn i Plan, uten melding i chatten.',
                 )
               }
             />

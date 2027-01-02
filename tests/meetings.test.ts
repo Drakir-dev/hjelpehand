@@ -190,6 +190,7 @@ describe('avlyst teammøte (Rikard 31. des)', () => {
   it('leses trygt', () => {
     const { id, ...d } = avlyst;
     expect(toCancel(id, d)).toEqual(avlyst);
+    expect(toCancel(id, { ...d, quiet: true })?.quiet).toBe(true);
     expect(toCancel(id, { ...d, day: 5 })).toBeNull();
   });
 });

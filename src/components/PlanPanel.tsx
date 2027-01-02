@@ -8,6 +8,7 @@ import { PlaceButtons, RoomRow } from '@/components/PlaceButtons';
 import { ChevronDown, Icon } from '@/components/icons';
 import { BigButton, SectionLabel, colors, radius } from '@/components/ui';
 import { WeekStrip } from '@/components/WeekStrip';
+import { CheckRow } from '@/components/CheckRow';
 import { AddForm } from '@/components/TeamCalendar';
 import { addEventAndAnnounce, removeEvent, updateEventAndAnnounce } from '@/lib/calendarStore';
 import { addAbsence, removeAbsence, updateAbsence } from '@/lib/chatStore';
@@ -194,6 +195,8 @@ export function PlanPanel({
   const [picked, setPicked] = useState<string | null>(null);
   /** «Avlys denne gangen» er trykket og venter på «Ja» (gjelder hele teamet, så vi spør først). */
   const [askCancel, setAskCancel] = useState(false);
+  /** «Si fra i chatten» når et teammøte avlyses (Rikard 31. des: valgfritt, på som standard). */
+  const [announceCancel, setAnnounceCancel] = useState(true);
   /** Uka og dagen som vises i ukestripa (skisse A, Rikard 11. des). */
   const thisMonday = mondayOf(today);
   const [monday, setMonday] = useState(thisMonday);
@@ -337,12 +340,13 @@ export function PlanPanel({
             setTeamPicked(null);
             setTeamInfo('Endret.');
           }}
-          onAway={async (sub, range) => {
+          onAway={async (sub, range, _note, inChat) => {
             if (e.type !== 'away') return;
             await updateAbsence(team, e.abs.id, {
               kind: sub === 'syk' ? 'syk' : 'fravaer',
               sub: sub === 'syk' ? undefined : sub,
               ...range,
+              quiet: !inChat,
             });
             setTeamEditing(null);
             setTeamPicked(null);
@@ -475,11 +479,15 @@ export function PlanPanel({
           plain
           onCancel={() => setAwayForm(null)}
           onEvent={async () => {}}
-          onAway={async (sub, range, note) => {
-            await addAbsence(who, { kind: 'fravaer', sub, ...range, note });
+          onAway={async (sub, range, note, inChat) => {
+            await addAbsence(who, { kind: 'fravaer', sub, ...range, note, quiet: !inChat });
             setAwayForm(null);
             setPlannedOpen(true);
-            setTeamInfo('Fraværet er lagt inn. Teamet får beskjed i chatten.');
+            setTeamInfo(
+              inChat
+                ? 'Fraværet er lagt inn. Teamet får beskjed i chatten.'
+                : 'Fraværet er lagt inn, uten melding i chatten.',
+            );
           }}
         />
       </View>
@@ -549,14 +557,27 @@ export function PlanPanel({
               Avlyse {itemName(i)} {longDate(day).toLowerCase()} for hele teamet?
             </Text>
             <Text style={[styles.itemSub, styles.meetingHint]}>
-              Teamet får beskjed i chatten, og ingen får påminnelse. Andre uker er møtet som vanlig.
+              Møtet blir overstreket i Plan hos alle, og ingen får påminnelse. Andre uker er det som
+              vanlig.
             </Text>
+            <View style={styles.meetingHint}>
+              <CheckRow
+                label="Si fra i chatten"
+                checked={announceCancel}
+                onChange={setAnnounceCancel}
+                help={
+                  announceCancel
+                    ? 'Teamet får en melding og varsel.'
+                    : 'Vises bare i Plan. Ingen melding eller varsel.'
+                }
+              />
+            </View>
             <View style={[styles.itemActions, styles.wrap]}>
               <Pressable
                 accessibilityRole="button"
                 disabled={busy === i.id}
                 onPress={async () => {
-                  if (await run(i.id, () => cancelMeeting(who, meetingOf(i)!, day)))
+                  if (await run(i.id, () => cancelMeeting(who, meetingOf(i)!, day, announceCancel)))
                     setAskCancel(false);
                 }}
                 style={({ pressed }) => [styles.removeBtn, pressed && styles.pressed]}>
@@ -600,7 +621,10 @@ export function PlanPanel({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Avlys ${itemName(i)} denne gangen, for hele teamet`}
-                onPress={() => setAskCancel(true)}
+                onPress={() => {
+                  setAnnounceCancel(true);
+                  setAskCancel(true);
+                }}
                 style={({ pressed }) => [styles.removeBtn, pressed && styles.pressed]}>
                 <Text style={styles.removeText}>Avlys denne gangen</Text>
               </Pressable>
@@ -1354,7 +1378,7 @@ export function PlanPanel({
               <View style={styles.flex}>
                 <Text style={styles.rowLabel}>Jeg er borte</Text>
                 <Text style={styles.itemSub}>
-                  Ferie, F1, F2, kurs og annet fravær. Teamet får beskjed i chatten.
+                  Ferie, F1, F2, kurs og annet fravær. Teamet ser det i Plan.
                 </Text>
               </View>
             </Pressable>
